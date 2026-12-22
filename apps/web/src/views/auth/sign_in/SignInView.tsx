@@ -52,12 +52,6 @@ export const SignInView: React.FC = () => {
           >
             Retromachine
           </Link>
-          <span className={"text-sm opacity-85"}>
-            powered by{" "}
-            <a href="https://newbies.pl" className={"underline"}>
-              Newbies
-            </a>
-          </span>
         </div>
 
         <div

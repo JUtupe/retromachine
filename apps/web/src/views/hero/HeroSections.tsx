@@ -541,7 +541,7 @@ export const HeroFooter = () => (
           </Link>
           <p>
             Narzędzie do retrospektyw online i planning pokera dla zespołów
-            zwinnych. Tworzone przez Newbies.
+            zwinnych.
           </p>
         </div>
         <nav aria-label="Produkt">
@@ -577,11 +577,6 @@ export const HeroFooter = () => (
           <ul>
             <li>
               <Link to="/privacy">Polityka prywatności</Link>
-            </li>
-            <li>
-              <a href="https://newbies.pl" rel="noopener">
-                Newbies
-              </a>
             </li>
           </ul>
         </nav>

@@ -40,7 +40,7 @@ services:
     networks:
       - retro-back-local
   retro-web:
-    image: ghcr.io/newbies-workplace/retromachina-web:latest
+    image: ghcr.io/jutupe/retromachine-web:latest
     restart: unless-stopped
     environment:
       - RETRO_WEB_API_URL
@@ -51,7 +51,7 @@ services:
     networks:
       - reverse-proxy_global
   retro-api:
-    image: ghcr.io/newbies-workplace/retromachina-api:latest
+    image: ghcr.io/jutupe/retromachine-api:latest
     restart: unless-stopped
     container_name: retro-api
     environment:
