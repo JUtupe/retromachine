@@ -566,13 +566,6 @@ export const PrivacyPolicyView = () => {
           <li>Adres IP (zbierane automatycznie)</li>
         </ul>
         <p>
-          <strong>Dane gromadzone podczas zapisu do usługi Newsletter</strong>
-        </p>
-
-        <ul>
-          <li>Adres e-mail</li>
-        </ul>
-        <p>
           Część danych (bez danych identyfikujących) może być przechowywana w
           plikach cookies. Cześć danych (bez danych identyfikujących) może być
           przekazywana do dostawcy usług statystycznych.
@@ -590,6 +583,13 @@ export const PrivacyPolicyView = () => {
           utrzymania infrastruktury i usług niezbędnych do prowadzenia serwisu
           tj.:
         </p>
+        <ul>
+          <li>Hetzner Online GmbH - hosting Serwisu i bazy danych</li>
+          <li>
+            Amazon Web Services EMEA SARL - przechowywanie kopii zapasowych bazy
+            danych (Amazon S3)
+          </li>
+        </ul>
 
         <h2 id="p10">§10 Sposób przetwarzania danych osobowych</h2>
         <p>
@@ -689,8 +689,7 @@ export const PrivacyPolicyView = () => {
           Co do zasady wskazane dane osobowe są przechowywane wyłącznie przez
           okres świadczenia Usługi w ramach Serwisu przez Administratora. Są one
           usuwane lub anonimizowane w okresie do 30 dni od chwili zakończenia
-          świadczenia usług (np. usunięcie zarejestrowanego konta użytkownika,
-          wypisanie z listy Newsletter, itp.)
+          świadczenia usług (np. usunięcie zarejestrowanego konta użytkownika)
         </p>
         <p>
           Wyjątek stanowi sytuacja, która wymaga zabezpieczenia prawnie
@@ -747,9 +746,6 @@ export const PrivacyPolicyView = () => {
               uzasadnionego interesu Administratora (np. w gdy Użytkownik
               dopuścił się naruszenia Regulaminu czy dane zostały pozyskane
               wskutek prowadzonej korespondencji).
-              <br />W przypadku usługi Newsletter, Użytkownik ma możliwość
-              samodzielnego usunięcia swoich danych osobowych korzystając z
-              odnośnika umieszczonego w każdej przesyłanej wiadomości e-mail.
             </p>
           </li>
           <li>
@@ -802,7 +798,8 @@ export const PrivacyPolicyView = () => {
         <ul>
           <li>
             <p>
-              <strong>Adres poczty elektronicznej</strong> - newbies@rst.com.pl
+              <strong>Adres poczty elektronicznej</strong> -
+              contact@retromachine.eu
             </p>
           </li>
         </ul>
@@ -850,14 +847,12 @@ export const PrivacyPolicyView = () => {
             <p>
               Administrator zastrzega sobie prawo do dowolnej zmiany niniejszej
               Polityki Prywatności w zakresie przetwarzania Danych Osobowych, o
-              czym poinformuje Użytkowników posiadających konta użytkownika lub
-              zapisanych do usługi newsletter, za pośrednictwem poczty
-              elektronicznej w terminie do 7 dni od zmiany zapisów. Dalsze
-              korzystanie z usług oznacza zapoznanie się i akceptację
-              wprowadzonych zmian Polityki Prywatności. W przypadku w którym
-              Użytkownik nie będzie się zgadzał z wprowadzonymi zmianami, ma
-              obowiązek usunąć swoje konto z Serwisu lub wypisać się z usługi
-              Newsletter.
+              czym poinformuje Użytkowników posiadających konta użytkownika, za
+              pośrednictwem poczty elektronicznej w terminie do 7 dni od zmiany
+              zapisów. Dalsze korzystanie z usług oznacza zapoznanie się i
+              akceptację wprowadzonych zmian Polityki Prywatności. W przypadku w
+              którym Użytkownik nie będzie się zgadzał z wprowadzonymi zmianami,
+              ma obowiązek usunąć swoje konto z Serwisu.
             </p>
           </li>
           <li>

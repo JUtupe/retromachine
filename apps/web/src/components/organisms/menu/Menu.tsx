@@ -119,7 +119,7 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
         </DropdownMenuItem>
 
         <DropdownMenuItem className={menuItemClassName} asChild>
-          <Link to="mailto:newbies@rst.com.pl?subject=Bug retromachine&body=Opis błędu:">
+          <Link to="mailto:contact@retromachine.eu?subject=Bug retromachine&body=Opis błędu:">
             <BugIcon className="text-current" />
             Zgłoś błąd
           </Link>

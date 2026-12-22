@@ -44,7 +44,7 @@ jobs:
         id: meta-web
         uses: docker/metadata-action@v4
         with:
-          images: ${{ env.REGISTRY }}/newbies-workplace/retromachina-web
+          images: ${{ env.REGISTRY }}/jutupe/retromachine-web
 
       - name: "web: Create .env"
         uses: iamsauravsharma/create-dotenv@v1.2.2
@@ -71,7 +71,7 @@ jobs:
         id: meta-api
         uses: docker/metadata-action@v4
         with:
-          images: ${{ env.REGISTRY }}/newbies-workplace/retromachina-api
+          images: ${{ env.REGISTRY }}/jutupe/retromachine-api
 
       - name: "api: Build and push Docker image"
         uses: docker/build-push-action@v3

@@ -16,13 +16,6 @@ export const Loader = () => {
           <span className={"font-harlow-solid-italic text-5xl select-none"}>
             Retromachine
           </span>
-
-          <span>
-            powered by{" "}
-            <a href="https://newbies.pl" className={"underline text-md"}>
-              Newbies
-            </a>
-          </span>
         </div>
 
         <Spinner className={"size-10"} />
