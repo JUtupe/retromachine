@@ -21,7 +21,9 @@
     "husky": "9.1.7",
     "lint-staged": "^15.2.0",
     "react-doctor": "^0.9.22",
-    "turbo": "^2.11.10"
+    "turbo": "^2.11.10",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
   },
   "lint-staged": {
     "**.{js,ts,jsx,tsx,json}": [
@@ -35,5 +37,9 @@
     "apps/*",
     "packages/*"
   ],
-  "packageManager": "npm@11.8.0"
+  "packageManager": "npm@11.8.0",
+  "overrides": {
+    "react": "$react",
+    "react-dom": "$react-dom"
+  }
 }
