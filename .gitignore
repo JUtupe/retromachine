@@ -42,5 +42,6 @@ test-results
 *.log
 .prerender
 
-# Claude Code worktrees
+# Claude Code
 .claude/worktrees/
+.claude/launch.json
