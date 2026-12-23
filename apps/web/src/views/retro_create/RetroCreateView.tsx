@@ -11,6 +11,7 @@ import type {
   WarmupSelection,
 } from "shared/model/warmup/warmup";
 import { toast } from "sonner";
+import { trackEvent } from "@/analytics/analytics";
 import { RetroService } from "@/api/Retro.service";
 import { getRandomTemplate } from "@/api/RetroTemplate.service";
 import { TeamService } from "@/api/Team.service";
@@ -168,6 +169,7 @@ export const RetroCreateView: React.FC = () => {
 
     RetroService.createRetro(request)
       .then((retro) => {
+        trackEvent("retro_started");
         const retroUrl = `${window.location.origin}/retro/${retro.data.id}`;
 
         navigator.clipboard

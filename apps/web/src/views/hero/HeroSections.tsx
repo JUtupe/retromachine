@@ -8,6 +8,7 @@ import PlanningPokerImage from "@/assets/images/hero/planning-poker.webp?url";
 import RefleksjaPrywatnaImage from "@/assets/images/hero/refleksja-prywatna.webp?url";
 import RozgrzewkaKoloImage from "@/assets/images/hero/rozgrzewka-kolo.webp?url";
 import TablicaZadanImage from "@/assets/images/hero/tablica-zadan.webp?url";
+import { CookieSettingsButton } from "@/components/organisms/cookie_consent/CookieSettingsButton";
 
 export const HeroTopBar = () => (
   <header className="hm-top">
@@ -577,6 +578,9 @@ export const HeroFooter = () => (
           <ul>
             <li>
               <Link to="/privacy">Polityka prywatności</Link>
+            </li>
+            <li>
+              <CookieSettingsButton />
             </li>
           </ul>
         </nav>

@@ -1,5 +1,12 @@
-import { MusicIcon, SunIcon, ThumbsUpIcon, Volume1Icon } from "lucide-react";
+import {
+  ChartColumnIcon,
+  MusicIcon,
+  SunIcon,
+  ThumbsUpIcon,
+  Volume1Icon,
+} from "lucide-react";
 import React, { useState } from "react";
+import { isAnalyticsAvailable } from "@/analytics/analytics";
 import readySingleSound from "@/assets/sounds/ready-single.wav";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +28,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useAudio } from "@/hooks/useAudio";
+import { useAnalyticsConsentStore } from "@/store/useAnalyticsConsentStore";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 
 const items = [
@@ -136,12 +144,45 @@ export const PreferencesDialogContent = () => {
             Automatyczna gotowość po wylosowaniu na maszynie losującej
           </Label>
         </div>
+
+        {isAnalyticsAvailable() && <AnalyticsPreference />}
       </div>
 
       <DialogFooter>
         <DialogClose render={<Button variant={"outline"}>Zamknij</Button>} />
       </DialogFooter>
     </DialogContent>
+  );
+};
+
+const AnalyticsPreference = () => {
+  const { consent, setConsent } = useAnalyticsConsentStore();
+
+  return (
+    <>
+      <div className={"flex flex-row gap-2 items-center mt-4"}>
+        <ChartColumnIcon className={"size-6"} />
+        Prywatność
+      </div>
+
+      <div className={"flex flex-row gap-2 items-center"}>
+        <Switch
+          id="analytics-consent"
+          aria-labelledby="analytics-consent-label"
+          checked={consent === "granted"}
+          onCheckedChange={(checked) =>
+            setConsent(checked ? "granted" : "denied")
+          }
+        />
+        <Label
+          id="analytics-consent-label"
+          htmlFor="analytics-consent"
+          className={"ml-2"}
+        >
+          Statystyki użycia aplikacji (cookies Google Analytics)
+        </Label>
+      </div>
+    </>
   );
 };
 

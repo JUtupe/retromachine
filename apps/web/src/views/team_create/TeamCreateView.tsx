@@ -2,6 +2,7 @@ import type React from "react";
 import { useNavigate } from "react-router";
 import type { TeamRequest } from "shared/model/team/team.request";
 import { toast } from "sonner";
+import { trackEvent } from "@/analytics/analytics";
 import { TeamService } from "@/api/Team.service";
 import { PageCard } from "@/components/molecules/page_card/PageCard";
 import { TeamForm } from "@/components/organisms/forms/TeamForm";
@@ -16,6 +17,7 @@ export const TeamCreateView: React.FC = () => {
   const onSubmit = (team: TeamRequest) => {
     TeamService.createTeam(team)
       .then(() => {
+        trackEvent("team_created");
         refreshUser().then(() => {
           navigate("/");
         });

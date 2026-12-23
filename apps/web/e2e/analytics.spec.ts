@@ -1,0 +1,266 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "../playwright/fixtures";
+import { toRouteTemplate } from "../src/analytics/routes";
+import { createRetro, createTeamWithMember } from "./helpers/retroSetup";
+import { RetroActivePage } from "./pages/RetroActivePage";
+
+const MEASUREMENT_ID = "G-E2ETEST";
+const CONSENT_KEY = "retromachina:analytics-consent";
+
+/**
+ * Serves the app the way a production build with a measurement id does.
+ * Nothing reaches Google: its script is replaced with an empty one.
+ */
+async function enableAnalytics(page: Page) {
+  const googleRequests: string[] = [];
+  await page.route(
+    (url) => /google-analytics\.com|googletagmanager\.com/.test(url.hostname),
+    (route) => {
+      googleRequests.push(route.request().url());
+      return route.fulfill({ contentType: "text/javascript", body: "" });
+    },
+  );
+  // The tag is added in the page: Chromium does not let a document fulfilled
+  // by page.route() call the API on localhost.
+  await page.addInitScript((measurementId) => {
+    new MutationObserver((_, observer) => {
+      if (!document.head) return;
+      observer.disconnect();
+      const meta = document.createElement("meta");
+      meta.name = "ga-measurement-id";
+      meta.content = measurementId;
+      document.head.append(meta);
+    }).observe(document, { childList: true, subtree: true });
+  }, MEASUREMENT_ID);
+  return googleRequests;
+}
+
+/** Everything handed over to gtag.js since the page was loaded. */
+const readCommands = (page: Page): Promise<unknown[][]> =>
+  page.evaluate(() =>
+    (window.dataLayer ?? []).map((entry) =>
+      Array.from(entry as ArrayLike<unknown>),
+    ),
+  );
+
+const readEvents = async (page: Page) =>
+  (await readCommands(page))
+    .filter(([command]) => command === "event")
+    .map(([, name]) => name);
+
+const readPages = async (page: Page) =>
+  (await readCommands(page))
+    .filter(([command]) => command === "set")
+    .map(([, params]) => (params as { page_location: string }).page_location);
+
+test.describe("route templates", () => {
+  for (const [pathname, template] of [
+    ["/", "/"],
+    ["/team/create", "/team/create"],
+    ["/team/3f0c/board", "/team/:teamId/board"],
+    ["/3f0c/poker", "/:teamId/poker"],
+    ["/invitation/secret-key", "/invitation/:inviteKey"],
+    ["/retro/create", "/retro/create"],
+    ["/retro/3f0c/vote", "/retro/:retroId/vote"],
+    ["/retro/3f0c/summary", "/retro/:retroId/summary"],
+    ["/retro/3f0c/unknown-stage", "/404"],
+    ["/someone@example.com", "/404"],
+  ]) {
+    test(`${pathname} is reported as ${template}`, () => {
+      expect(toRouteTemplate(pathname)).toBe(template);
+    });
+  }
+});
+
+test.describe("cookie consent", () => {
+  test("is not requested when analytics is not configured", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("link", { name: "Polityka prywatności" }).last(),
+    ).toBeVisible();
+
+    await expect(page.getByTestId("cookie-consent")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Ustawienia cookies" }),
+    ).toHaveCount(0);
+  });
+
+  test("loads nothing before the decision or after a refusal", async ({
+    page,
+  }) => {
+    const googleRequests = await enableAnalytics(page);
+    await page.goto("/");
+    await expect(page.getByTestId("cookie-consent")).toBeInViewport({
+      ratio: 1,
+    });
+    expect(await readCommands(page)).toEqual([]);
+
+    await page.getByRole("button", { name: "Odrzucam" }).click();
+    await expect(page.getByTestId("cookie-consent")).toHaveCount(0);
+
+    await page.goto("/privacy");
+    await expect(
+      page.getByRole("button", { name: "Ustawienia cookies" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("cookie-consent")).toHaveCount(0);
+    expect(await readCommands(page)).toEqual([]);
+    expect(googleRequests).toEqual([]);
+  });
+
+  test("starts analytics once accepted and remembers it", async ({ page }) => {
+    const googleRequests = await enableAnalytics(page);
+    await page.goto("/signin?code=oauth-secret");
+    await page.getByRole("button", { name: "Akceptuję" }).click();
+
+    await expect.poll(() => googleRequests).toHaveLength(1);
+    expect(googleRequests[0]).toContain(`id=${MEASUREMENT_ID}`);
+    expect(await readEvents(page)).toEqual(["page_view"]);
+    expect(new Set(await readPages(page))).toEqual(
+      new Set(["http://localhost:8080/signin"]),
+    );
+    expect(JSON.stringify(await readCommands(page))).not.toContain(
+      "oauth-secret",
+    );
+
+    await page.reload();
+    await expect.poll(() => googleRequests).toHaveLength(2);
+    await expect(page.getByTestId("cookie-consent")).toHaveCount(0);
+  });
+
+  test("can be withdrawn, which removes the cookies", async ({
+    page,
+    context,
+  }) => {
+    await enableAnalytics(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Akceptuję" }).click();
+    await expect.poll(() => readEvents(page)).toEqual(["page_view"]);
+    await context.addCookies([
+      { name: "_ga", value: "GA1.1.1.1", url: "http://localhost:8080" },
+      { name: "_ga_E2ETEST", value: "GS1.1", url: "http://localhost:8080" },
+      { name: "_other", value: "kept", url: "http://localhost:8080" },
+    ]);
+
+    await page.getByRole("button", { name: "Ustawienia cookies" }).click();
+    await page.getByRole("button", { name: "Odrzucam" }).click();
+
+    await expect(page.getByTestId("cookie-consent")).toHaveCount(0);
+    expect((await context.cookies()).map(({ name }) => name)).toEqual([
+      "_other",
+    ]);
+    expect(
+      await page.evaluate((id) => window[`ga-disable-${id}`], MEASUREMENT_ID),
+    ).toBe(true);
+
+    await page
+      .getByRole("link", { name: "Polityka prywatności" })
+      .last()
+      .click();
+    await expect(page).toHaveURL("/privacy");
+    expect(await readEvents(page)).toEqual(["page_view"]);
+  });
+});
+
+test.describe("signed-in user", () => {
+  test.use({ permissions: ["clipboard-write", "clipboard-read"] });
+
+  test("can change the consent in settings and keeps it after signing out", async ({
+    firstUser: { page },
+  }) => {
+    await enableAnalytics(page);
+    // The test users share one session, so it must not really end.
+    await page.route("**/auth/logout", (route) =>
+      route.fulfill({
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "http://localhost:8080",
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "x-requested-with",
+        },
+      }),
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: "Odrzucam" }).click();
+
+    await page.getByTestId("user-menu-trigger").click();
+    await page.getByRole("menuitem", { name: "Ustawienia" }).click();
+    const consentSwitch = page.getByRole("switch", { name: /Statystyki/ });
+    await expect(consentSwitch).not.toBeChecked();
+    await consentSwitch.click();
+    await expect(consentSwitch).toBeChecked();
+    await expect.poll(() => readEvents(page)).toEqual(["page_view"]);
+    await page.getByRole("button", { name: "Zamknij" }).click();
+
+    await page.getByTestId("user-menu-trigger").click();
+    await page.getByRole("menuitem", { name: "Wyloguj" }).click();
+    await expect(page).toHaveURL("/signin");
+    expect(
+      await page.evaluate((key) => localStorage.getItem(key), CONSENT_KEY),
+    ).toBe("granted");
+  });
+
+  test("reports product events without names or ids", async ({
+    firstUser,
+    secondUser,
+  }) => {
+    test.slow();
+    const commands: unknown[][] = [];
+    for (const { page } of [firstUser, secondUser]) {
+      await enableAnalytics(page);
+      await page.addInitScript(
+        (key) => localStorage.setItem(key, "granted"),
+        CONSENT_KEY,
+      );
+    }
+
+    const { teamName } = await createTeamWithMember(
+      firstUser.page,
+      secondUser.page,
+    );
+    await expect
+      .poll(() => readEvents(firstUser.page))
+      .toContain("team_created");
+    await expect
+      .poll(() => readEvents(secondUser.page))
+      .toContain("team_joined");
+    const teamId = secondUser.page.url().match(/\/team\/([^/]+)\//)?.[1] ?? "";
+    commands.push(
+      ...(await readCommands(firstUser.page)),
+      ...(await readCommands(secondUser.page)),
+    );
+
+    const retroId = await createRetro(firstUser.page, teamName);
+    await secondUser.page.goto(`/retro/${retroId}/reflection`);
+    await expect(secondUser.page.getByTestId("retro-toolbar")).toBeVisible();
+    await expect
+      .poll(() => readEvents(firstUser.page))
+      .toContain("retro_started");
+
+    const retro = new RetroActivePage(firstUser.page);
+    await retro.createCard("Confidential card");
+    await retro.gotoStage("group");
+    await retro.gotoStage("vote");
+    await retro.gotoStage("discuss");
+    await retro.finishRetro();
+    for (const { page } of [firstUser, secondUser]) {
+      await expect(page).toHaveURL(`/retro/${retroId}/summary`);
+    }
+    expect(await readEvents(firstUser.page)).toContain("retro_ended");
+    expect(await readEvents(secondUser.page)).not.toContain("retro_ended");
+
+    commands.push(
+      ...(await readCommands(firstUser.page)),
+      ...(await readCommands(secondUser.page)),
+    );
+    const sent = JSON.stringify(commands);
+    expect(sent).toContain("/invitation/:inviteKey");
+    expect(teamId).not.toBe("");
+    for (const secret of [teamName, teamId, retroId, "Confidential"]) {
+      expect(sent).not.toContain(secret);
+    }
+    // No id of any kind, including the invite key.
+    expect(sent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+  });
+});

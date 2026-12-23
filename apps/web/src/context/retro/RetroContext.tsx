@@ -56,6 +56,7 @@ import type { UserResponse } from "shared/model/user/user.response";
 import type { WarmupState } from "shared/model/warmup/warmup";
 import io, { type Socket } from "socket.io-client";
 import { toast } from "sonner";
+import { trackEvent } from "@/analytics/analytics";
 import { addAuthTokenChangedListener } from "@/api/auth-session";
 import { UserService } from "@/api/User.service";
 import { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
@@ -208,6 +209,7 @@ export const RetroContextProvider: React.FC<
 
   const timeOffset = useRef<number>(0);
   const socket = useRef<Socket>(undefined);
+  const endRequested = useRef(false);
   const [teamId, setTeamId] = useState<string | null>(null);
   const [columns, setColumns] = useState<RetroColumn[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
@@ -416,6 +418,9 @@ export const RetroContextProvider: React.FC<
     );
 
     createdSocket.on("event_close_room", () => {
+      // Everyone in the room gets this event; count the retro only once.
+      if (endRequested.current) trackEvent("retro_ended");
+      endRequested.current = false;
       navigate(`/retro/${retroId}/summary`);
     });
 
@@ -564,6 +569,7 @@ export const RetroContextProvider: React.FC<
   }, [roomState, warmup, changeDiscussCard]);
 
   const endRetro = useCallback(() => {
+    endRequested.current = true;
     socket.current?.emit("command_close_room");
   }, []);
 
