@@ -1,6 +1,8 @@
 import type React from "react";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router";
+import { AnalyticsTracker } from "@/analytics/AnalyticsTracker";
+import { CookieConsentBanner } from "@/components/organisms/cookie_consent/CookieConsentBanner";
 import { Loader } from "@/components/organisms/loader/Loader";
 import { GramophoneContextProvider } from "@/context/gramophone/GramophoneContext";
 import { NotificationContextProvider } from "@/context/notification/NotificationContext";
@@ -96,6 +98,7 @@ const hasStoredSession = () => {
 export const AppRouter: React.FC = () => {
   return (
     <Router>
+      <AnalyticsTracker />
       <NotificationContextProvider>
         <Suspense fallback={<Loader />}>
           <Routes>
@@ -223,6 +226,7 @@ export const AppRouter: React.FC = () => {
           </Routes>
         </Suspense>
       </NotificationContextProvider>
+      <CookieConsentBanner />
     </Router>
   );
 };

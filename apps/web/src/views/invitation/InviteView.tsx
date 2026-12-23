@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { TeamResponse } from "shared/model/team/team.response";
 import { toast } from "sonner";
+import { trackEvent } from "@/analytics/analytics";
 import { RetroService } from "@/api/Retro.service";
 import { TeamService } from "@/api/Team.service";
 import { AnimatedBackground } from "@/components/organisms/animated_background/AnimatedBackground";
@@ -41,6 +42,7 @@ export const InviteView: React.FC = () => {
 
     TeamService.acceptTeamInvite(inviteKey)
       .then(() => {
+        trackEvent("team_joined");
         RetroService.getRetrosByTeamId(team.id)
           .then((teamRetros) => {
             const activeRetro = teamRetros.find((retro) => retro.is_running);

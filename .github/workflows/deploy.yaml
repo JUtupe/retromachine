@@ -53,6 +53,8 @@ jobs:
         env:
           RETRO_WEB_API_URL: ${{ secrets.RETRO_WEB_API_URL }}
           RETRO_WEB_SOCKET_URL: ${{ secrets.RETRO_WEB_SOCKET_URL }}
+          # Public id; analytics is off until this variable is set.
+          RETRO_WEB_GA_MEASUREMENT_ID: ${{ vars.RETRO_WEB_GA_MEASUREMENT_ID }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: "web: Build and push Docker image"

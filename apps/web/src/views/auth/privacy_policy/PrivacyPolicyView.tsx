@@ -1,5 +1,6 @@
 /** biome-ignore-all lint: ignore everything on privacy policy */
 import { Link } from "react-router";
+import { CookieSettingsButton } from "@/components/organisms/cookie_consent/CookieSettingsButton";
 
 export const PrivacyPolicyView = () => {
   return (
@@ -461,8 +462,8 @@ export const PrivacyPolicyView = () => {
           <li>Personalizacja Serwisu dla Użytkowników</li>
           <li>Umożliwienie Logowania do serwisu</li>
           <li>
-            Prowadzenie statystyk (użytkowników, ilości odwiedzin, rodzajów
-            urządzeń, łącze itp.)
+            Prowadzenie statystyk (liczby odwiedzin, otwieranych ekranów,
+            rodzajów urządzeń itp.) - wyłącznie za zgodą Użytkownika
           </li>
           <li>Świadczenie usług społecznościowych</li>
         </ul>
@@ -490,12 +491,14 @@ export const PrivacyPolicyView = () => {
         </ul>
 
         <p>
-          Dane o Użytkownikach gromadzone anonimowo i automatycznie są
-          przetwarzane w jednym z następujących celów:
+          Dane gromadzone automatycznie są przetwarzane w następujących celach:
         </p>
         <ul>
-          <li>Prowadzenie statystyk</li>
-          <li>Zapewnienia prawnie uzasadnionego interesu Administratora</li>
+          <li>Prowadzenie statystyk - wyłącznie za zgodą Użytkownika</li>
+          <li>
+            Zapewnienie działania i bezpieczeństwa Serwisu, w tym ochrona przed
+            nadużyciami (prawnie uzasadniony interes Administratora)
+          </li>
         </ul>
 
         <h2 id="p7">§7 Pliki Cookies Serwisów zewnętrznych</h2>
@@ -525,6 +528,26 @@ export const PrivacyPolicyView = () => {
         </ul>
 
         <p>
+          Skrypt Google Analytics jest ładowany dopiero po wyrażeniu zgody w
+          banerze. Bez zgody Serwis nie łączy się z Google Analytics i nie
+          zapisuje jego plików cookies, a wszystkie funkcje Serwisu działają bez
+          zmian. Po wyrażeniu zgody na Urządzeniu Użytkownika zapisywane są
+          pliki cookies <code>_ga</code> oraz <code>_ga_*</code>, które
+          zawierają losowy identyfikator przeglądarki i są ważne do 14 miesięcy
+          od ostatniej wizyty.
+        </p>
+        <p>
+          Zgodę można w każdej chwili zmienić lub wycofać: w Ustawieniach
+          (dostępnych po zalogowaniu), w stopce strony głównej albo przyciskiem
+          poniżej. Wycofanie zgody zatrzymuje zbieranie statystyk i usuwa pliki
+          cookies Google Analytics. Nie wpływa na zgodność z prawem
+          przetwarzania sprzed jej wycofania.
+        </p>
+        <p>
+          <CookieSettingsButton className="cursor-pointer underline" />
+        </p>
+
+        <p>
           Usługi świadczone przez podmioty trzecie są poza kontrolą
           Administratora. Podmioty te mogą w każdej chwili zmienić swoje warunki
           świadczenia usług, polityki prywatności, cel przetwarzania danych oraz
@@ -533,28 +556,52 @@ export const PrivacyPolicyView = () => {
 
         <h2 id="p8">§8 Rodzaje gromadzonych danych</h2>
         <p>
-          Serwis gromadzi dane o Użytkownikach. Cześć danych jest gromadzona
-          automatycznie i anonimowo, a część danych to dane osobowe podane
-          dobrowolnie przez Użytkowników w trakcie zapisywania się do
-          poszczególnych usług oferowanych przez Serwis.
+          Serwis gromadzi dane o Użytkownikach. Część danych jest gromadzona
+          automatycznie, a część to dane osobowe podane dobrowolnie przez
+          Użytkowników w trakcie zapisywania się do poszczególnych usług
+          oferowanych przez Serwis.
         </p>
         <p>
-          <strong>Anonimowe dane gromadzone automatycznie:</strong>
+          <strong>
+            Dane gromadzone automatycznie w celu działania i ochrony Serwisu:
+          </strong>
         </p>
         <ul>
-          <li>Adres IP</li>
-          <li>Typ przeglądarki</li>
-          <li>Rozdzielczość ekranu</li>
-          <li>Przybliżona lokalizacja</li>
-          <li>Otwierane podstrony serwisu</li>
-          <li>Czas spędzony na odpowiedniej podstronie serwisu</li>
-          <li>Rodzaj systemu operacyjnego</li>
-          <li>Adres poprzedniej podstrony</li>
-          <li>Adres strony odsyłającej</li>
-          <li>Język przeglądarki</li>
-          <li>Prędkość łącza internetowego</li>
-          <li>Dostawca usług internetowych</li>
+          <li>Adres IP (stanowi daną osobową)</li>
         </ul>
+
+        <p>
+          <strong>
+            Dane statystyczne gromadzone za zgodą Użytkownika (Google
+            Analytics):
+          </strong>
+        </p>
+        <ul>
+          <li>Losowy identyfikator przeglądarki zapisany w pliku cookie</li>
+          <li>Typ i język przeglądarki</li>
+          <li>Rodzaj urządzenia i systemu operacyjnego</li>
+          <li>Rozdzielczość ekranu</li>
+          <li>
+            Przybliżona lokalizacja, ustalana na podstawie adresu IP. Google
+            Analytics nie zapisuje samego adresu IP
+          </li>
+          <li>
+            Otwierane ekrany Serwisu w postaci ogólnej (np. „tablica zespołu”),
+            bez identyfikatorów zespołów, retrospektyw i zaproszeń
+          </li>
+          <li>Czas spędzony na poszczególnych ekranach</li>
+          <li>Domena strony odsyłającej</li>
+          <li>
+            Zdarzenia: zalogowanie, utworzenie zespołu, dołączenie do zespołu,
+            rozpoczęcie i zakończenie retrospektywy
+          </li>
+        </ul>
+        <p>
+          Do Google Analytics nie są przekazywane treści retrospektyw i zadań,
+          nazwy zespołów, imiona, adresy e-mail ani identyfikatory kont. Dane
+          statystyczne są powiązane z losowym identyfikatorem przeglądarki, więc
+          są pseudonimowe, a nie anonimowe.
+        </p>
 
         <p>
           <strong>Dane gromadzone podczas rejestracji:</strong>
@@ -565,17 +612,13 @@ export const PrivacyPolicyView = () => {
           <li>Avatar / Zdjęcie profilowe</li>
           <li>Adres IP (zbierane automatycznie)</li>
         </ul>
-        <p>
-          Część danych (bez danych identyfikujących) może być przechowywana w
-          plikach cookies. Cześć danych (bez danych identyfikujących) może być
-          przekazywana do dostawcy usług statystycznych.
-        </p>
 
         <h2 id="p9">§9 Dostęp do danych osobowych przez podmioty trzecie</h2>
         <p>
           Co do zasady jedynym odbiorcą danych osobowych podawanych przez
           Użytkowników jest Administrator. Dane gromadzone w ramach świadczonych
-          usług nie są przekazywane ani odsprzedawane podmiotom trzecim.
+          usług nie są odsprzedawane podmiotom trzecim ani przekazywane innym
+          podmiotom niż wymienione poniżej.
         </p>
         <p>
           Dostęp do danych (najczęściej na podstawie Umowy powierzenia
@@ -588,6 +631,10 @@ export const PrivacyPolicyView = () => {
           <li>
             Amazon Web Services EMEA SARL - przechowywanie kopii zapasowych bazy
             danych (Amazon S3)
+          </li>
+          <li>
+            Google Ireland Limited - statystyki Serwisu (Google Analytics),
+            wyłącznie za zgodą Użytkownika i w zakresie opisanym w §8
           </li>
         </ul>
 
@@ -611,23 +658,24 @@ export const PrivacyPolicyView = () => {
 
         <p>
           <strong>
-            Dane anonimowe (bez danych osobowych) gromadzone automatycznie:
+            Dane statystyczne gromadzone za zgodą Użytkownika (Google
+            Analytics):
           </strong>
         </p>
 
         <ul>
           <li>
-            Dane anonimiwe (bez danych osobowych) będą przekazywane poza Unię
-            Europejską.
+            Dane statystyczne mogą być przekazywane poza Europejski Obszar
+            Gospodarczy, w szczególności do Google LLC w Stanach Zjednoczonych,
+            na podstawie decyzji Komisji Europejskiej w sprawie Ram ochrony
+            danych UE-USA (Data Privacy Framework) lub standardowych klauzul
+            umownych.
           </li>
           <li>
-            Dane anonimiwe (bez danych osobowych) nie będą wykorzystywane do
-            zautomatyzowanego podejmowania decyzji (profilowania).
+            Dane statystyczne nie będą wykorzystywane do zautomatyzowanego
+            podejmowania decyzji (profilowania) ani do personalizacji reklam.
           </li>
-          <li>
-            Dane anonimiwe (bez danych osobowych) nie będą odsprzedawane
-            podmiotom trzecim.
-          </li>
+          <li>Dane statystyczne nie będą odsprzedawane podmiotom trzecim.</li>
         </ul>
 
         <h2 id="p11">§11 Podstawy prawne przetwarzania danych osobowych</h2>
@@ -646,7 +694,7 @@ export const PrivacyPolicyView = () => {
                 <small>
                   osoba, której dane dotyczą wyraziła zgodę na przetwarzanie
                   swoich danych osobowych w jednym lub większej liczbie
-                  określonych celów
+                  określonych celów (statystyki Google Analytics)
                 </small>
               </li>
               <li>
@@ -672,8 +720,8 @@ export const PrivacyPolicyView = () => {
             2018 poz. 1000)
           </li>
           <li>
-            Ustawa z dnia 16 lipca 2004 r. Prawo telekomunikacyjne (Dz.U. 2004
-            nr 171 poz. 1800)
+            Ustawa z dnia 12 lipca 2024 r. Prawo komunikacji elektronicznej
+            (Dz.U. 2024 poz. 1221)
           </li>
           <li>
             Ustawa z dnia 4 lutego 1994 r. o prawie autorskim i prawach
@@ -701,13 +749,15 @@ export const PrivacyPolicyView = () => {
         </p>
         <p>
           <strong>
-            Dane anonimowe (bez danych osobowych) gromadzone automatycznie:
+            Dane statystyczne gromadzone za zgodą Użytkownika (Google
+            Analytics):
           </strong>
         </p>
         <p>
-          Anonimowe dane statystyczne, niestanowiące danych osobowych, są
-          przechowywane przez Administratora w celu prowadzenia statystyk
-          serwisu przez czas nieoznaczony
+          Dane o zdarzeniach powiązane z identyfikatorem przeglądarki są
+          przechowywane w Google Analytics przez 14 miesięcy, a następnie
+          automatycznie usuwane. Zbiorcze zestawienia, które nie pozwalają
+          zidentyfikować Użytkownika, mogą być przechowywane dłużej.
         </p>
 
         <h2 id="p13">

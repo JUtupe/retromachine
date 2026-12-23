@@ -317,7 +317,7 @@ export const Toolbox: React.FC = () => {
   return (
     <div
       className={
-        "z-30 flex flex-row gap-2 px-2 fixed bottom-0 left-0 right-0 pointer-events-none"
+        "z-30 flex flex-row gap-2 px-2 fixed bottom-(--cookie-consent-height,0px) left-0 right-0 pointer-events-none"
       }
     >
       <ToolboxSlotMachine />

@@ -174,7 +174,9 @@
 .hero .hm-foot h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--hm-mustard); font-weight: 600; margin-bottom: 12px; }
 .hero .hm-foot ul { list-style: none; display: grid; gap: 8px; }
 .hero .hm-foot a { text-decoration: none; }
-.hero .hm-foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hero .hm-foot li:empty { display: none; }
+.hero .hm-foot button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.hero .hm-foot button:hover, .hero .hm-foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .hero .hm-foot-bottom { margin-top: 36px; padding-top: 18px; border-top: 1px dashed #5a4636; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; color: #a8977b; font-size: 13.5px; }
 
 /* ---------- tablet ---------- */

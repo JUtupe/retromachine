@@ -13,6 +13,7 @@ import {
   setSession,
 } from "@/api/auth-session";
 import { UserService } from "@/api/User.service";
+import { CONSENT_KEY } from "@/store/useAnalyticsConsentStore";
 import { DISABLED_KEY, VERSION_KEY } from "@/store/useChangelogStore";
 
 interface UserContext {
@@ -115,15 +116,17 @@ export const UserContextProvider: React.FC<React.PropsWithChildren> = ({
   }, []);
 
   const logout = useCallback(async () => {
-    const version = localStorage.getItem(VERSION_KEY);
-    const changelogDisabled = localStorage.getItem(DISABLED_KEY);
+    // Choices tied to the browser, not to the signed-in user.
+    const keptEntries = [VERSION_KEY, DISABLED_KEY, CONSENT_KEY].map(
+      (key) => [key, localStorage.getItem(key)] as const,
+    );
     try {
       await logoutSession();
     } finally {
       window.localStorage.clear();
-      if (version !== null) localStorage.setItem(VERSION_KEY, version);
-      if (changelogDisabled !== null)
-        localStorage.setItem(DISABLED_KEY, changelogDisabled);
+      for (const [key, value] of keptEntries) {
+        if (value !== null) localStorage.setItem(key, value);
+      }
       clearSession();
       setUser(null);
     }
