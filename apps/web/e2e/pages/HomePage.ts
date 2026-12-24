@@ -27,6 +27,14 @@ export class HomePage {
       .click();
   }
 
+  async gotoPoker(teamName: string) {
+    await this.page.getByTestId(`team-${teamName}`).scrollIntoViewIfNeeded();
+    await this.page
+      .getByTestId(`team-${teamName}`)
+      .getByTestId("planning-poker")
+      .click();
+  }
+
   async gotoCreateRetro(teamName: string) {
     await this.page.getByTestId(`team-${teamName}`).scrollIntoViewIfNeeded();
     await this.page

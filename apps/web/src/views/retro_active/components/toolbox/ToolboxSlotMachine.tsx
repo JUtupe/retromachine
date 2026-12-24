@@ -3,7 +3,7 @@ import {
   SlotMachine,
   SlotMachineRef,
 } from "@/components/organisms/slot_machine/SlotMachine";
-import { SlotMachineDrawnListener } from "@/context/retro/RetroContext";
+import { SlotMachineDrawnListener } from "@/context/retro/RetroContext.context";
 import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamRole } from "@/hooks/useTeamRole";

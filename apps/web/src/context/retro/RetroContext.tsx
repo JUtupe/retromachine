@@ -1,5 +1,4 @@
 import React, {
-  createContext,
   useCallback,
   useEffect,
   useMemo,
@@ -8,43 +7,10 @@ import React, {
 } from "react";
 import { useNavigate } from "react-router";
 import type {
-  AddCardToCardCommand,
-  AddCardVoteCommand,
-  ChangeColumnDescriptionCommand,
-  ChangeColumnNameCommand,
-  ChangeCurrentDiscussCardCommand,
-  ChangeSlotMachineVisibilityCommand,
-  ChangeTimerCommand,
-  ChangeVoteAmountCommand,
-  CreateCardCommand,
-  CreateTaskCommand,
-  DeleteCardCommand,
-  DeleteTaskCommand,
-  DrawMachineCommand,
-  MoveCardToColumnCommand,
-  RemoveCardVoteCommand,
-  ReorderColumnsCommand,
-  StartWarmupDrawCommand,
-  StartWarmupGameCommand,
-  ToggleWarmupSkipCommand,
-  UpdateCardCommand,
-  UpdateCreatingTaskStateCommand,
-  UpdateReadyStateCommand,
-  UpdateRoomStateCommand,
-  UpdateTaskCommand,
-  UpdateWriteStateCommand,
+  RetroCommands,
   WarmupProgressCommand,
 } from "shared/model/retro/retro.commands";
-import type {
-  ColumnDescriptionChangedEvent,
-  ColumnNameChangedEvent,
-  ColumnsReorderedEvent,
-  RoomState,
-  RoomSyncEvent,
-  SlotMachineDrawnEvent,
-  TimerChangedEvent,
-  WarmupProgressEvent,
-} from "shared/model/retro/retro.events";
+import type { RetroEvents, RoomState } from "shared/model/retro/retro.events";
 import type {
   Card,
   RetroColumn,
@@ -56,14 +22,19 @@ import { getNextStage, getPreviousStage } from "shared/model/retro/stages";
 import { getTopics, rankTopics } from "shared/model/retro/topics";
 import type { UserResponse } from "shared/model/user/user.response";
 import type { WarmupGameId, WarmupState } from "shared/model/warmup/warmup";
-import io, { type Socket } from "socket.io-client";
-import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
-import { addAuthTokenChangedListener } from "@/api/auth-session";
+import { type AppSocket, connectSocket } from "@/api/socket";
 import { UserService } from "@/api/User.service";
-import { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
+import type { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
 import { SLOT_MACHINE_ANIMATION_DURATION } from "@/components/organisms/slot_machine/SlotMachine";
+import {
+  RetroContext,
+  type RetroContextValue,
+  type SlotMachineDrawnListener,
+  type WarmupProgressListener,
+} from "@/context/retro/RetroContext.context";
 import { useUser } from "@/context/user/UserContext.hook";
+import { useAuthToken } from "@/hooks/useAuthToken";
 import { uuidv4 } from "@/lib/uuid";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 
@@ -71,155 +42,15 @@ interface RetroContextParams {
   retroId: string;
 }
 
-export type SlotMachineDrawnListener = (event: {
-  highlightedUserId: string;
-  actorId: string;
-}) => void;
-
-export type WarmupProgressListener = (event: WarmupProgressEvent) => void;
-
-interface RetroContext {
-  retroId: string;
-  teamId: string | null;
-  columns: RetroColumn[];
-  cards: Card[];
-  teamUsers: UserResponse[];
-  activeUsers: User[];
-
-  // common
-  roomState: RoomState;
-  nextRoomState: () => void;
-  prevRoomState: () => void;
-  endRetro: () => void;
-
-  timerEnds: number | null;
-  setTimer: (time: number | null) => void;
-
-  ready: boolean;
-  setReady: (ready: boolean) => void;
-  readyPercentage: number;
-
-  // reflection
-  setWriting: (value: boolean, columnId: string) => void;
-  createCard: (text: string, columnId: string) => void;
-  updateCard: (cardId: string, text: string) => void;
-  deleteCard: (cardId: string) => void;
-  changeColumnName: (columnId: string, name: string) => void;
-  changeColumnDescription: (columnId: string, description: string) => void;
-  reorderColumns: (fromColumnId: string, toColumnId: string) => void;
-
-  // group
-  slotMachineVisible: boolean;
-  setSlotMachineVisible: (visible: boolean) => void;
-  drawMachine: () => void;
-  highlightedUserId: string | null;
-  addDrawSlotMachineListener: (listener: SlotMachineDrawnListener) => void;
-  removeDrawSlotMachineListener: (listener: SlotMachineDrawnListener) => void;
-  moveCard: (action: CardMoveAction) => void;
-
-  // vote
-  removeVote: (parentCardId: string) => void;
-  addVote: (parentCardId: string) => void;
-  votes: Vote[];
-  maxVotes: number;
-  setMaxVotesAmount: (amount: number) => void;
-
-  // discuss
-  discussionCardId: string | null;
-  setCreatingTask: (creatingTask: boolean) => void;
-  createTask: (text: string, ownerId: string) => void;
-  updateTask: (
-    actionPointId: string,
-    userId: string | null,
-    text: string,
-  ) => void;
-  deleteTask: (actionPointId: string) => void;
-  tasks: RetroTask[];
-
-  warmup: WarmupState | null;
-  startWarmupDraw: () => void;
-  startWarmupGame: () => void;
-  toggleWarmupSkip: (gameId: WarmupGameId) => void;
-  sendWarmupProgress: (progress: WarmupProgressCommand) => void;
-  /** Live moves in a warmup game; returns a function that stops listening. */
-  subscribeToWarmupProgress: (listener: WarmupProgressListener) => () => void;
-  /** The clock shared by everyone in the room. */
-  getServerTime: () => number;
-}
-
-export const RetroContext = createContext<RetroContext>({
-  retroId: "",
-  teamId: null,
-  columns: [],
-  cards: [],
-  teamUsers: [],
-  activeUsers: [],
-
-  // common
-  roomState: "reflection",
-  nextRoomState: () => {},
-  prevRoomState: () => {},
-  endRetro: () => {},
-
-  timerEnds: null,
-  setTimer: () => {},
-
-  ready: false,
-  setReady: () => {},
-  readyPercentage: 0,
-
-  // reflection
-  setWriting: () => {},
-  createCard: () => {},
-  updateCard: () => {},
-  deleteCard: () => {},
-  changeColumnName: () => {},
-  changeColumnDescription: () => {},
-  reorderColumns: () => {},
-
-  // group
-  slotMachineVisible: false,
-  setSlotMachineVisible: () => {},
-  drawMachine: () => {},
-  highlightedUserId: null,
-  addDrawSlotMachineListener: () => {},
-  removeDrawSlotMachineListener: () => {},
-  moveCard: () => {},
-
-  // vote
-  removeVote: () => {},
-  addVote: () => {},
-  votes: [],
-  maxVotes: 0,
-  setMaxVotesAmount: () => {},
-
-  // discuss
-  discussionCardId: null,
-  setCreatingTask: () => {},
-  createTask: () => {},
-  updateTask: () => {},
-  deleteTask: () => {},
-  tasks: [],
-  warmup: null,
-  startWarmupDraw: () => {},
-  startWarmupGame: () => {},
-  toggleWarmupSkip: () => {},
-  sendWarmupProgress: () => {},
-  subscribeToWarmupProgress: () => () => {},
-  getServerTime: () => Date.now(),
-});
-
 export const RetroContextProvider: React.FC<
   React.PropsWithChildren<RetroContextParams>
 > = ({ children, retroId }) => {
   const { user } = useUser();
-  const [authToken, setAuthToken] = useState(() =>
-    localStorage.getItem("Bearer"),
-  );
+  const authToken = useAuthToken();
   const navigate = useNavigate();
 
   const timeOffset = useRef<number>(0);
-  const socket = useRef<Socket>(undefined);
+  const socket = useRef<AppSocket<RetroEvents, RetroCommands>>(undefined);
   const endRequested = useRef(false);
   const [teamId, setTeamId] = useState<string | null>(null);
   const [columns, setColumns] = useState<RetroColumn[]>([]);
@@ -249,19 +80,10 @@ export const RetroContextProvider: React.FC<
   const warmupProgressListeners = useRef(new Set<WarmupProgressListener>());
   const [autoReadyDraw, setAutoReadyDraw] = useState(0);
 
-  useEffect(
-    () =>
-      addAuthTokenChangedListener(() =>
-        setAuthToken(localStorage.getItem("Bearer")),
-      ),
-    [],
-  );
-
   const setReady = useCallback((ready: boolean) => {
-    const command: UpdateReadyStateCommand = {
+    socket.current?.emit("command_ready", {
       readyState: ready,
-    };
-    socket.current?.emit("command_ready", command);
+    });
     setIsReady(ready);
   }, []);
 
@@ -281,29 +103,16 @@ export const RetroContextProvider: React.FC<
   }, []);
 
   useEffect(() => {
-    const createdSocket = io(`${process.env.RETRO_WEB_SOCKET_URL}/retro`, {
-      query: {
-        retro_id: retroId,
-      },
-      extraHeaders: {
-        //@ts-expect-error
-        Authorization: authToken,
-      },
-      forceNew: true,
-      reconnection: true,
-      reconnectionAttempts: Number.POSITIVE_INFINITY,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 8000,
-      randomizationFactor: 0.5,
-    });
+    const createdSocket = connectSocket<RetroEvents, RetroCommands>(
+      "retro",
+      { retro_id: retroId },
+      authToken,
+    );
     socket.current = createdSocket;
+    let roomTeamId: string | null = null;
 
-    createdSocket.on("error", (e) => {
-      console.log(e);
-      toast.error("Wystąpił błąd");
-    });
-
-    createdSocket.on("event_room_sync", (roomData: RoomSyncEvent) => {
+    createdSocket.on("event_room_sync", (roomData) => {
+      roomTeamId = roomData.teamId;
       setRoomState(roomData.roomState);
       setTeamId(roomData.teamId);
       setColumns(roomData.retroColumns);
@@ -326,28 +135,29 @@ export const RetroContextProvider: React.FC<
       handleTimerChanged(roomData.timerEnds, serverTimeOffset);
     });
 
-    createdSocket.on("event_timer_change", (e: TimerChangedEvent) => {
+    createdSocket.on("event_team_users_change", () => {
+      if (roomTeamId) fetchTeamUsers(roomTeamId);
+    });
+
+    createdSocket.on("event_timer_change", (e) => {
       handleTimerChanged(e.timerEnds, timeOffset.current ?? 0);
     });
 
-    createdSocket.on("event_warmup_progress", (event: WarmupProgressEvent) => {
+    createdSocket.on("event_warmup_progress", (event) => {
       for (const listener of warmupProgressListeners.current) listener(event);
     });
 
-    createdSocket.on(
-      "event_column_name_changed",
-      ({ columnId, name }: ColumnNameChangedEvent) => {
-        setColumns((current) =>
-          current.map((column) =>
-            column.id === columnId ? { ...column, name } : column,
-          ),
-        );
-      },
-    );
+    createdSocket.on("event_column_name_changed", ({ columnId, name }) => {
+      setColumns((current) =>
+        current.map((column) =>
+          column.id === columnId ? { ...column, name } : column,
+        ),
+      );
+    });
 
     createdSocket.on(
       "event_column_description_changed",
-      ({ columnId, description }: ColumnDescriptionChangedEvent) => {
+      ({ columnId, description }) => {
         setColumns((current) =>
           current.map((column) =>
             column.id === columnId ? { ...column, description } : column,
@@ -356,44 +166,38 @@ export const RetroContextProvider: React.FC<
       },
     );
 
-    createdSocket.on(
-      "event_columns_reordered",
-      ({ columnIds }: ColumnsReorderedEvent) => {
-        setColumns((current) => {
-          if (
-            columnIds.length !== current.length ||
-            columnIds.some((id) => !current.some((column) => column.id === id))
-          ) {
-            return current;
-          }
-          return columnIds.flatMap((id) => {
-            const column = current.find((item) => item.id === id);
-            return column ? [column] : [];
-          });
+    createdSocket.on("event_columns_reordered", ({ columnIds }) => {
+      setColumns((current) => {
+        if (
+          columnIds.length !== current.length ||
+          columnIds.some((id) => !current.some((column) => column.id === id))
+        ) {
+          return current;
+        }
+        return columnIds.flatMap((id) => {
+          const column = current.find((item) => item.id === id);
+          return column ? [column] : [];
         });
-      },
-    );
+      });
+    });
 
-    createdSocket.on(
-      "event_slot_machine_drawn",
-      (event: SlotMachineDrawnEvent) => {
-        setHighlightedUserId(event.highlightedUserId);
+    createdSocket.on("event_slot_machine_drawn", (event) => {
+      setHighlightedUserId(event.highlightedUserId);
 
-        if (event.highlightedUserId === user?.id) {
-          const { autoReadyAfterDraw } = usePreferencesStore.getState();
-          if (autoReadyAfterDraw) {
-            setAutoReadyDraw((draw) => draw + 1);
-          }
+      if (event.highlightedUserId === user?.id) {
+        const { autoReadyAfterDraw } = usePreferencesStore.getState();
+        if (autoReadyAfterDraw) {
+          setAutoReadyDraw((draw) => draw + 1);
         }
+      }
 
-        for (const listener of slotMachineDrawnListeners.current) {
-          listener({
-            highlightedUserId: event.highlightedUserId,
-            actorId: event.actorId,
-          });
-        }
-      },
-    );
+      for (const listener of slotMachineDrawnListeners.current) {
+        listener({
+          highlightedUserId: event.highlightedUserId,
+          actorId: event.actorId,
+        });
+      }
+    });
 
     createdSocket.on("event_close_room", () => {
       // Everyone in the room gets this event; count the retro only once.
@@ -403,18 +207,17 @@ export const RetroContextProvider: React.FC<
     });
 
     return () => {
-      createdSocket.off("error");
-      createdSocket.off("event_room_sync");
-      createdSocket.off("event_timer_change");
-      createdSocket.off("event_warmup_progress");
-      createdSocket.off("event_column_name_changed");
-      createdSocket.off("event_column_description_changed");
-      createdSocket.off("event_columns_reordered");
-      createdSocket.off("event_slot_machine_drawn");
-      createdSocket.off("event_close_room");
+      createdSocket.off();
       createdSocket.disconnect();
     };
-  }, [retroId, user?.id, navigate, handleTimerChanged, authToken]);
+  }, [
+    retroId,
+    user?.id,
+    navigate,
+    handleTimerChanged,
+    fetchTeamUsers,
+    authToken,
+  ]);
 
   useEffect(() => {
     if (autoReadyDraw === 0) return;
@@ -423,21 +226,6 @@ export const RetroContextProvider: React.FC<
     }, SLOT_MACHINE_ANIMATION_DURATION);
     return () => clearTimeout(timeout);
   }, [autoReadyDraw, setReady]);
-
-  useEffect(() => {
-    const listener = () => {
-      if (!teamId) return;
-
-      fetchTeamUsers(teamId);
-    };
-
-    const activeSocket = socket.current;
-    activeSocket?.on("event_team_users_change", listener);
-
-    return () => {
-      activeSocket?.off("event_team_users_change", listener);
-    };
-  }, [teamId, fetchTeamUsers]);
 
   useEffect(() => {
     if (!teamId) return;
@@ -449,10 +237,9 @@ export const RetroContextProvider: React.FC<
 
   const setTimer = useCallback((time: number | null) => {
     setTimerEnds(time);
-    const command: ChangeTimerCommand = {
+    socket.current?.emit("command_timer_change", {
       timestamp: time ? time + (timeOffset.current ?? 0) : null,
-    };
-    socket.current?.emit("command_timer_change", command);
+    });
   }, []);
 
   /** Discusses the next or the previous topic; false when there is none. */
@@ -463,8 +250,9 @@ export const RetroContextProvider: React.FC<
       const topic = topics[index + step];
       if (!topic) return false;
 
-      const command: ChangeCurrentDiscussCardCommand = { cardId: topic.id };
-      socket.current?.emit("command_change_discussion_card", command);
+      socket.current?.emit("command_change_discussion_card", {
+        cardId: topic.id,
+      });
       return true;
     },
     [cards, votes, discussionCardId],
@@ -472,8 +260,7 @@ export const RetroContextProvider: React.FC<
 
   const goToStage = useCallback((stage: RoomState | null) => {
     if (!stage) return;
-    const command: UpdateRoomStateCommand = { roomState: stage };
-    socket.current?.emit("command_room_state", command);
+    socket.current?.emit("command_room_state", { roomState: stage });
   }, []);
 
   const nextRoomState = useCallback(() => {
@@ -488,22 +275,19 @@ export const RetroContextProvider: React.FC<
 
   const endRetro = useCallback(() => {
     endRequested.current = true;
-    socket.current?.emit("command_close_room");
+    socket.current?.emit("command_close_room", {});
   }, []);
 
   const startWarmupDraw = useCallback(() => {
-    const command: StartWarmupDrawCommand = {};
-    socket.current?.emit("command_start_warmup_draw", command);
+    socket.current?.emit("command_start_warmup_draw", {});
   }, []);
 
   const startWarmupGame = useCallback(() => {
-    const command: StartWarmupGameCommand = {};
-    socket.current?.emit("command_start_warmup_game", command);
+    socket.current?.emit("command_start_warmup_game", {});
   }, []);
 
   const toggleWarmupSkip = useCallback((gameId: WarmupGameId) => {
-    const command: ToggleWarmupSkipCommand = { gameId };
-    socket.current?.emit("command_toggle_warmup_skip", command);
+    socket.current?.emit("command_toggle_warmup_skip", { gameId });
   }, []);
 
   const sendWarmupProgress = useCallback((command: WarmupProgressCommand) => {
@@ -525,73 +309,70 @@ export const RetroContextProvider: React.FC<
 
   // reflection
   const setWriting = useCallback((value: boolean, columnId: string) => {
-    const command: UpdateWriteStateCommand = {
+    socket.current?.emit("command_write_state", {
       columnId: columnId,
       writeState: value,
-    };
-    socket.current?.emit("command_write_state", command);
+    });
   }, []);
 
   const createCard = useCallback(
     (text: string, columnId: string) => {
-      const command: CreateCardCommand = {
+      socket.current?.emit("command_create_card", {
         id: uuidv4(),
         text: text,
         columnId: columnId,
-      };
-      socket.current?.emit("command_create_card", command);
+      });
       setWriting(false, columnId);
     },
     [setWriting],
   );
 
   const updateCard = useCallback((cardId: string, text: string) => {
-    const command: UpdateCardCommand = {
+    socket.current?.emit("command_update_card", {
       cardId: cardId,
       text: text,
-    };
-    socket.current?.emit("command_update_card", command);
+    });
   }, []);
 
   const deleteCard = useCallback((cardId: string) => {
-    const command: DeleteCardCommand = {
+    socket.current?.emit("command_delete_card", {
       cardId: cardId,
-    };
-    socket.current?.emit("command_delete_card", command);
+    });
   }, []);
 
   const changeColumnName = useCallback((columnId: string, name: string) => {
-    const command: ChangeColumnNameCommand = { columnId, name };
-    socket.current?.emit("command_change_column_name", command);
+    socket.current?.emit("command_change_column_name", { columnId, name });
   }, []);
 
   const changeColumnDescription = useCallback(
     (columnId: string, description: string) => {
-      const command: ChangeColumnDescriptionCommand = { columnId, description };
-      socket.current?.emit("command_change_column_description", command);
+      socket.current?.emit("command_change_column_description", {
+        columnId,
+        description,
+      });
     },
     [],
   );
 
   const reorderColumns = useCallback(
     (fromColumnId: string, toColumnId: string) => {
-      const command: ReorderColumnsCommand = { fromColumnId, toColumnId };
-      socket.current?.emit("command_reorder_columns", command);
+      socket.current?.emit("command_reorder_columns", {
+        fromColumnId,
+        toColumnId,
+      });
     },
     [],
   );
 
   // group
   const drawMachine = useCallback(() => {
-    const command: DrawMachineCommand = {};
-    socket.current?.emit("command_draw_slot_machine", command);
+    socket.current?.emit("command_draw_slot_machine", {});
   }, []);
 
   const setSlotMachineVisible = useCallback((visible: boolean) => {
-    const command: ChangeSlotMachineVisibilityCommand = {
+    socket.current?.emit("command_change_slot_machine_visibility", {
       isVisible: visible,
-    };
-    socket.current?.emit("command_change_slot_machine_visibility", command);
+    });
   }, []);
 
   const addDrawSlotMachineListener = useCallback(
@@ -611,27 +392,24 @@ export const RetroContextProvider: React.FC<
 
   const moveCard = useCallback((move: CardMoveAction) => {
     if (move.targetType === "column") {
-      const command: MoveCardToColumnCommand = {
+      socket.current?.emit("command_move_card_to_column", {
         cardId: move.cardId,
         columnId: move.targetId,
-      };
-      socket.current?.emit("command_move_card_to_column", command);
+      });
     } else if (move.targetType === "card") {
-      const command: AddCardToCardCommand = {
+      socket.current?.emit("command_card_add_to_card", {
         cardId: move.cardId,
         parentCardId: move.targetId,
-      };
-      socket.current?.emit("command_card_add_to_card", command);
+      });
     }
   }, []);
 
   // vote
   const addVote = useCallback(
     (parentCardId: string) => {
-      const command: AddCardVoteCommand = {
+      socket.current?.emit("command_vote_on_card", {
         parentCardId: parentCardId,
-      };
-      socket.current?.emit("command_vote_on_card", command);
+      });
 
       const allUserVotes = votes.filter((v) => v.voterId === user?.id);
       const isLastAvailableVote = allUserVotes.length === maxVotes - 1;
@@ -646,35 +424,31 @@ export const RetroContextProvider: React.FC<
   );
 
   const removeVote = useCallback((parentCardId: string) => {
-    const command: RemoveCardVoteCommand = {
+    socket.current?.emit("command_remove_vote_on_card", {
       parentCardId: parentCardId,
-    };
-    socket.current?.emit("command_remove_vote_on_card", command);
+    });
   }, []);
 
   const setMaxVotesAmount = useCallback((amount: number) => {
-    const command: ChangeVoteAmountCommand = {
+    socket.current?.emit("command_change_vote_amount", {
       votesAmount: amount,
-    };
-    socket.current?.emit("command_change_vote_amount", command);
+    });
   }, []);
 
   // discuss
 
   const setCreatingTask = useCallback((creatingTask: boolean) => {
-    const command: UpdateCreatingTaskStateCommand = {
+    socket.current?.emit("command_creating_task_state", {
       creatingTaskState: creatingTask,
-    };
-    socket.current?.emit("command_creating_task_state", command);
+    });
   }, []);
 
   const createTask = useCallback(
     (text: string, ownerId: string) => {
-      const command: CreateTaskCommand = {
+      socket.current?.emit("command_create_action_point", {
         description: text,
         ownerId: ownerId,
-      };
-      socket.current?.emit("command_create_action_point", command);
+      });
       setCreatingTask(false);
     },
     [setCreatingTask],
@@ -682,25 +456,22 @@ export const RetroContextProvider: React.FC<
 
   const updateTask = useCallback(
     (taskId: string, userId: string | null, text: string) => {
-      const command: UpdateTaskCommand = {
+      socket.current?.emit("command_update_action_point", {
         taskId: taskId,
         ownerId: userId,
         description: text,
-      };
-      socket.current?.emit("command_update_action_point", command);
+      });
     },
     [],
   );
 
   const deleteTask = useCallback((taskId: string) => {
-    const command: DeleteTaskCommand = {
+    socket.current?.emit("command_delete_action_point", {
       taskId: taskId,
-    };
-
-    socket.current?.emit("command_delete_action_point", command);
+    });
   }, []);
 
-  const contextValue = useMemo(
+  const contextValue = useMemo<RetroContextValue>(
     () => ({
       retroId: retroId,
       teamId: teamId,

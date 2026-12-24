@@ -6,6 +6,8 @@ import {
   secondAuthFile,
   test,
 } from "../playwright/fixtures";
+import { BoardPage } from "./pages/BoardPage";
+import { HomePage } from "./pages/HomePage";
 import { InvitationAcceptPage } from "./pages/InvitationAcceptPage";
 import { PokerPage } from "./pages/PokerPage";
 
@@ -184,6 +186,27 @@ test.describe
       await secondUserPoker.goto(team.id);
 
       await expect(firstUserPoker.playersLocator).toHaveCount(2);
+      await expect(secondUserPoker.playersLocator).toHaveCount(2);
+    });
+
+    test("sits at the table of the chosen team after the board of another one", async ({
+      firstUser,
+      secondUser,
+    }) => {
+      const otherTeam = await createTeam(firstUserToken);
+      const home = new HomePage(firstUser.page);
+      const secondUserPoker = new PokerPage(secondUser.page);
+
+      await secondUserPoker.goto(sharedTeam.id);
+      await expect(secondUserPoker.playersLocator).toHaveCount(1);
+
+      // Without a page load in between: only then a connection can be reused.
+      await home.goto();
+      await home.gotoTaskList(otherTeam.name);
+      await expect(new BoardPage(firstUser.page).columns.first()).toBeVisible();
+      await firstUser.page.goBack();
+      await home.gotoPoker(sharedTeam.name);
+
       await expect(secondUserPoker.playersLocator).toHaveCount(2);
     });
 
