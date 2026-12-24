@@ -1,8 +1,14 @@
-import { XIcon } from "lucide-react";
+import { EyeIcon, RotateCcwIcon } from "lucide-react";
 import type React from "react";
 import type { ActivePokerUser } from "shared/model/poker/poker.events";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { PokerPlayer } from "@/views/poker/components/PokerPlayer";
+import {
+  PokerCardsCount,
+  PokerResult,
+} from "@/views/poker/components/PokerResult";
+import { summarizeVotes } from "@/views/poker/components/summarizeVotes";
 
 type PokerTableProps = {
   users: ActivePokerUser[];
@@ -12,9 +18,16 @@ type PokerTableProps = {
   onClearTable: () => void;
 };
 
-const tableEdgeCenterY = 76;
-const playerPositionRadiusX = 43;
-const playerPositionRadiusY = 48;
+/** Above this many seats the nicks no longer fit next to each other. */
+const maxSeatsWithNicks = 8;
+const seatRadiusX = 43;
+const seatRadiusY = 40;
+/** Typical width to height ratio of the ring of seats on a desktop screen. */
+const tableAspectRatio = 1.7;
+
+const keyClassName = "pointer-events-auto h-11 px-4 text-base";
+const secondaryKeyClassName =
+  "bg-note text-note-foreground hover:bg-muted dark:bg-note";
 
 export const PokerTable: React.FC<PokerTableProps> = ({
   users,
@@ -23,148 +36,130 @@ export const PokerTable: React.FC<PokerTableProps> = ({
   onRevealCards,
   onClearTable,
 }) => {
-  const otherUsers = users.filter((activeUser) => {
-    return activeUser.userId !== currentUserId;
-  });
-  const currentUser = users.find((activeUser) => {
-    return activeUser.userId === currentUserId;
-  });
+  const seats = seatCurrentUserFirst(users, currentUserId);
+  const seatAngles = getSeatAngles(seats.length);
+  const isCompact = seats.length > maxSeatsWithNicks;
+  const summary = cardsRevealed
+    ? summarizeVotes(
+        users.flatMap((user) =>
+          user.revealedCard === null ? [] : [user.revealedCard],
+        ),
+      )
+    : null;
 
   return (
     <section
-      className="pointer-events-none relative mx-auto aspect-[4/3] h-auto max-h-full w-full max-w-3xl"
+      className="pointer-events-none mx-auto size-full max-w-5xl @container-size"
       aria-label="Stół pokera"
     >
-      <div className="-translate-x-1/2 absolute top-[32%] left-1/2 flex h-[46%] w-[78%] items-center justify-center overflow-hidden rounded-b-xl border-2 border-border bg-card shadow-lg [border-top-left-radius:50%_100%] [border-top-right-radius:50%_100%]">
-        <div
-          className="absolute inset-0 opacity-80 bg-card"
-          aria-hidden="true"
-        />
-        <div className="relative flex flex-col items-center gap-3">
-          {cardsRevealed && <PokerResult users={users} />}
-          <div className="flex items-center gap-3">
-            <Button
-              className="pointer-events-auto h-11 px-5 text-base"
-              size="lg"
-              onClick={onRevealCards}
-            >
-              Odkryj karty
-            </Button>
-            <Button
-              className="pointer-events-auto size-11 rounded-full"
-              variant="destructive"
-              size="icon-lg"
-              onClick={onClearTable}
-            >
-              <XIcon />
-              <span className="sr-only">Wyczyść stół</span>
-            </Button>
+      <div
+        className={cn(
+          "relative size-full",
+          isCompact
+            ? "[--poker-card-height:min(11cqh,13cqw,4rem)]"
+            : "[--poker-card-height:min(14cqh,18cqw,5.5rem)]",
+        )}
+      >
+        <div className="absolute inset-x-[14%] inset-y-[25%] rounded-[6rem] border-2 border-walnut-deep bg-walnut p-2 shadow-[0_10px_0_var(--walnut-deep),0_24px_40px_rgba(42,29,20,0.25)] @xl:inset-x-[17%] @xl:rounded-full @xl:p-5 [@container_(max-height:30rem)]:p-2">
+          <div className="flex size-full flex-col items-center justify-center gap-3 rounded-[inherit] bg-walnut-deep shadow-[inset_0_4px_0_rgba(0,0,0,0.22)] @xl:gap-4 [@container_(max-height:30rem)]:gap-3">
+            {cardsRevealed ? (
+              <PokerResult summary={summary} />
+            ) : (
+              <PokerCardsCount
+                count={users.filter((user) => user.hasSelectedCard).length}
+                total={users.length}
+              />
+            )}
+
+            <div className="flex flex-col items-center gap-2 @xl:flex-row @xl:gap-3">
+              {cardsRevealed ? (
+                <>
+                  <Button className={keyClassName} onClick={onClearTable}>
+                    <RotateCcwIcon data-icon="inline-start" />
+                    Nowa runda
+                  </Button>
+                  <Button
+                    className={cn(keyClassName, secondaryKeyClassName)}
+                    variant="outline"
+                    onClick={onRevealCards}
+                  >
+                    Odkryj ponownie
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button className={keyClassName} onClick={onRevealCards}>
+                    <EyeIcon data-icon="inline-start" />
+                    Odkryj karty
+                  </Button>
+                  <Button
+                    className={cn(keyClassName, secondaryKeyClassName)}
+                    variant="outline"
+                    onClick={onClearTable}
+                  >
+                    Wyczyść stół
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         </div>
+
+        {seats.map((user, index) => {
+          const angle = seatAngles[index];
+
+          return (
+            <PokerPlayer
+              key={user.userId}
+              user={user}
+              cardsRevealed={cardsRevealed}
+              isOutlier={
+                user.revealedCard !== null &&
+                summary?.outliers.has(user.revealedCard)
+              }
+              isCompact={isCompact}
+              className="absolute -translate-x-1/2 -translate-y-1/2"
+              style={{
+                left: `${50 + Math.cos(angle) * seatRadiusX}%`,
+                top: `${50 + Math.sin(angle) * seatRadiusY}%`,
+              }}
+            />
+          );
+        })}
       </div>
-
-      {otherUsers.map((activeUser, index) => {
-        const angle = getOtherPlayerAngle(index, otherUsers.length);
-        const left = 50 + Math.cos(angle) * playerPositionRadiusX;
-        const top = tableEdgeCenterY + Math.sin(angle) * playerPositionRadiusY;
-
-        return (
-          <PokerPlayer
-            key={activeUser.userId}
-            user={activeUser}
-            cardsRevealed={cardsRevealed}
-            cardSide={left < 50 ? "left" : "right"}
-            className="-translate-x-1/2 -translate-y-1/2 absolute"
-            style={{
-              left: `${left}%`,
-              top: `${top}%`,
-            }}
-          />
-        );
-      })}
-
-      {currentUser && (
-        <PokerPlayer
-          user={currentUser}
-          cardsRevealed={cardsRevealed}
-          className="-translate-x-1/2 -translate-y-1/2 absolute"
-          style={{
-            left: "50%",
-            top: "84%",
-          }}
-        />
-      )}
     </section>
   );
 };
 
-const summarizeVotes = (cards: string[]) => {
-  if (cards.length === 0) return null;
+/** The current user always sits at the bottom, next to their own cards. */
+const seatCurrentUserFirst = (
+  users: ActivePokerUser[],
+  currentUserId?: string,
+) => [
+  ...users.filter((user) => user.userId === currentUserId),
+  ...users.filter((user) => user.userId !== currentUserId),
+];
 
-  const counts = new Map<string, number>();
-  for (const card of cards) counts.set(card, (counts.get(card) ?? 0) + 1);
-  const [topCard, topCount] = [...counts.entries()].sort(
-    (a, b) => b[1] - a[1],
-  )[0];
-  const numbers = cards
-    .map((card) => Number(card.replace(",", ".")))
-    .filter((value) => Number.isFinite(value));
-  const average =
-    numbers.length > 0
-      ? numbers.reduce((sum, value) => sum + value, 0) / numbers.length
-      : null;
+/**
+ * Angles of the seats, clockwise from the bottom. Spaced by distance along the
+ * edge, not by angle: equal angles would crowd the seats at the narrow ends.
+ */
+const getSeatAngles = (seatsCount: number) => {
+  const samples = 720;
+  const step = (Math.PI * 2) / samples;
+  const distances = [0];
 
-  return {
-    agreed: counts.size === 1,
-    topCard,
-    topCount,
-    total: cards.length,
-    average,
-  };
-};
-
-const PokerResult: React.FC<{ users: ActivePokerUser[] }> = ({ users }) => {
-  const summary = summarizeVotes(
-    users.flatMap((user) => (user.revealedCard ? [user.revealedCard] : [])),
-  );
-
-  if (!summary) {
-    return (
-      <p className="text-sm text-muted-foreground" data-testid="poker-result">
-        Nikt nie wybrał karty.
-      </p>
+  for (let index = 0; index < samples; index++) {
+    const angle = Math.PI / 2 + (index + 0.5) * step;
+    distances.push(
+      distances[index] +
+        Math.hypot(Math.sin(angle) * tableAspectRatio, Math.cos(angle)),
     );
   }
 
-  return (
-    <output
-      aria-live="polite"
-      data-testid="poker-result"
-      className="flex flex-col items-center rounded-lg bg-display px-4 py-2 font-mono text-display-foreground"
-    >
-      <span className="text-lg font-semibold">
-        {summary.agreed
-          ? `Zgoda: ${summary.topCard}`
-          : `Najczęściej: ${summary.topCard} (${summary.topCount}/${summary.total})`}
-      </span>
-      {summary.average !== null && !summary.agreed && (
-        <span className="text-sm">
-          Średnia:{" "}
-          {summary.average.toLocaleString("pl-PL", {
-            maximumFractionDigits: 1,
-          })}
-        </span>
-      )}
-    </output>
-  );
-};
-
-const getOtherPlayerAngle = (index: number, playersCount: number) => {
-  if (playersCount <= 1) return -Math.PI / 2;
-
-  const upperArcStart = -Math.PI * 0.9;
-  const upperArcEnd = -Math.PI * 0.1;
-  const step = (upperArcEnd - upperArcStart) / (playersCount - 1);
-
-  return upperArcStart + step * index;
+  return Array.from({ length: seatsCount }, (_, seat) => {
+    const target = (seat / seatsCount) * distances[samples];
+    const index = distances.findIndex((distance) => distance >= target);
+    return Math.PI / 2 + index * step;
+  });
 };

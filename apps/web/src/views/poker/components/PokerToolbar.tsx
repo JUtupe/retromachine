@@ -18,7 +18,7 @@ export const PokerToolbar: React.FC<PokerToolbarProps> = ({
   return (
     <div className="pointer-events-none fixed right-0 bottom-(--cookie-consent-height,0px) left-0 z-30 flex px-2">
       <div
-        className="pointer-events-auto relative mx-auto flex h-20 w-full max-w-3xl items-end justify-center gap-2 overflow-visible rounded-t-2xl border border-b-0 border-border bg-card px-4 pt-2 pb-3 shadow-lg"
+        className="pointer-events-auto relative mx-auto flex h-20 w-full max-w-3xl items-end justify-center gap-1 overflow-visible md:gap-2 rounded-t-2xl border-2 border-b-0 border-walnut-deep bg-walnut px-2 pt-2 md:px-4 pb-3 shadow-lg"
         role="toolbar"
         aria-label="Wybierz kartę do estymacji"
       >

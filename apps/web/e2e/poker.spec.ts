@@ -223,6 +223,33 @@ test.describe
       await expect(secondUserPoker.cardVoteCounter("8")).toHaveText("2");
     });
 
+    test("summarizes the votes on the table", async ({
+      firstUser,
+      secondUser,
+    }) => {
+      const firstUserPoker = new PokerPage(firstUser.page);
+      const secondUserPoker = new PokerPage(secondUser.page);
+
+      await firstUserPoker.goto(sharedTeam.id);
+      await secondUserPoker.goto(sharedTeam.id);
+      await firstUserPoker.clearTable();
+
+      await firstUserPoker.selectCard("4");
+      await secondUserPoker.selectCard("8");
+      await firstUserPoker.revealCards();
+      await expect(secondUserPoker.resultLocator).toContainText(
+        "Najczęściej 4 i 8",
+      );
+      await expect(secondUserPoker.resultLocator).toContainText("Rozrzut 4–8");
+
+      // A changed card counts only after it is revealed again.
+      await secondUserPoker.selectCard("4");
+      await expect(firstUserPoker.resultLocator).toContainText("Rozrzut 4–8");
+      await firstUserPoker.revealCards();
+      await expect(firstUserPoker.resultLocator).toContainText("Zgoda 4");
+      await expect(secondUserPoker.resultLocator).toContainText("Zgoda 4");
+    });
+
     test("switches deck for everyone in the room", async ({
       firstUser,
       secondUser,
