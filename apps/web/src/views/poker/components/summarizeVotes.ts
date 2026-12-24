@@ -24,17 +24,21 @@ export const summarizeVotes = (
 
   const scale = deckCards.filter(isOnScale);
   const isNumeric = scale.every((card) => Number.isFinite(toNumber(card)));
-  const rank = (card: PokerCard) =>
-    isNumeric ? toNumber(card) : scale.indexOf(card);
+  const ranks = new Map(
+    scale.map((card, index) => [card, isNumeric ? toNumber(card) : index]),
+  );
 
   const ranked = cards
-    .filter((card) => scale.includes(card))
-    .sort((a, b) => rank(a) - rank(b));
-  const other = cards.filter((card) => !scale.includes(card));
+    .flatMap((card) => {
+      const rank = ranks.get(card);
+      return rank === undefined ? [] : [{ card, rank }];
+    })
+    .sort((a, b) => a.rank - b.rank);
+  const other = cards.filter((card) => !ranks.has(card));
 
   // Counted in ascending order, so that ties read "4 i 8", not "8 i 4".
   const counts = new Map<PokerCard, number>();
-  for (const card of [...ranked, ...other]) {
+  for (const card of [...ranked.map(({ card }) => card), ...other]) {
     counts.set(card, (counts.get(card) ?? 0) + 1);
   }
 
@@ -43,8 +47,8 @@ export const summarizeVotes = (
     (card) => counts.get(card) === topCount,
   );
 
-  const min = ranked.at(0);
-  const max = ranked.at(-1);
+  const min = ranked.at(0)?.card;
+  const max = ranked.at(-1)?.card;
   const range =
     min !== undefined && max !== undefined && min !== max ? { min, max } : null;
 
@@ -58,7 +62,7 @@ export const summarizeVotes = (
     agreed: counts.size === 1,
     average:
       isNumeric && ranked.length > 0
-        ? ranked.reduce((sum, card) => sum + toNumber(card), 0) / ranked.length
+        ? ranked.reduce((sum, { rank }) => sum + rank, 0) / ranked.length
         : null,
     range,
     // Marking every card on the table would point at nobody.
