@@ -52,6 +52,7 @@ export const PokerView: React.FC = () => {
         <div className="pointer-events-none relative flex-1 overflow-hidden px-6 pt-8 pb-36">
           <PokerTable
             users={activeUsers}
+            deckCards={deck.cards}
             currentUserId={user?.id}
             cardsRevealed={cardsRevealed}
             onRevealCards={revealCards}

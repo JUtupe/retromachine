@@ -27,9 +27,9 @@ export const PokerToolbarCard: React.FC<PokerToolbarCardProps> = ({
       aria-pressed={isSelected}
       aria-label={`${cardActionLabel}${voteCount > 0 ? `, liczba głosów: ${voteCount}` : ""}`}
       className={cn(
-        "relative flex aspect-[2/3] w-16 shrink-0 select-none items-center justify-center rounded-xl border-2 border-border bg-background font-medium text-xl shadow-sm outline-none transition-all duration-200 hover:-translate-y-1 hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+        "relative flex aspect-[2/3] w-16 shrink-0 select-none items-center justify-center rounded-xl border-2 border-border bg-note font-mono font-semibold text-note-foreground text-xl shadow-[0_4px_0_var(--walnut-deep)] outline-none transition-all duration-200 hover:-translate-y-1 hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-w-7 max-md:shrink max-md:text-base",
         isSelected &&
-          "-translate-y-3 border-accent bg-primary text-primary-foreground shadow-lg hover:-translate-y-3 hover:bg-primary",
+          "-translate-y-3 border-3 border-accent hover:-translate-y-3 hover:bg-note",
       )}
       onClick={() => onSelect(isSelected ? null : card)}
     >

@@ -5,6 +5,7 @@ export class PokerPage {
 
   readonly playersLocator: Locator;
   readonly revealedCardsLocator: Locator;
+  readonly resultLocator: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -12,6 +13,7 @@ export class PokerPage {
     this.revealedCardsLocator = this.page.getByTestId(
       "poker-player-revealed-card",
     );
+    this.resultLocator = this.page.getByTestId("poker-result");
   }
 
   async goto(teamId: string) {
@@ -38,7 +40,9 @@ export class PokerPage {
   }
 
   async revealCards() {
-    await this.page.getByRole("button", { name: "Odkryj karty" }).click();
+    await this.page
+      .getByRole("button", { name: /^Odkryj (karty|ponownie)$/ })
+      .click();
   }
 
   async expectRevealedCards(cards: string[]) {
@@ -52,7 +56,9 @@ export class PokerPage {
   }
 
   async clearTable() {
-    await this.page.getByRole("button", { name: "Wyczyść stół" }).click();
+    await this.page
+      .getByRole("button", { name: /^(Wyczyść stół|Nowa runda)$/ })
+      .click();
   }
 
   get deckPicker() {

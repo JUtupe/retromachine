@@ -8,6 +8,8 @@ import { PokerTable } from "@/views/poker/components/PokerTable";
 
 type PokerTableArgs = ComponentProps<typeof PokerTable>;
 
+const cards: PokerCard[] = ["1", "2", "4", "8", "16", "24", "32"];
+
 const InteractivePokerTableStory = () => {
   const [args, updateArgs] = useArgs<PokerTableArgs>();
 
@@ -16,7 +18,8 @@ const InteractivePokerTableStory = () => {
     updateArgs({
       cardsRevealed: true,
       users: args.users.map((user, index) => {
-        const card = user.selectedCard ?? cards[index % cards.length];
+        const card =
+          user.selectedCard ?? args.deckCards[index % args.deckCards.length];
 
         return {
           ...user,
@@ -55,6 +58,7 @@ const meta = {
   component: PokerTable,
   render: InteractivePokerTableStory,
   args: {
+    deckCards: cards,
     currentUserId: "user-1",
     cardsRevealed: true,
     onRevealCards: fn(),
@@ -72,11 +76,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const cards: PokerCard[] = ["1", "2", "4", "8", "16", "24", "32"];
-
-const createPokerUsers = (count: number): ActivePokerUser[] => {
+const createPokerUsers = (
+  count: number,
+  userCards = cards,
+): ActivePokerUser[] => {
   return Array.from({ length: count }, (_, index) => {
-    const card = cards[index % cards.length];
+    const card = userCards[index % userCards.length];
 
     return {
       userId: `user-${index + 1}`,
@@ -93,6 +98,14 @@ const createPokerUsers = (count: number): ActivePokerUser[] => {
 export const FourPlayers: Story = {
   args: {
     users: createPokerUsers(4),
+  },
+};
+
+/** The deck has no numbers, so there is a range but no average. */
+export const TShirtDeck: Story = {
+  args: {
+    deckCards: ["?", "XS", "S", "M", "L", "XL", "XXL"],
+    users: createPokerUsers(5, ["?", "XXL", "XS", "M", "XS"]),
   },
 };
 
