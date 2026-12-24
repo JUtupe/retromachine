@@ -30,7 +30,7 @@ export class RetroService implements OnModuleInit {
     const columns = request.columns.map((column) => ({
       id: uuid(),
       name: column.name,
-      description: column.desc,
+      description: column.desc ?? "",
       isWriting: false,
       teamCardsAmount: 0,
     }));

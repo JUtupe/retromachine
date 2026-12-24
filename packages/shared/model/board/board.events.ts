@@ -13,7 +13,7 @@ export interface BoardSyncEvent {
 
 export interface TaskCreatedEvent {
   taskId: string;
-  columnId: string;
+  columnId: string | null;
   ownerId: string | null;
   text: string;
   createdAt: Date;

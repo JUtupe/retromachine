@@ -16,7 +16,8 @@ export interface TimerChangedEvent {
 }
 
 export interface SlotMachineDrawnEvent {
-  highlightedUserId: string;
+  /** Null when nobody in the room has a card. */
+  highlightedUserId: string | null;
   actorId: string;
 }
 
@@ -46,7 +47,7 @@ export interface RoomSyncEvent {
   cards: Card[];
 
   // timer
-  timerEnds: number;
+  timerEnds: number | null;
   serverTime: number;
 
   // group

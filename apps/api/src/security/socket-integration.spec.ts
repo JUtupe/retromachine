@@ -5,6 +5,7 @@ import { PORT_METADATA } from "@nestjs/websockets/constants";
 import type { RoomSyncEvent } from "shared/model/retro/retro.events";
 import type { Namespace } from "socket.io";
 import { io, type Socket } from "socket.io-client";
+import { type PrismaArgs, present } from "../../test/helpers";
 import { AccessTokenService } from "../auth/session/access-token.service";
 import { BoardGateway } from "../board/application/board.gateway";
 import { PokerGateway } from "../poker/application/poker.gateway";
@@ -21,6 +22,7 @@ jest.mock("shared/model/retro/ErrorTypes", () => ({ ErrorTypes: {} }), {
 });
 
 type Role = "ADMIN" | "USER" | "OWNER";
+type GatewayName = "board" | "retro" | "poker";
 const once = <T>(socket: Socket, event: string): Promise<T> =>
   new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
@@ -67,7 +69,7 @@ describe("team authorization through real Socket.IO gateways", () => {
       ["team-a:user-a", "ADMIN"],
       ["team-b:user-a", "USER"],
     ]);
-    const lookupUser = ({ where, include }) => {
+    const lookupUser = ({ where, include }: PrismaArgs) => {
       const id = where.id ?? where.google_id;
       const role = memberships.get(`${include.TeamUsers.where.team_id}:${id}`);
       return {
@@ -177,7 +179,7 @@ describe("team authorization through real Socket.IO gateways", () => {
   });
 
   const connect = async (
-    namespace: string,
+    namespace: GatewayName,
     team = "team-a",
     forceNew = true,
     userId = "user-a",
@@ -208,7 +210,7 @@ describe("team authorization through real Socket.IO gateways", () => {
     "board",
     "retro",
     "poker",
-  ])("disconnects revoked %s recipients before sending a room broadcast", async (namespace) => {
+  ] as const)("disconnects revoked %s recipients before sending a room broadcast", async (namespace) => {
     const socket = await connect(namespace);
     const event = jest.fn();
     socket.on("revoked-broadcast", event);
@@ -216,7 +218,7 @@ describe("team authorization through real Socket.IO gateways", () => {
       .fn()
       .mockRejectedValue(new Error("session revoked"));
     const disconnected = once(socket, "disconnect");
-    const gateway = app.get(
+    const gateway = app.get<BoardGateway | RetroGateway | PokerGateway>(
       { board: BoardGateway, retro: RetroGateway, poker: PokerGateway }[
         namespace
       ],
@@ -232,7 +234,7 @@ describe("team authorization through real Socket.IO gateways", () => {
     const socket = await connect("retro");
     const closing = once(socket, "event_close_room");
     const gateway = app.get(RetroGateway);
-    await gateway.closeRoom(gateway["retroRooms"].get("retro-a"));
+    await gateway.closeRoom(present(gateway["retroRooms"].get("retro-a")));
     await closing;
   });
 
@@ -332,7 +334,7 @@ describe("team authorization through real Socket.IO gateways", () => {
     "board",
     "poker",
     "retro",
-  ])("rejects the next %s command after membership disappears", async (namespace) => {
+  ] as const)("rejects the next %s command after membership disappears", async (namespace) => {
     const socket = await connect(namespace);
     memberships.delete("team-a:user-a");
     const disconnected = once(socket, "disconnect");
@@ -357,7 +359,7 @@ describe("team authorization through real Socket.IO gateways", () => {
       text: "Attack",
     });
     await rejected;
-    expect(prisma.task.update.mock.results.at(-1).type).toBe("throw");
+    expect(prisma.task.update.mock.results.at(-1)?.type).toBe("throw");
     const own = await connect("board");
     const updated = once<{ text: string }>(own, "task_updated_event");
     own.emit("command_update_task", {
@@ -372,7 +374,7 @@ describe("team authorization through real Socket.IO gateways", () => {
   it("refreshes a downgraded role before an admin-only Retro command", async () => {
     const socket = await connect("retro");
     const rooms = app.get(RetroGateway)["retroRooms"];
-    const room = rooms.get("retro-a");
+    const room = present(rooms.get("retro-a"));
     const original = room.maxVotes;
     memberships.set("team-a:user-a", "USER");
     // A following ready event proves that the preceding command has run through the guard.
@@ -381,7 +383,7 @@ describe("team authorization through real Socket.IO gateways", () => {
     socket.emit("command_ready", { readyState: true });
     await synced;
     expect(room.maxVotes).toBe(original);
-    expect(room.connectedUsers.get(socket.id).role).toBe("USER");
+    expect(room.connectedUsers.get(present(socket.id))?.role).toBe("USER");
   });
 
   it("revokes all three namespaces while preserving another team on the same transport", async () => {
@@ -408,7 +410,8 @@ describe("team authorization through real Socket.IO gateways", () => {
     expect((await synced).users[0].selectedCard).toBe("1");
     expect(poker.connected).toBe(true);
   });
-  const room = () => app.get(RetroGateway)["retroRooms"].get("retro-a");
+  const room = () =>
+    present(app.get(RetroGateway)["retroRooms"].get("retro-a"));
   const seedCards = () => {
     room().cards = [
       {
@@ -430,7 +433,7 @@ describe("team authorization through real Socket.IO gateways", () => {
   const barrier = async (socket: Socket) => {
     const synced = once(socket, "event_room_sync");
     socket.emit("command_ready", {
-      readyState: !room().connectedUsers.get(socket.id).isReady,
+      readyState: !room().connectedUsers.get(present(socket.id))?.isReady,
     });
     await synced;
   };
@@ -526,7 +529,9 @@ describe("team authorization through real Socket.IO gateways", () => {
     const grouped = once(socket, "event_room_sync");
     socket.emit("command_card_add_to_card", { cardId: "b", parentCardId: "a" });
     await grouped;
-    expect(room().cards.find((card) => card.id === "b").parentCardId).toBe("a");
+    expect(room().cards.find((card) => card.id === "b")?.parentCardId).toBe(
+      "a",
+    );
     const moved = once(socket, "event_room_sync");
     socket.emit("command_move_card_to_column", {
       cardId: "a",

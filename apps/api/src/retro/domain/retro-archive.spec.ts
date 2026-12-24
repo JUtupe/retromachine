@@ -1,4 +1,5 @@
 import type { Card } from "shared/model/retro/retroRoom.interface";
+import { present } from "../../../test/helpers";
 import { readSavedRoom, toRetroArchive } from "./retro-archive";
 
 const column = (id: string) => ({
@@ -22,7 +23,7 @@ const card = (
 const people = [{ id: "ola", nick: "Ola", avatar_link: "ola.png" }];
 
 const archiveOf = (roomState: object) => {
-  const archive = toRetroArchive(readSavedRoom(roomState), people);
+  const archive = toRetroArchive(present(readSavedRoom(roomState)), people);
   if (archive.source !== "snapshot") throw new Error("Expected a snapshot");
   return archive;
 };

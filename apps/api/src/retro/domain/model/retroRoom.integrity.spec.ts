@@ -1,5 +1,6 @@
 import type { User as DBUser } from "generated/prisma/client";
 import type { Card, RetroColumn } from "shared/model/retro/retroRoom.interface";
+import { present } from "../../../../test/helpers";
 import { RetroRoom } from "./retroRoom.object";
 
 const columns: RetroColumn[] = [
@@ -36,6 +37,22 @@ const roomWith = (...cards: Card[]) => {
 };
 
 describe("RetroRoom domain integrity", () => {
+  test("a lower vote limit takes back the latest votes of each user", () => {
+    const room = roomWith(card("a"), card("b"), card("c"));
+    for (const id of ["a", "b", "c"]) room.addVote("first", id);
+    room.addVote("second", "c");
+
+    room.setVoteAmount(2);
+
+    const votedBy = (userId: string) =>
+      room.votes
+        .filter(({ voterId }) => voterId === userId)
+        .map(({ parentCardId }) => parentCardId)
+        .sort();
+    expect(votedBy("first")).toEqual(["a", "b"]);
+    expect(votedBy("second")).toEqual(["c"]);
+  });
+
   test("unknown card and column IDs leave the snapshot unchanged", () => {
     const room = roomWith(card("a"), card("b"));
     const before = structuredClone(room.getSnapshot());
@@ -130,7 +147,7 @@ describe("RetroRoom domain integrity", () => {
 
     test("is in the room once, with the same state in every tab", () => {
       const room = roomWithTwoTabs();
-      room.connectedUsers.get("tab-1").isReady = true;
+      present(room.connectedUsers.get("tab-1")).isReady = true;
 
       const sync = room.getRoomSyncData();
 
@@ -138,7 +155,7 @@ describe("RetroRoom domain integrity", () => {
         expect.objectContaining({ userId: "ann", isReady: true }),
       ]);
       expect(sync.usersReady).toBe(1);
-      expect(room.connectedUsers.get("tab-2").isReady).toBe(true);
+      expect(room.connectedUsers.get("tab-2")?.isReady).toBe(true);
     });
 
     test("stays until the last connection closes", () => {
@@ -156,7 +173,7 @@ describe("RetroRoom domain integrity", () => {
 
     test("does not keep writing after the tab they wrote in is gone", () => {
       const room = roomWithTwoTabs();
-      const user = room.connectedUsers.get("tab-1");
+      const user = present(room.connectedUsers.get("tab-1"));
       user.writingInColumns.add("one");
       user.isCreatingTask = true;
 

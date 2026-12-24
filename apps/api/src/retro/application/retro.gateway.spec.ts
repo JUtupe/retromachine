@@ -2,6 +2,7 @@ import type { User as PrismaUser } from "generated/prisma/client";
 import { MAX_COLUMN_NAME_LENGTH } from "shared/model/limits";
 import type { RetroColumn, User } from "shared/model/retro/retroRoom.interface";
 import { WARMUP_DRAW_MS } from "shared/model/warmup/warmup";
+import { present } from "../../../test/helpers";
 import { RetroRoom } from "../domain/model/retroRoom.object";
 import { COUNTDOWN_MS, createWarmupState } from "../domain/model/warmup.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
@@ -125,7 +126,7 @@ describe("retrospective restart recovery", () => {
       new WarmupRunner(),
     );
     await restarted.restoreRooms();
-    const restored = restarted["retroRooms"].get("retro");
+    const restored = present(restarted["retroRooms"].get("retro"));
     expect(JSON.parse(JSON.stringify(restored.getSnapshot()))).toEqual(saved);
     expect(restored.connectedUsers.size).toBe(0);
     expect(restored.userIdsQueue).toEqual(new Set(["other"]));
@@ -138,7 +139,7 @@ describe("retrospective restart recovery", () => {
   it("serializes writes and only broadcasts persisted snapshots", async () => {
     const room = await gateway.addRetroRoom("retro", "team", columns);
     room.connectedUsers.set("socket-id", createRoomUser("USER"));
-    let release: () => void;
+    let release = () => {};
     database.retrospective.update.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
@@ -162,21 +163,21 @@ describe("retrospective restart recovery", () => {
     jest.useFakeTimers();
     try {
       const room = new RetroRoom("retro", "team", columns, createWarmupState());
-      room.warmup.startDraw();
+      present(room.warmup).startDraw();
       await persistence.persist(room);
       await jest.advanceTimersByTimeAsync(1000);
 
       await gateway.restoreRooms();
-      const restored = gateway["retroRooms"].get(room.id);
+      const restored = present(gateway["retroRooms"].get(room.id));
       restored.connectedUsers.set("socket-id", createRoomUser("USER"));
-      expect(restored.warmup.toState().status).toBe("drawing");
+      expect(present(restored.warmup).toState().status).toBe("drawing");
 
       await jest.advanceTimersByTimeAsync(WARMUP_DRAW_MS - 1001);
-      expect(restored.warmup.toState().status).toBe("drawing");
+      expect(present(restored.warmup).toState().status).toBe("drawing");
       expect(emit).not.toHaveBeenCalled();
 
       await jest.advanceTimersByTimeAsync(1);
-      expect(restored.warmup.toState().status).toBe("revealed");
+      expect(present(restored.warmup).toState().status).toBe("revealed");
       expect(emit).toHaveBeenCalledWith(
         "event_room_sync",
         expect.objectContaining({
@@ -184,7 +185,7 @@ describe("retrospective restart recovery", () => {
         }),
       );
       expect(
-        (saved as ReturnType<RetroRoom["getSnapshot"]>).warmupGame.status,
+        (saved as ReturnType<RetroRoom["getSnapshot"]>).warmupGame?.status,
       ).toBe("revealed");
     } finally {
       jest.useRealTimers();
@@ -200,14 +201,14 @@ describe("retrospective restart recovery", () => {
         columns,
         createWarmupState("coconuts"),
       );
-      room.warmup.startGame(["first", "second"]);
+      present(room.warmup).startGame(["first", "second"]);
       await persistence.persist(room);
 
       await gateway.restoreRooms();
       await jest.advanceTimersByTimeAsync(60_000);
 
-      const restored = gateway["retroRooms"].get(room.id);
-      expect(restored.warmup.toState().status).toBe("finished");
+      const restored = present(gateway["retroRooms"].get(room.id));
+      expect(present(restored.warmup).toState().status).toBe("finished");
       expect(jest.getTimerCount()).toBe(0);
     } finally {
       jest.useRealTimers();
@@ -603,7 +604,7 @@ describe("RetroGateway warmup", () => {
   const emitted = (event: string) =>
     emit.mock.calls.filter(([name]) => name === event).map(([, data]) => data);
   const progress = (overrides: object = {}) => ({
-    roundId: room.warmup.toState().round.id,
+    roundId: present(present(room.warmup).toState().round).id,
     seq: 1,
     state: "playing" as const,
     score: 10,
@@ -646,7 +647,7 @@ describe("RetroGateway warmup", () => {
   it("lets only the facilitator draw and start a game", async () => {
     await gateway.handleStartWarmupDraw(member, {});
     await gateway.handleStartWarmupGame(member, {});
-    expect(room.warmup.toState().status).toBe("revealed");
+    expect(present(room.warmup).toState().status).toBe("revealed");
     expect(emit).not.toHaveBeenCalled();
 
     await gateway.handleStartWarmupDraw(admin, {});
@@ -657,7 +658,7 @@ describe("RetroGateway warmup", () => {
     await gateway.handleStartWarmupGame(admin, {});
     const { status, round } = emitted("event_room_sync").at(-1).warmup;
     expect(status).toBe("playing");
-    expect(round.players.map((player) => player.userId)).toEqual([
+    expect(round.players.map((player: User) => player.userId)).toEqual([
       "admin",
       "member",
     ]);
@@ -681,7 +682,7 @@ describe("RetroGateway warmup", () => {
     await jest.advanceTimersByTimeAsync(200);
     expect(emitted("event_warmup_progress")).toEqual([
       {
-        roundId: room.warmup.toState().round.id,
+        roundId: present(present(room.warmup).toState().round).id,
         players: [
           expect.objectContaining({ userId: "admin", score: 10 }),
           expect.objectContaining({ userId: "member", score: 20 }),

@@ -1,5 +1,6 @@
 import type { Retrospective } from "generated/prisma/client";
 import type { RetroArchive } from "shared/model/retro/retro.response";
+import { type PrismaArgs } from "../../../test/helpers";
 import { RetroRoom } from "./model/retroRoom.object";
 import { RetroRoomPersistence } from "./retro-room.persistence";
 
@@ -44,7 +45,7 @@ describe("retro archive", () => {
     };
     users = [user("ola", "Ola"), user("jan", "Jan"), user("ewa", "Ewa")];
     board = [];
-    const saveRetro = async ({ data }) => {
+    const saveRetro = async ({ data }: PrismaArgs) => {
       retro = { ...retro, ...data };
     };
     database = {
@@ -64,7 +65,10 @@ describe("retro archive", () => {
             .filter((item) => where.id.in.includes(item.id))
             .map((item) =>
               Object.fromEntries(
-                Object.keys(select).map((key) => [key, item[key]]),
+                Object.keys(select).map((key) => [
+                  key,
+                  item[key as keyof typeof item],
+                ]),
               ),
             ),
         ),
@@ -145,7 +149,7 @@ describe("retro archive", () => {
 
     const archive = await loadSnapshot();
     expect(archive.actionPoints[0].owner).toEqual(person("ewa", "Ewa"));
-    expect(archive.attendance.people).toEqual([person("ola", "Ola")]);
+    expect(archive.attendance?.people).toEqual([person("ola", "Ola")]);
   });
 
   it("saves no e-mails with the names", async () => {
@@ -171,7 +175,7 @@ describe("retro archive", () => {
     users = [];
 
     expect(retro.is_running).toBe(false);
-    expect((await loadSnapshot()).attendance.people).toEqual([
+    expect((await loadSnapshot()).attendance?.people).toEqual([
       person("ola", "Ola"),
     ]);
   });

@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import type { User as DBUser } from "generated/prisma/client";
 import type { User } from "shared/model/retro/retroRoom.interface";
 import { WARMUP_DRAW_MS } from "shared/model/warmup/warmup";
+import { present } from "../../../test/helpers";
 import { RetroRoom } from "../domain/model/retroRoom.object";
 import { createWarmupState } from "../domain/model/warmup.object";
 import { PROGRESS_INTERVAL_MS, WarmupRunner } from "./warmup.runner";
@@ -19,7 +20,7 @@ describe("WarmupRunner", () => {
   };
   const move = (target: RetroRoom) =>
     runner.recordProgress(target, "ann", {
-      roundId: target.warmup.toState().round.id,
+      roundId: present(present(target.warmup).toState().round).id,
       seq: 1,
       state: "playing",
       score: 10,
@@ -63,8 +64,8 @@ describe("WarmupRunner", () => {
     runner.stop(room);
     await jest.advanceTimersByTimeAsync(WARMUP_DRAW_MS);
 
-    expect(room.warmup.toState().status).toBe("drawing");
-    expect(other.warmup.toState().status).toBe("revealed");
+    expect(present(room.warmup).toState().status).toBe("drawing");
+    expect(present(other.warmup).toState().status).toBe("revealed");
   });
 
   it("does not send moves that the end of the warmup overtook", async () => {
@@ -87,7 +88,7 @@ describe("WarmupRunner", () => {
     expect(logged).toHaveBeenCalledWith("Could not save the warmup", failure);
 
     await runner.startGame(room);
-    expect(room.warmup.isPlaying).toBe(true);
+    expect(present(room.warmup).isPlaying).toBe(true);
   });
 
   it("gives one place in the game to a player with two tabs", async () => {
@@ -98,7 +99,7 @@ describe("WarmupRunner", () => {
 
     await runner.startGame(room);
 
-    const { players } = room.warmup.toState().round;
+    const { players } = present(present(room.warmup).toState().round);
     expect(players.map(({ userId }) => userId)).toEqual(["ann"]);
   });
 

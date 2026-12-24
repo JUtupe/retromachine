@@ -12,7 +12,7 @@ import { UserRole } from "shared/model/user/user.role";
 import { isWarmupGameId, type WarmupState } from "shared/model/warmup/warmup";
 import { createWarmupState, Warmup } from "./warmup.object";
 
-type RetroTask = Task & { parentCardId: string };
+type RetroTask = Task & { parentCardId: string | null };
 type SerializedRetroTask = Omit<RetroTask, "created_at" | "updated_at"> & {
   created_at: string;
   updated_at: string;
@@ -87,7 +87,7 @@ export class RetroRoom {
   people?: RetroPerson[];
 
   roomState: RoomState = "reflection";
-  timerEnds?: number = null;
+  timerEnds: number | null = null;
   cards: Card[] = [];
 
   createdDate: Date = new Date();
@@ -97,13 +97,13 @@ export class RetroRoom {
   slotMachineVisible = false;
   userIdsQueue: Set<string> = new Set();
   highlightedUserId: string | null = null;
-  maxVotes?: number = 3;
+  maxVotes = 3;
 
   // vote
   votes: Vote[] = [];
 
   // discuss
-  discussionCardId = null;
+  discussionCardId: string | null = null;
   tasks: RetroTask[] = [];
 
   readonly warmup: Warmup | null;
@@ -276,32 +276,19 @@ export class RetroRoom {
     return roomData;
   }
 
+  /** When there is not enough room for all votes of a user, the oldest stay. */
   setVoteAmount(value: number) {
     this.maxVotes = value;
 
-    const userVotes = {};
-
-    const votesCopy = [...this.votes];
-    votesCopy.reverse();
-
-    const filteredVotes = votesCopy.filter((vote) => {
-      let voter = userVotes[vote.voterId];
-
-      if (!voter) {
-        userVotes[vote.voterId] = { amount: 0 };
-        voter = userVotes[vote.voterId];
-      }
-
-      if (voter.amount < this.maxVotes) {
-        userVotes[vote.voterId].amount++;
-        return true;
-      }
-
-      return false;
-    });
-
-    filteredVotes.reverse();
-    this.votes = filteredVotes;
+    const keptVotes = new Map<string, number>();
+    this.votes = this.votes
+      .toReversed()
+      .filter(({ voterId }) => {
+        const kept = keptVotes.get(voterId) ?? 0;
+        keptVotes.set(voterId, kept + 1);
+        return kept < value;
+      })
+      .toReversed();
   }
 
   onTeamUserAdded(userId: string) {
@@ -554,7 +541,7 @@ export class RetroRoom {
     const randomUserId =
       userIdsArray[Math.floor(Math.random() * userIdsArray.length)];
 
-    this.highlightedUserId = randomUserId;
+    this.highlightedUserId = randomUserId ?? null;
     this.userIdsQueue.delete(randomUserId);
   }
 

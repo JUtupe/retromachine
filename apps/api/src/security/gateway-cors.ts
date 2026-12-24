@@ -1,3 +1,5 @@
+import { webOrigin } from "../auth/session/auth-cookies";
+
 type OriginCallback = (error: Error | null, allow?: boolean) => void;
 
 /**
@@ -10,7 +12,7 @@ export const gatewayCors = {
   origin: (origin: string | undefined, callback: OriginCallback) => {
     if (!origin) return callback(null, true);
     try {
-      callback(null, origin === new URL(process.env.CALLBACK_URL).origin);
+      callback(null, origin === webOrigin());
     } catch {
       callback(null, false);
     }

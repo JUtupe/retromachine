@@ -34,5 +34,6 @@ export interface RetroTask {
   id: string;
   ownerId: string | null;
   description: string;
-  parentCardId: string;
+  /** The topic discussed when the task was added. */
+  parentCardId: string | null;
 }

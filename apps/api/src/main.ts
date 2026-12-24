@@ -4,6 +4,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { IoAdapter } from "@nestjs/platform-socket.io";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
+import { webOrigin } from "./auth/session/auth-cookies";
 import { ForbiddenExceptionFilter } from "./common/ForbiddenExceptionFilter";
 import { NotFoundExceptionFilter } from "./common/NotFoundExceptionFilter";
 import { PrismaNotFoundExceptionFilter } from "./common/PrismaNotFoundExceptionFilter";
@@ -40,7 +41,7 @@ async function bootstrap() {
   );
   app.useWebSocketAdapter(new IoAdapter(app));
   app.enableCors({
-    origin: new URL(process.env.CALLBACK_URL).origin,
+    origin: webOrigin(),
     credentials: true,
   });
 
