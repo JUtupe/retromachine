@@ -3,6 +3,7 @@ import { EraserIcon, PlusIcon, RefreshCwIcon, Share2Icon } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
+import { MAX_COLUMNS } from "shared/model/limits";
 import type { RetroCreateRequest } from "shared/model/retro/retro.request";
 import type { TeamResponse } from "shared/model/team/team.response";
 import type { UserResponse } from "shared/model/user/user.response";
@@ -44,8 +45,6 @@ interface RawColumn {
   name: string;
   desc: string | null;
 }
-
-const MAX_COLUMNS = 6;
 
 export const RetroCreateView: React.FC = () => {
   const [clicked, setClicked] = useState(false);

@@ -2,6 +2,7 @@ import { reorder } from "@atlaskit/pragmatic-drag-and-drop/reorder";
 import { TrashIcon } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MAX_CARD_TEXT_LENGTH } from "shared/model/limits";
 import {
   Card,
   CardActions,
@@ -171,6 +172,7 @@ export const ReflectionView: React.FC = () => {
                             <CardContent
                               text={card.text}
                               editable
+                              maxLength={MAX_CARD_TEXT_LENGTH}
                               onSave={(text) => updateCard(card.id, text)}
                             />
                             <CardAuthor

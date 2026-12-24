@@ -1,4 +1,5 @@
 import type { User as PrismaUser } from "generated/prisma/client";
+import { MAX_COLUMN_NAME_LENGTH } from "shared/model/limits";
 import type { RetroColumn, User } from "shared/model/retro/retroRoom.interface";
 import { WARMUP_DRAW_MS } from "shared/model/warmup/warmup";
 import { RetroRoom } from "../domain/model/retroRoom.object";
@@ -389,6 +390,17 @@ describe("RetroGateway column editing", () => {
     ).rejects.toThrow("Database unavailable");
 
     expect(emit).not.toHaveBeenCalled();
+  });
+
+  it("limits a column name like when the retro is created", async () => {
+    connectAs("ADMIN");
+
+    await gateway.handleChangeColumnName(socket, {
+      columnId: "first",
+      name: "x".repeat(MAX_COLUMN_NAME_LENGTH + 1),
+    });
+
+    expect(room.retroColumns[0].name).toHaveLength(MAX_COLUMN_NAME_LENGTH);
   });
 
   it("changes and limits a column description", async () => {

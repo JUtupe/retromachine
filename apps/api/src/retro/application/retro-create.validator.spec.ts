@@ -1,9 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
-import {
-  MAX_COLUMN_NAME_LENGTH,
-  MAX_RETRO_COLUMNS,
-  validateRetroCreateRequest,
-} from "./retro-create.validator";
+import { MAX_COLUMN_NAME_LENGTH, MAX_COLUMNS } from "shared/model/limits";
+import { validateRetroCreateRequest } from "./retro-create.validator";
 
 const valid = () => ({
   teamId: "team",
@@ -37,7 +34,7 @@ describe("validateRetroCreateRequest", () => {
     },
     {
       ...valid(),
-      columns: Array.from({ length: MAX_RETRO_COLUMNS + 1 }, () => ({
+      columns: Array.from({ length: MAX_COLUMNS + 1 }, () => ({
         name: "Column",
         desc: null,
       })),

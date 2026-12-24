@@ -10,6 +10,11 @@ import {
 } from "@nestjs/websockets";
 import * as dayjs from "dayjs";
 import { Task, User } from "generated/prisma/client";
+import {
+  MAX_CARD_TEXT_LENGTH,
+  MAX_COLUMN_DESCRIPTION_LENGTH,
+  MAX_COLUMN_NAME_LENGTH,
+} from "shared/model/limits";
 import { ErrorTypes } from "shared/model/retro/ErrorTypes";
 import {
   AddCardToCardCommand,
@@ -385,7 +390,6 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async handleNewCard(client: Socket, payload: CreateCardCommand) {
     if (!this.getCommandContext(client)) return;
     if (payload.text.trim().length === 0) return;
-    if (payload.text.length > 1000) payload.text = payload.text.slice(0, 1000);
 
     const roomId = this.users.get(client.id).roomId;
     const room = this.retroRooms.get(roomId);
@@ -393,7 +397,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     const card: Card = {
       id: uuid(),
-      text: payload.text,
+      text: payload.text.slice(0, MAX_CARD_TEXT_LENGTH),
       columnId: payload.columnId,
       authorId: roomUser.userId,
       parentCardId: null,
@@ -418,7 +422,6 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const roomUser = room.connectedUsers.get(client.id);
 
     if (payload.text.trim().length === 0) return;
-    if (payload.text.length > 1000) payload.text = payload.text.slice(0, 1000);
 
     const cardIndex = room.cards.findIndex(
       (card) => card.id === payload.cardId && card.authorId === roomUser.userId,
@@ -427,7 +430,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
 
-    room.cards[cardIndex].text = payload.text;
+    room.cards[cardIndex].text = payload.text.slice(0, MAX_CARD_TEXT_LENGTH);
 
     await this.emitRoomSync(roomId, room);
   }
@@ -476,7 +479,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const context = this.getColumnEditContext(client);
     if (!context) return;
 
-    const name = payload.name.trim();
+    const name = payload.name.trim().slice(0, MAX_COLUMN_NAME_LENGTH);
     if (
       name.length === 0 ||
       !context.room.changeColumnName(payload.columnId, name)
@@ -498,7 +501,9 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const context = this.getColumnEditContext(client);
     if (!context) return;
 
-    const description = payload.description.trim().slice(0, 1000);
+    const description = payload.description
+      .trim()
+      .slice(0, MAX_COLUMN_DESCRIPTION_LENGTH);
     if (!context.room.changeColumnDescription(payload.columnId, description)) {
       return;
     }

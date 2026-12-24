@@ -9,6 +9,7 @@ export interface CardContentProps {
   text: string;
   editable?: boolean;
   autoFocus?: boolean;
+  maxLength?: number;
   onSave?: (text: string) => void;
   onEditDismiss?: () => void;
 }
@@ -17,6 +18,7 @@ export const CardContent: React.FC<CardContentProps> = ({
   text,
   editable = false,
   autoFocus = false,
+  maxLength,
   onSave,
   onEditDismiss,
 }) => {
@@ -45,6 +47,7 @@ export const CardContent: React.FC<CardContentProps> = ({
       onSave={handleSave}
       editable={editable}
       autoFocus={autoFocus}
+      maxLength={maxLength}
       onEditDismiss={handleEditDismiss}
       onEditingChange={setIsEditingText}
     />

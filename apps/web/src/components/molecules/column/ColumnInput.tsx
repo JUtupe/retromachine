@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { MAX_CARD_TEXT_LENGTH } from "shared/model/limits";
 import type { RetroColumn } from "shared/model/retro/retroRoom.interface";
 import { CardCount } from "@/components/atoms/card_indicator/CardIndicator";
 import { Textarea } from "@/components/ui/textarea";
@@ -56,6 +57,7 @@ export const ColumnInput: React.FC<ColumnInputProps> = ({
         placeholder="Zapisz obserwację…"
         className={"min-h-24 resize-none bg-background/80"}
         data-testid="card-input"
+        maxLength={MAX_CARD_TEXT_LENGTH}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
