@@ -1,22 +1,17 @@
 import { Retrospective } from "generated/prisma/client";
 import { RetroResponse, RetroStats } from "shared/model/retro/retro.response";
-
-type SnapshotCounts = {
-  cards?: { authorId?: string; parentCardId?: string | null }[];
-  votes?: unknown[];
-};
+import { groupTopics, readSavedRoom } from "../domain/retro-archive";
 
 const toRetroStats = (roomState: unknown): RetroStats | null => {
-  if (!roomState || typeof roomState !== "object") return null;
-
-  const { cards, votes } = roomState as SnapshotCounts;
-  if (!Array.isArray(cards)) return null;
+  const room = readSavedRoom(roomState);
+  if (!room) return null;
 
   return {
-    cards: cards.length,
-    topics: cards.filter((card) => !card.parentCardId).length,
-    votes: Array.isArray(votes) ? votes.length : 0,
-    authors: new Set(cards.map((card) => card.authorId).filter(Boolean)).size,
+    cards: room.cards.length,
+    topics: groupTopics(room.cards).length,
+    votes: room.votes.length,
+    authors: new Set(room.cards.map((card) => card.authorId).filter(Boolean))
+      .size,
   };
 };
 

@@ -1,5 +1,8 @@
 import type { RetroCreateRequest } from "shared/model/retro/retro.request";
-import type { RetroResponse } from "shared/model/retro/retro.response";
+import type {
+  RetroDetailsResponse,
+  RetroResponse,
+} from "shared/model/retro/retro.response";
 import { axiosInstance } from "@/api/AxiosInstance";
 
 const getRetrosByTeamId = (teamId: string): Promise<RetroResponse[]> => {
@@ -14,7 +17,7 @@ const getRetrosByTeamId = (teamId: string): Promise<RetroResponse[]> => {
 
 const getRetroByRetroId = (retroId: string) => {
   return axiosInstance
-    .get<RetroResponse>(`retros/${retroId}`)
+    .get<RetroDetailsResponse>(`retros/${retroId}`)
     .then((res) => res.data);
 };
 

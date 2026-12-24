@@ -106,6 +106,20 @@ describe("RetroRoom domain integrity", () => {
     expect(room.getSnapshot()).toEqual(before);
   });
 
+  test("keeps the action points of a removed member, without an owner", () => {
+    const room = roomWith();
+    const task = (id: string, owner_id: string) =>
+      ({ id, description: id, owner_id }) as (typeof room.tasks)[number];
+    room.tasks = [task("theirs", "removed"), task("other", "member")];
+
+    room.onTeamUserRemoved("removed");
+
+    expect(room.tasks).toEqual([
+      { id: "theirs", description: "theirs", owner_id: null },
+      { id: "other", description: "other", owner_id: "member" },
+    ]);
+  });
+
   test("initializes discussion safely when there are no cards", () => {
     const room = roomWith();
 

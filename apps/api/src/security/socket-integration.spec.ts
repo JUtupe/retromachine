@@ -128,7 +128,7 @@ describe("team authorization through real Socket.IO gateways", () => {
           provide: RetroRoomPersistence,
           useValue: {
             persist: jest.fn().mockResolvedValue(undefined),
-            markFinished: jest.fn().mockResolvedValue(undefined),
+            finish: jest.fn().mockResolvedValue(undefined),
           },
         },
       ],
@@ -228,6 +228,40 @@ describe("team authorization through real Socket.IO gateways", () => {
     const gateway = app.get(RetroGateway);
     await gateway.closeRoom(gateway["retroRooms"].get("retro-a"));
     await closing;
+  });
+
+  it("saves everyone who enters the room and keeps them after they leave", async () => {
+    const persistence = app.get(RetroRoomPersistence);
+    const socket = await connect("retro");
+    expect(persistence.persist).toHaveBeenLastCalledWith(room());
+    const left = once(socket, "disconnect");
+    socket.disconnect();
+    await left;
+    await new Promise(setImmediate);
+
+    await app.get(RetroGateway).handleTeamUserRemoved("team-a", "user-a");
+
+    expect(room().connectedUsers.size).toBe(0);
+    expect(room().getSnapshot().attendance).toEqual({
+      userIds: ["user-a"],
+      isComplete: true,
+    });
+  });
+
+  it("does not count a rejected connection as a participant", async () => {
+    app.get(AccessTokenService).assertSession = jest
+      .fn()
+      .mockRejectedValue(new Error("session revoked"));
+    const socket = io(`${baseUrl}/retro`, {
+      reconnection: false,
+      forceNew: true,
+      transports: ["websocket"],
+      extraHeaders: { Authorization: "synthetic-token" },
+      query: { retro_id: "retro-a" },
+    });
+    clients.push(socket);
+    await once(socket, "disconnect");
+    expect(room().participantIds.size).toBe(0);
   });
 
   it.each([
