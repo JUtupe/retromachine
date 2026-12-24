@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 const meta = {
   title: "molecules/Card",
   component: Card,
+  args: { id: "1", children: null },
 } satisfies Meta<typeof Card>;
 
 export default meta;

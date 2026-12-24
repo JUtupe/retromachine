@@ -2,7 +2,7 @@ import axios, {
   type AxiosInstance,
   type InternalAxiosRequestConfig,
 } from "axios";
-import type { AuthResponse } from "shared/model/auth/Auth.interface";
+import type { AuthResponse } from "shared/model/auth/auth.interface";
 
 const TOKEN_KEY = "Bearer";
 const EXPIRY_KEY = "BearerExpiresAt";

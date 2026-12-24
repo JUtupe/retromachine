@@ -180,7 +180,7 @@ const TeamMember: React.FC<UserProps> = ({
 
       <Select
         value={role}
-        onValueChange={onRoleChange}
+        onValueChange={(value) => value && onRoleChange?.(value)}
         itemToStringLabel={(role) =>
           USER_ROLES.find((r) => r.value === role)?.label || role
         }

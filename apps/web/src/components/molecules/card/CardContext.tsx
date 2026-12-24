@@ -6,8 +6,8 @@ interface CardContextValue {
   setIsEditingText: (value: boolean) => void;
   isUsersPickerOpen: boolean;
   setIsUsersPickerOpen: (value: boolean) => void;
-  editableTextRef: React.RefObject<EditableTextRef> | null;
-  setEditableTextRef: (ref: React.RefObject<EditableTextRef>) => void;
+  editableTextRef: React.RefObject<EditableTextRef | null> | null;
+  setEditableTextRef: (ref: React.RefObject<EditableTextRef | null>) => void;
 }
 
 const CardContext = createContext<CardContextValue | undefined>(undefined);
@@ -30,7 +30,7 @@ export const CardContextProvider: React.FC<CardContextProviderProps> = ({
   const [isEditingText, setIsEditingText] = useState(false);
   const [isUsersPickerOpen, setIsUsersPickerOpen] = useState(false);
   const [editableTextRef, setEditableTextRef] =
-    useState<React.RefObject<EditableTextRef> | null>(null);
+    useState<React.RefObject<EditableTextRef | null> | null>(null);
 
   const value: CardContextValue = {
     isEditingText,
