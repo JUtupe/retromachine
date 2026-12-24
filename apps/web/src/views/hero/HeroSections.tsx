@@ -6,7 +6,7 @@ import GramofonImage from "@/assets/images/hero/gramofon.webp?url";
 import LosowankoImage from "@/assets/images/hero/losowanko.webp?url";
 import PlanningPokerImage from "@/assets/images/hero/planning-poker.webp?url";
 import RefleksjaPrywatnaImage from "@/assets/images/hero/refleksja-prywatna.webp?url";
-import RozgrzewkaKoloImage from "@/assets/images/hero/rozgrzewka-kolo.webp?url";
+import RozgrzewkaTelewizorImage from "@/assets/images/hero/rozgrzewka-telewizor.webp?url";
 import TablicaZadanImage from "@/assets/images/hero/tablica-zadan.webp?url";
 import { CookieSettingsButton } from "@/components/organisms/cookie_consent/CookieSettingsButton";
 
@@ -140,8 +140,8 @@ export const HowItWorksSection = () => (
           <span className="hm-num">01</span>
           <h3>Rozgrzewka</h3>
           <p>
-            Koło fortuny losuje krótką grę na start, np. OpenGuessr albo Gartic
-            Phone. Kilka minut zabawy rozluźnia atmosferę.
+            Telewizor losuje minigrę na start, np. unikanie kokosów albo
+            pompowanie balonu. Minuta zabawy rozluźnia atmosferę.
           </p>
         </li>
         <li>
@@ -190,23 +190,26 @@ export const HowItWorksSection = () => (
         <div className="hm-row">
           <div className="hm-row-copy">
             <p className="hm-kicker">Rozgrzewka</p>
-            <h3>Koło rozgrzewki zamiast niezręcznej ciszy</h3>
+            <h3>Minigry zamiast niezręcznej ciszy</h3>
             <p>
-              Wybierz grę przy tworzeniu retro albo wylosujcie ją wspólnie.
-              Wylosowaną grę widzi cały zespół, a link do pokoju gry prowadzący
-              udostępnia jednym kliknięciem.
+              Osiem krótkich gier czeka w telewizorze z pokrętłem. Wybierz jedną
+              przy tworzeniu retro albo wylosujcie ją wspólnie. Cały zespół gra
+              naraz, na tym samym ekranie, bez zakładania pokoi i bez
+              instalacji.
             </p>
           </div>
           <figure className="hm-shot">
             <img
-              src={RozgrzewkaKoloImage}
+              src={RozgrzewkaTelewizorImage}
               width="1600"
               height="1000"
               loading="lazy"
               decoding="async"
-              alt="Koło rozgrzewki w Retromachine zatrzymane na grze OpenGuessr, obok opis gry i pole na link do pokoju"
+              alt="Telewizor z rozgrzewką w Retromachine: sześcioro graczy ucieka na plaży przed spadającymi kokosami, obok pokrętło kanałów"
             />
-            <figcaption>Koło rozgrzewki wylosowało OpenGuessr.</figcaption>
+            <figcaption>
+              Kanał 7: Kokosy. Kto ostatni na plaży, wygrywa.
+            </figcaption>
           </figure>
         </div>
 
