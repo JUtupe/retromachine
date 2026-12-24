@@ -1,5 +1,7 @@
 import { CombineIcon } from "lucide-react";
 import type React from "react";
+import { useMemo } from "react";
+import { getTopics } from "shared/model/retro/topics";
 import {
   Card,
   CardAuthor,
@@ -29,6 +31,7 @@ export const GroupView: React.FC = () => {
     highlightedUserId,
     SLOT_MACHINE_ANIMATION_DURATION,
   );
+  const topics = useMemo(() => getTopics(cards), [cards]);
 
   return (
     <div className={"flex h-full flex-col"}>
@@ -47,8 +50,6 @@ export const GroupView: React.FC = () => {
         className={cn(slotMachineVisible && "pb-28")}
       >
         {columns.map((column) => {
-          const columnCards = cards.filter((c) => c.columnId === column.id);
-
           return (
             <Column
               key={column.id}
@@ -58,48 +59,35 @@ export const GroupView: React.FC = () => {
               }}
             >
               <ColumnCards columnId={column.id} onCardDropped={moveCard}>
-                {columnCards
-                  .filter((c) => c.parentCardId === null)
+                {topics
+                  .filter((topic) => topic.cards[0].columnId === column.id)
                   .sort((a, b) => {
-                    if (!slotMachineVisible || a.authorId === b.authorId) {
-                      return 0;
-                    }
-
-                    if (a.authorId === delayedHighlightedUserId) {
-                      return -1;
-                    }
-
-                    if (b.authorId === delayedHighlightedUserId) {
-                      return 1;
-                    }
-
+                    const authorA = a.cards[0].authorId;
+                    const authorB = b.cards[0].authorId;
+                    if (!slotMachineVisible || authorA === authorB) return 0;
+                    if (authorA === delayedHighlightedUserId) return -1;
+                    if (authorB === delayedHighlightedUserId) return 1;
                     return 0;
                   })
-                  .map((group) => {
-                    const groupCards = [
-                      group,
-                      ...cards.filter((c) => c.parentCardId === group.id),
-                    ];
-
-                    const isGroupHidden =
+                  .map((topic) => {
+                    const isTopicHidden =
                       slotMachineVisible &&
                       delayedHighlightedUserId !== null &&
-                      delayedHighlightedUserId !== group.authorId &&
-                      !groupCards
-                        .map((card) => card.authorId)
-                        .includes(delayedHighlightedUserId);
+                      !topic.cards.some(
+                        (card) => card.authorId === delayedHighlightedUserId,
+                      );
 
                     return (
-                      <div key={group.id} className={"flex flex-col gap-1"}>
-                        {groupCards.length > 1 && (
+                      <div key={topic.id} className={"flex flex-col gap-1"}>
+                        {topic.cards.length > 1 && (
                           <span
                             className={
                               "self-start rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground"
                             }
                             data-testid="group-label"
                           >
-                            Temat · {groupCards.length}{" "}
-                            {pluralText(groupCards.length, {
+                            Temat · {topic.cards.length}{" "}
+                            {pluralText(topic.cards.length, {
                               one: "karta",
                               few: "karty",
                               other: "kart",
@@ -107,15 +95,15 @@ export const GroupView: React.FC = () => {
                           </span>
                         )}
                         <CardGroup
-                          parentCardId={group.id}
+                          parentCardId={topic.id}
                           columnId={column.id}
                           className={cn(
                             "transition-opacity",
-                            isGroupHidden && "opacity-30",
+                            isTopicHidden && "opacity-30",
                           )}
                           onCardDropped={moveCard}
                         >
-                          {groupCards.map((card, index) => {
+                          {topic.cards.map((card, index) => {
                             const user = teamUsers.find(
                               (user) => user.id === card.authorId,
                             );

@@ -6,8 +6,9 @@ import type {
   User,
   Vote,
 } from "./retroRoom.interface";
+import type { RoomState } from "./stages";
 
-export type RoomState = "warmup" | "reflection" | "group" | "vote" | "discuss";
+export type { RoomState };
 
 export interface TimerChangedEvent {
   timerEnds: number | null; //timestamp

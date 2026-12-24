@@ -4,6 +4,7 @@ import type {
   RetroArchiveColumn,
   RetroPerson,
 } from "shared/model/retro/retro.response";
+import { getTopics } from "shared/model/retro/topics";
 import type { RetroRoomSnapshot } from "./model/retroRoom.object";
 
 /** The part of a saved room the archive is built from. */
@@ -12,7 +13,6 @@ export type SavedRoom = Pick<
   "retroColumns" | "cards" | "votes" | "tasks" | "attendance"
 > & { people: RetroPerson[] };
 
-type GroupableCard = { id: string; parentCardId?: string | null };
 type SavedTask = { id: string; description: string; owner_id: string | null };
 
 const listOf = <T>(value: T[] | undefined): T[] =>
@@ -33,27 +33,6 @@ export const readSavedRoom = (roomState: unknown): SavedRoom | null => {
     attendance: state.attendance,
     people: listOf(state.people),
   };
-};
-
-/**
- * Cards by topic, the leading card first. A card whose parent is gone (deleted
- * card, removed author) stands on its own, so no card is ever dropped.
- */
-export const groupTopics = <T extends GroupableCard>(cards: T[]): T[][] => {
-  const leadingIds = new Set(
-    cards.filter((card) => !card.parentCardId).map((card) => card.id),
-  );
-  const isLeading = (card: T) =>
-    !card.parentCardId || !leadingIds.has(card.parentCardId);
-
-  return cards
-    .filter(isLeading)
-    .map((leading) => [
-      leading,
-      ...cards.filter(
-        (card) => !isLeading(card) && card.parentCardId === leading.id,
-      ),
-    ]);
 };
 
 /** Everyone the archive has to name: participants, authors and task owners. */
@@ -99,14 +78,12 @@ const toArchiveColumns = (
   people: RetroPerson[],
 ): RetroArchiveColumn[] => {
   const findPerson = personFinder(people);
-  const topics = groupTopics(room.cards).map((cards) => ({
+  const topics = getTopics(room.cards, room.votes).map(({ cards, ...it }) => ({
     columnId: cards[0].columnId,
     topic: {
-      id: cards[0].id,
+      id: it.id,
       // Only the count leaves the server, never who voted for what.
-      votes: room.votes.filter((vote) =>
-        cards.some((card) => card.id === vote.parentCardId),
-      ).length,
+      votes: it.votes.length,
       cards: cards.map((card) => ({
         id: card.id,
         text: card.text,

@@ -1,15 +1,9 @@
 import type { RoomState } from "shared/model/retro/retro.events";
 import type { RetroRoom } from "../domain/model/retroRoom.object";
 import { createWarmupState, Warmup } from "../domain/model/warmup.object";
-import { canTransition, validate } from "./roomstate.validator";
+import { canTransition } from "./roomstate.validator";
 
-describe("room state validator", () => {
-  test("accepts warmup as a valid room state", () => {
-    expect(validate("warmup")).toBe(true);
-  });
-});
-
-describe("existing frontend stage transition policy", () => {
+describe("canTransition", () => {
   const base = () =>
     ({
       roomState: "reflection" as RoomState,
@@ -38,7 +32,7 @@ describe("existing frontend stage transition policy", () => {
       canTransition({ ...base(), roomState: current as RoomState }, next),
     ).toBe(false);
   });
-  it("requires a root card for forward stages, but permits returning to reflection", () => {
+  it("requires a card for forward stages, but permits returning to reflection", () => {
     expect(canTransition({ ...base(), cards: [] }, "group")).toBe(false);
     expect(
       canTransition({ ...base(), roomState: "vote", cards: [] }, "discuss"),

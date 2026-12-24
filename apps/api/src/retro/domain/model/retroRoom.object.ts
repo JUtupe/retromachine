@@ -7,6 +7,7 @@ import {
   User,
   Vote,
 } from "shared/model/retro/retroRoom.interface";
+import { getTopics, rankTopics } from "shared/model/retro/topics";
 import { UserRole } from "shared/model/user/user.role";
 import { isWarmupGameId, type WarmupState } from "shared/model/warmup/warmup";
 import { createWarmupState, Warmup } from "./warmup.object";
@@ -445,16 +446,12 @@ export class RetroRoom {
 
   /** Takes back a vote for the topic, whichever of its cards it was given to. */
   removeVote(userId: string, cardId: string): boolean {
-    const topicId = this.getTopicId(cardId);
-    if (!topicId) return false;
-
-    const voteIndex = this.votes.findIndex(
-      (vote) =>
-        vote.voterId === userId &&
-        this.getTopicId(vote.parentCardId) === topicId,
+    const topic = getTopics(this.cards, this.votes).find(({ cards }) =>
+      cards.some((card) => card.id === cardId),
     );
-    if (voteIndex === -1) return false;
-    this.votes.splice(voteIndex, 1);
+    const removed = topic?.votes.find((vote) => vote.voterId === userId);
+    if (!removed) return false;
+    this.votes = this.votes.filter((vote) => vote !== removed);
     return true;
   }
 
@@ -480,14 +477,8 @@ export class RetroRoom {
   }
 
   changeDiscussionCard(cardId: string): boolean {
-    const card = this.cards.find((item) => item.id === cardId);
-    if (
-      !card ||
-      card.parentCardId !== null ||
-      cardId === this.discussionCardId
-    ) {
-      return false;
-    }
+    const isTopic = getTopics(this.cards).some((topic) => topic.id === cardId);
+    if (!isTopic || cardId === this.discussionCardId) return false;
     this.discussionCardId = cardId;
     this.clearUsersReady();
     return true;
@@ -500,12 +491,6 @@ export class RetroRoom {
     this.cards.push(card);
 
     return card;
-  }
-
-  /** The id of the card that leads the topic with this card. */
-  private getTopicId(cardId: string): string | undefined {
-    const card = this.cards.find((it) => it.id === cardId);
-    return card?.parentCardId ?? card?.id;
   }
 
   /** The rest of the topic stays together and keeps its votes and tasks. */
@@ -539,26 +524,8 @@ export class RetroRoom {
   }
 
   private initDiscussionCard() {
-    const sortedCards = this.cards
-      .filter((c) => c.parentCardId === null)
-      .map((parent) => {
-        const groupCards = [
-          parent,
-          ...this.cards.filter((c) => c.parentCardId === parent.id),
-        ];
-        const count = groupCards
-          .map((c) => this.votes.filter((v) => v.parentCardId === c.id).length)
-          .reduce((a, c) => a + c, 0);
-
-        return {
-          parentCardId: parent.id,
-          cards: groupCards,
-          votes: count,
-        };
-      })
-      .sort((a, b) => b.votes - a.votes);
-
-    this.discussionCardId = sortedCards[0]?.parentCardId ?? null;
+    const [first] = rankTopics(getTopics(this.cards, this.votes));
+    this.discussionCardId = first?.id ?? null;
   }
 
   drawMachine() {

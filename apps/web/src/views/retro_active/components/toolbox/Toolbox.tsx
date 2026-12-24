@@ -2,6 +2,8 @@ import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { FlagIcon } from "lucide-react";
 import React, { type ReactNode, useEffect, useRef, useState } from "react";
+import { getPreviousStage } from "shared/model/retro/stages";
+import { getTopics, rankTopics } from "shared/model/retro/topics";
 import invariant from "tiny-invariant";
 import SlotMachineIcon from "@/assets/icons/slot-machine-icon.svg";
 import { isCard } from "@/components/molecules/dragndrop/dragndrop";
@@ -16,7 +18,6 @@ import { useConfirm } from "@/context/confirm/ConfirmContext.hook";
 import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamRole } from "@/hooks/useTeamRole";
-import { groupCards } from "@/lib/groupCards";
 import { pluralText } from "@/lib/pluralText";
 import { useReflectionCardStore } from "@/store/useReflectionCardStore";
 import { StageHelp } from "@/views/retro_active/components/stage_dial/StageHelp";
@@ -48,35 +49,28 @@ const toolbarSlotKeys = [
   "finish",
 ] as const;
 
-function isNextStageDisabled(
-  columns: ReturnType<typeof useRetro>["columns"],
-  cards: ReturnType<typeof useRetro>["cards"],
-  votes: ReturnType<typeof useRetro>["votes"],
-  discussionCardId: string | null,
-  roomState: ReturnType<typeof useRetro>["roomState"],
-) {
+function isNextStageDisabled({
+  columns,
+  cards,
+  votes,
+  discussionCardId,
+  roomState,
+}: ReturnType<typeof useRetro>) {
   if (roomState === "warmup") return false;
 
-  const groups = groupCards(cards, votes).sort(
-    (a, b) => b.votes.length - a.votes.length,
-  );
-  const currentIndex = groups.findIndex(
-    (g) => g.parentCardId === discussionCardId,
-  );
-  const targetIndex = currentIndex + 1;
+  const isLastTopic =
+    roomState === "discuss" &&
+    rankTopics(getTopics(cards, votes)).at(-1)?.id === discussionCardId;
   // During reflection `cards` are only the user's own; columns count them all.
   const hasTeamCards = columns.some((column) => column.teamCardsAmount > 0);
-  const nextDisabled =
-    (roomState === "discuss" && targetIndex >= groups.length) || !hasTeamCards;
-  return nextDisabled;
+  return isLastTopic || !hasTeamCards;
 }
 
 export const Toolbox: React.FC = () => {
   const { showConfirm } = useConfirm();
+  const retro = useRetro();
   const {
-    columns,
     cards,
-    discussionCardId,
     roomState,
     teamId,
     ready,
@@ -92,7 +86,7 @@ export const Toolbox: React.FC = () => {
     setSlotMachineVisible,
     deleteCard,
     warmup,
-  } = useRetro();
+  } = retro;
 
   const { isAdmin } = useTeamRole(teamId ?? "");
   const { addReflectionCard, fetchReflectionCards } = useReflectionCardStore();
@@ -103,15 +97,8 @@ export const Toolbox: React.FC = () => {
   const { user } = useUser();
   const userVotes =
     maxVotes - votes.filter((vote) => user?.id === vote.voterId).length;
-  const nextDisabled = isNextStageDisabled(
-    columns,
-    cards,
-    votes,
-    discussionCardId,
-    roomState,
-  );
-  const prevDisabled =
-    roomState === "warmup" || (roomState === "reflection" && !warmup);
+  const nextDisabled = isNextStageDisabled(retro);
+  const prevDisabled = getPreviousStage(roomState, !!warmup) === null;
   const isVotingVisible = roomState === "vote";
 
   const reflectionCardsShelfButtonRef = useRef<HTMLButtonElement>(null);

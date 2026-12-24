@@ -1,5 +1,7 @@
 import { TrashIcon } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
+import type { Card as RetroCard } from "shared/model/retro/retroRoom.interface";
+import { getTopics, rankTopics, type Topic } from "shared/model/retro/topics";
 import {
   Card,
   CardActions,
@@ -21,53 +23,40 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
-import { type Group, groupCards } from "@/lib/groupCards";
 import { pluralText } from "@/lib/pluralText";
 
 export const DiscussView = () => {
   const { cards, votes, discussionCardId } = useRetro();
 
-  const groups = useMemo(() => {
-    return groupCards(cards, votes);
-  }, [cards, votes]);
-
-  const discussedGroup = useMemo(() => {
-    return groups.find((g) => g.parentCardId === discussionCardId);
-  }, [discussionCardId, groups]);
-
-  const topicNumber = useMemo(() => {
-    const ordered = [...groups].sort((a, b) => b.votes.length - a.votes.length);
-    return ordered.findIndex((g) => g.parentCardId === discussionCardId) + 1;
-  }, [discussionCardId, groups]);
+  const topics = useMemo(
+    () => rankTopics(getTopics(cards, votes)),
+    [cards, votes],
+  );
+  const topicIndex = topics.findIndex((topic) => topic.id === discussionCardId);
+  const discussedTopic = topics[topicIndex];
 
   return (
     <SidebarProvider
       className={"h-full"}
       style={{ "--sidebar-width": "20rem" } as React.CSSProperties}
     >
-      <InAMomentSection groups={groups} />
+      <InAMomentSection upcoming={topics.slice(topicIndex + 1)} />
 
-      {discussedGroup && (
-        <CurrentlyDiscussedGroupSection
-          group={discussedGroup}
-          topicNumber={topicNumber}
-          topicCount={groups.length}
+      {discussedTopic && (
+        <CurrentlyDiscussedTopicSection
+          topic={discussedTopic}
+          topicNumber={topicIndex + 1}
+          topicCount={topics.length}
         />
       )}
     </SidebarProvider>
   );
 };
 
-const InAMomentSection: React.FC<{ groups: Group[] }> = ({ groups }) => {
-  const { teamUsers, discussionCardId } = useRetro();
-
-  const upcoming = useMemo(() => {
-    const sorted = [...groups].sort((a, b) => b.votes.length - a.votes.length);
-    const discussIndex = sorted.findIndex(
-      (g) => g.parentCardId === discussionCardId,
-    );
-    return sorted.slice(discussIndex + 1);
-  }, [groups, discussionCardId]);
+const InAMomentSection: React.FC<{ upcoming: Topic<RetroCard>[] }> = ({
+  upcoming,
+}) => {
+  const { teamUsers } = useRetro();
 
   return (
     <Sidebar
@@ -93,14 +82,14 @@ const InAMomentSection: React.FC<{ groups: Group[] }> = ({ groups }) => {
               To ostatni temat. Po nim zostaje już tylko podsumowanie retro.
             </p>
           )}
-          {upcoming.map((group) => {
+          {upcoming.map((topic) => {
             return (
               <CardGroup
                 columnId={"next"}
-                key={`${group.parentCardId}-in-a-moment`}
-                parentCardId={group.parentCardId}
+                key={`${topic.id}-in-a-moment`}
+                parentCardId={topic.id}
               >
-                {group.cards.map((card, index) => {
+                {topic.cards.map((card, index) => {
                   const author = teamUsers.find(
                     (user) => user.id === card.authorId,
                   );
@@ -119,11 +108,11 @@ const InAMomentSection: React.FC<{ groups: Group[] }> = ({ groups }) => {
                           id: card.authorId,
                         }}
                       />
-                      {group.cards.length === index + 1 && (
+                      {topic.cards.length === index + 1 && (
                         <CardActions>
                           <div className={"flex justify-center grow w-8"}>
                             <span className={"self-center"}>
-                              {group.votes.length}
+                              {topic.votes.length}
                             </span>
                           </div>
                         </CardActions>
@@ -140,19 +129,15 @@ const InAMomentSection: React.FC<{ groups: Group[] }> = ({ groups }) => {
   );
 };
 
-const CurrentlyDiscussedGroupSection: React.FC<{
-  group: Group;
+const CurrentlyDiscussedTopicSection: React.FC<{
+  topic: Topic<RetroCard>;
   topicNumber: number;
   topicCount: number;
-}> = ({ group, topicNumber, topicCount }) => {
+}> = ({ topic, topicNumber, topicCount }) => {
   const { teamUsers } = useRetro();
   const { user } = useUser();
 
-  const hasCurrentUserVotedOnDiscussedGroup = useMemo(() => {
-    const votesOnGroup = group.votes;
-
-    return votesOnGroup.some((vote) => vote.voterId === user?.id);
-  }, [group, user?.id]);
+  const hasVotedOnTopic = topic.votes.some((vote) => vote.voterId === user?.id);
 
   return (
     <div
@@ -187,7 +172,7 @@ const CurrentlyDiscussedGroupSection: React.FC<{
         <ul
           className={"m-0 flex list-none flex-col divide-y divide-border p-0"}
         >
-          {group.cards.map((card) => {
+          {topic.cards.map((card) => {
             const author = teamUsers.find((u) => u.id === card.authorId);
 
             return (
@@ -218,14 +203,12 @@ const CurrentlyDiscussedGroupSection: React.FC<{
             "flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-2 sm:px-5"
           }
         >
-          {hasCurrentUserVotedOnDiscussedGroup && (
-            <Badge>zagłosowałeś/aś na ten temat</Badge>
-          )}
+          {hasVotedOnTopic && <Badge>zagłosowałeś/aś na ten temat</Badge>}
           <span
             className={"font-mono text-sm font-semibold text-muted-foreground"}
           >
-            {group.votes.length}{" "}
-            {pluralText(group.votes.length, {
+            {topic.votes.length}{" "}
+            {pluralText(topic.votes.length, {
               one: "głos",
               few: "głosy",
               other: "głosów",

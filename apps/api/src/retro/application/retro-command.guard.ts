@@ -10,8 +10,8 @@ import {
   MAX_VOTES_PER_USER,
   MAX_WARMUP_SCORE,
 } from "shared/model/retro/retro.commands";
+import { isRoomState } from "shared/model/retro/stages";
 import { isWarmupGameId } from "shared/model/warmup/warmup";
-import { validate as isRoomState } from "./roomstate.validator";
 
 const MAX_DATE_TIMESTAMP = 8_640_000_000_000_000;
 

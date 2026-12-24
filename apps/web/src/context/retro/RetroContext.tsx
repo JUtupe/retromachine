@@ -52,6 +52,8 @@ import type {
   User,
   Vote,
 } from "shared/model/retro/retroRoom.interface";
+import { getNextStage, getPreviousStage } from "shared/model/retro/stages";
+import { getTopics, rankTopics } from "shared/model/retro/topics";
 import type { UserResponse } from "shared/model/user/user.response";
 import type { WarmupGameId, WarmupState } from "shared/model/warmup/warmup";
 import io, { type Socket } from "socket.io-client";
@@ -62,7 +64,6 @@ import { UserService } from "@/api/User.service";
 import { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
 import { SLOT_MACHINE_ANIMATION_DURATION } from "@/components/organisms/slot_machine/SlotMachine";
 import { useUser } from "@/context/user/UserContext.hook";
-import { groupCards } from "@/lib/groupCards";
 import { uuidv4 } from "@/lib/uuid";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 
@@ -454,98 +455,36 @@ export const RetroContextProvider: React.FC<
     socket.current?.emit("command_timer_change", command);
   }, []);
 
-  const changeDiscussCard = useCallback(
-    (to: "next" | "prev") => {
-      const groups = groupCards(cards, votes).sort(
-        (a, b) => b.votes.length - a.votes.length,
-      );
+  /** Discusses the next or the previous topic; false when there is none. */
+  const changeTopic = useCallback(
+    (step: 1 | -1) => {
+      const topics = rankTopics(getTopics(cards, votes));
+      const index = topics.findIndex((topic) => topic.id === discussionCardId);
+      const topic = topics[index + step];
+      if (!topic) return false;
 
-      if (!discussionCardId) {
-        return false;
-      }
-      const currentIndex = groups.findIndex(
-        (g) => g.parentCardId === discussionCardId,
-      );
-      const targetIndex = to === "next" ? currentIndex + 1 : currentIndex - 1;
-
-      if (to === "next" && targetIndex >= groups.length) {
-        return true;
-      }
-      if (to === "prev" && targetIndex < 0) {
-        return true;
-      }
-
-      const targetCardId = groups[targetIndex]?.parentCardId;
-
-      const command: ChangeCurrentDiscussCardCommand = {
-        cardId: targetCardId,
-      };
+      const command: ChangeCurrentDiscussCardCommand = { cardId: topic.id };
       socket.current?.emit("command_change_discussion_card", command);
-
-      return false;
+      return true;
     },
     [cards, votes, discussionCardId],
   );
 
-  const nextRoomState = useCallback(() => {
-    let state: RoomState;
-
-    switch (roomState) {
-      case "warmup":
-        state = "reflection";
-        break;
-      case "reflection":
-        state = "group";
-        break;
-      case "group":
-        state = "vote";
-        break;
-      case "vote":
-        state = "discuss";
-        break;
-      case "discuss":
-        changeDiscussCard("next");
-        return;
-      default:
-        return;
-    }
-
-    const command: UpdateRoomStateCommand = {
-      roomState: state,
-    };
-
+  const goToStage = useCallback((stage: RoomState | null) => {
+    if (!stage) return;
+    const command: UpdateRoomStateCommand = { roomState: stage };
     socket.current?.emit("command_room_state", command);
-  }, [roomState, changeDiscussCard]);
+  }, []);
+
+  const nextRoomState = useCallback(() => {
+    if (roomState === "discuss") changeTopic(1);
+    else goToStage(getNextStage(roomState));
+  }, [roomState, changeTopic, goToStage]);
 
   const prevRoomState = useCallback(() => {
-    let state: RoomState;
-    switch (roomState) {
-      case "reflection":
-        if (!warmup) return;
-        state = "warmup";
-        break;
-      case "group":
-        state = "reflection";
-        break;
-      case "vote":
-        state = "group";
-        break;
-      case "discuss":
-        if (changeDiscussCard("prev")) {
-          state = "vote";
-          break;
-        }
-
-        return;
-      default:
-        return;
-    }
-
-    const command: UpdateRoomStateCommand = {
-      roomState: state,
-    };
-    socket.current?.emit("command_room_state", command);
-  }, [roomState, warmup, changeDiscussCard]);
+    if (roomState === "discuss" && changeTopic(-1)) return;
+    goToStage(getPreviousStage(roomState, !!warmup));
+  }, [roomState, warmup, changeTopic, goToStage]);
 
   const endRetro = useCallback(() => {
     endRequested.current = true;
