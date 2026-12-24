@@ -75,9 +75,13 @@ test("board changes and leaving early do not change a finished retro", async ({
   await board.deleteTask("Deleted later");
   await expect(board.card("Deleted later")).toHaveCount(0);
   await board.editTask("Edited later", "Changed on the board");
-  await expect(board.card("Changed on the board")).toBeVisible();
+  // A card is briefly rendered twice while its editing backdrop fades out.
+  const changedCard = board.card("Changed on the board");
+  await expect(changedCard).toHaveCount(1);
   await board.setOwner("Changed on the board", "E2E Second");
-  await expect(board.card("Changed on the board")).toContainText("E2E Second");
+  await expect(
+    changedCard.getByTestId("card-author").filter({ hasText: "E2E Second" }),
+  ).toHaveCount(1);
 
   await page.goto(`/retro/${retroId}/summary`);
   await expect(summary.peopleLocator).toHaveText([/E2E First/, /E2E Second/]);
