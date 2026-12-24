@@ -118,6 +118,10 @@ export class RetroRoom {
     this.roomState = warmup ? "warmup" : "reflection";
   }
 
+  hasColumn(columnId: string): boolean {
+    return this.retroColumns.some((column) => column.id === columnId);
+  }
+
   changeColumnName(columnId: string, name: string) {
     const column = this.retroColumns.find((item) => item.id === columnId);
     if (!column) return false;
@@ -384,7 +388,7 @@ export class RetroRoom {
     if (
       !card ||
       !parentCard ||
-      !this.retroColumns.some((column) => column.id === parentCard.columnId) ||
+      !this.hasColumn(parentCard.columnId) ||
       card.id === parentCardId ||
       card.parentCardId === parentCardId ||
       parentCard.parentCardId !== null
@@ -405,11 +409,17 @@ export class RetroRoom {
     return true;
   }
 
-  addVote(userId: string, parentCardId: string) {
-    this.votes.unshift({
-      parentCardId,
-      voterId: userId,
-    });
+  /** False when the user has no votes left or the card is gone. */
+  addVote(userId: string, parentCardId: string): boolean {
+    const givenVotes = this.votes.filter((vote) => vote.voterId === userId);
+    if (
+      givenVotes.length >= this.maxVotes ||
+      !this.cards.some((card) => card.id === parentCardId)
+    ) {
+      return false;
+    }
+    this.votes.unshift({ parentCardId, voterId: userId });
+    return true;
   }
 
   addTask(task: RetroTask) {
@@ -419,7 +429,7 @@ export class RetroRoom {
   moveCardToColumn(cardId: string, columnId: string): boolean {
     if (
       !this.cards.some((card) => card.id === cardId) ||
-      !this.retroColumns.some((column) => column.id === columnId)
+      !this.hasColumn(columnId)
     ) {
       return false;
     }

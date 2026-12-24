@@ -1,5 +1,5 @@
 import type { WarmupGameId, WarmupPlayerState } from "../warmup/warmup";
-import { RoomState } from "./retro.events";
+import type { RoomState } from "./stages";
 
 export interface UpdateReadyStateCommand {
   readyState: boolean;
@@ -78,7 +78,7 @@ export interface MoveCardToColumnCommand {
 
 export interface CreateTaskCommand {
   description: string;
-  ownerId: string;
+  ownerId: string | null;
 }
 
 export interface DeleteTaskCommand {
@@ -95,18 +95,17 @@ export interface ChangeSlotMachineVisibilityCommand {
   isVisible: boolean;
 }
 
-// biome-ignore lint/suspicious/noEmptyInterface: <explanation>
-export interface DrawMachineCommand {}
+export type DrawMachineCommand = Record<string, never>;
 
 export interface ChangeCurrentDiscussCardCommand {
   cardId: string;
 }
 
-// biome-ignore lint/suspicious/noEmptyInterface: socket command marker
-export interface StartWarmupDrawCommand {}
+export type StartWarmupDrawCommand = Record<string, never>;
 
-// biome-ignore lint/suspicious/noEmptyInterface: socket command marker
-export interface StartWarmupGameCommand {}
+export type StartWarmupGameCommand = Record<string, never>;
+
+export type CloseRoomCommand = Record<string, never>;
 
 /** Crosses a game out of the draw, or brings it back when already crossed out. */
 export interface ToggleWarmupSkipCommand {
@@ -124,4 +123,40 @@ export interface WarmupProgressCommand {
   score: number;
   x: number;
   y: number;
+}
+
+/** Every command of the `retro` socket with its payload. */
+export interface RetroCommands {
+  command_ready: UpdateReadyStateCommand;
+  command_room_state: UpdateRoomStateCommand;
+  command_timer_change: ChangeTimerCommand;
+  command_close_room: CloseRoomCommand;
+
+  command_start_warmup_draw: StartWarmupDrawCommand;
+  command_start_warmup_game: StartWarmupGameCommand;
+  command_toggle_warmup_skip: ToggleWarmupSkipCommand;
+  command_warmup_progress: WarmupProgressCommand;
+
+  command_create_card: CreateCardCommand;
+  command_update_card: UpdateCardCommand;
+  command_delete_card: DeleteCardCommand;
+  command_write_state: UpdateWriteStateCommand;
+  command_change_column_name: ChangeColumnNameCommand;
+  command_change_column_description: ChangeColumnDescriptionCommand;
+  command_reorder_columns: ReorderColumnsCommand;
+
+  command_card_add_to_card: AddCardToCardCommand;
+  command_move_card_to_column: MoveCardToColumnCommand;
+  command_change_slot_machine_visibility: ChangeSlotMachineVisibilityCommand;
+  command_draw_slot_machine: DrawMachineCommand;
+
+  command_vote_on_card: AddCardVoteCommand;
+  command_remove_vote_on_card: RemoveCardVoteCommand;
+  command_change_vote_amount: ChangeVoteAmountCommand;
+
+  command_change_discussion_card: ChangeCurrentDiscussCardCommand;
+  command_creating_task_state: UpdateCreatingTaskStateCommand;
+  command_create_action_point: CreateTaskCommand;
+  command_update_action_point: UpdateTaskCommand;
+  command_delete_action_point: DeleteTaskCommand;
 }

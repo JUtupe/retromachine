@@ -3,6 +3,7 @@ import { JwtService } from "@nestjs/jwt";
 import { Test } from "@nestjs/testing";
 import { PORT_METADATA } from "@nestjs/websockets/constants";
 import type { RoomSyncEvent } from "shared/model/retro/retro.events";
+import type { Namespace } from "socket.io";
 import { io, type Socket } from "socket.io-client";
 import { AccessTokenService } from "../auth/session/access-token.service";
 import { BoardGateway } from "../board/application/board.gateway";
@@ -220,7 +221,9 @@ describe("team authorization through real Socket.IO gateways", () => {
         namespace
       ],
     );
-    gateway.server.emit("revoked-broadcast", { private: true });
+    (gateway.server as unknown as Namespace).emit("revoked-broadcast", {
+      private: true,
+    });
     await disconnected;
     expect(event).not.toHaveBeenCalled();
   });

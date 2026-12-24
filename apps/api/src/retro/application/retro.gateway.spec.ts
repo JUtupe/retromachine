@@ -115,7 +115,7 @@ describe("retrospective restart recovery", () => {
     ];
     expect(typeof room.getSnapshot().tasks[0].created_at).toBe("string");
     expect(typeof room.getSnapshot().tasks[0].updated_at).toBe("string");
-    await gateway["emitRoomSync"](room.id, room);
+    await gateway["emitRoomSync"](room);
 
     const restarted = new RetroGateway(
       database,
@@ -146,9 +146,9 @@ describe("retrospective restart recovery", () => {
         }),
     );
     room.maxVotes = 4;
-    const first = gateway["emitRoomSync"](room.id, room);
+    const first = gateway["emitRoomSync"](room);
     room.maxVotes = 6;
-    const second = gateway["emitRoomSync"](room.id, room);
+    const second = gateway["emitRoomSync"](room);
     await new Promise(setImmediate);
     expect(emit).not.toHaveBeenCalled();
     expect(database.retrospective.update).toHaveBeenCalledTimes(2);
@@ -219,7 +219,7 @@ describe("retrospective restart recovery", () => {
     database.retrospective.update.mockRejectedValueOnce(
       new Error("Database unavailable"),
     );
-    await expect(gateway["emitRoomSync"](room.id, room)).rejects.toThrow(
+    await expect(gateway["emitRoomSync"](room)).rejects.toThrow(
       "Database unavailable",
     );
     expect(emit).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import type { SocketErrorEvent } from "../socket";
 import type { UserRole } from "../user/user.role";
 import type { PokerCard, PokerDeck } from "./poker.types";
 
@@ -18,4 +19,11 @@ export interface PokerSyncEvent {
   deck: PokerDeck;
   cardsRevealed: boolean;
   users: ActivePokerUser[];
+}
+
+/** Every event the `poker` socket sends, with its payload. */
+export interface PokerEvents {
+  error: SocketErrorEvent;
+  event_poker_sync: PokerSyncEvent;
+  event_poker_table_cleared: void;
 }
