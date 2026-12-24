@@ -27,6 +27,8 @@ model Team {
   PokerDeck      PokerDeck[]
 }
 
+// Links to external warmup games. The app no longer reads them since warmups are
+// built in; the table stays so that what the teams saved is not lost.
 model WarmupLink {
   id          String  @id @default(uuid())
   team_id     String

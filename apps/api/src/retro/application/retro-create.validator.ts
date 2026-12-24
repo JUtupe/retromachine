@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import type { RetroCreateRequest } from "shared/model/retro/retro.request";
+import { isWarmupGameId } from "shared/model/warmup/warmup";
 
 export const MAX_RETRO_COLUMNS = 20;
 export const MAX_COLUMN_NAME_LENGTH = 100;
@@ -22,7 +23,7 @@ function isWarmupSelection(value: unknown): boolean {
     case "deferred-random":
       return true;
     case "selected":
-      return isId(value.warmupId);
+      return isWarmupGameId(value.gameId);
     default:
       return false;
   }

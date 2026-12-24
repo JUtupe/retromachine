@@ -1,3 +1,4 @@
+import type { WarmupGameId, WarmupPlayerState } from "../warmup/warmup";
 import { RoomState } from "./retro.events";
 
 export interface UpdateReadyStateCommand {
@@ -104,9 +105,23 @@ export interface ChangeCurrentDiscussCardCommand {
 // biome-ignore lint/suspicious/noEmptyInterface: socket command marker
 export interface StartWarmupDrawCommand {}
 
-export interface UpdateWarmupRoomUrlCommand {
-  url: string;
+// biome-ignore lint/suspicious/noEmptyInterface: socket command marker
+export interface StartWarmupGameCommand {}
+
+/** Crosses a game out of the draw, or brings it back when already crossed out. */
+export interface ToggleWarmupSkipCommand {
+  gameId: WarmupGameId;
 }
 
-// biome-ignore lint/suspicious/noEmptyInterface: socket command marker
-export interface CompleteWarmupCommand {}
+/** Highest score a warmup game may report. */
+export const MAX_WARMUP_SCORE = 10_000;
+
+export interface WarmupProgressCommand {
+  roundId: string;
+  /** Grows with every message, so a late one cannot undo a newer one. */
+  seq: number;
+  state: WarmupPlayerState;
+  score: number;
+  x: number;
+  y: number;
+}

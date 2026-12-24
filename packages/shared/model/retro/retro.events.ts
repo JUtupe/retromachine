@@ -1,4 +1,4 @@
-import type { WarmupState } from "../warmup/warmup";
+import type { WarmupPlayer, WarmupState } from "../warmup/warmup";
 import type {
   Card,
   RetroColumn,
@@ -61,13 +61,8 @@ export interface RoomSyncEvent {
   warmup: WarmupState | null;
 }
 
-export interface WarmupDrawStartedEvent {
-  resultId: string;
-  spinEndsAt: number;
-}
-
-export interface WarmupRoomUrlUpdatedEvent {
-  url: string;
-  revision: number;
-  actorId: string;
+/** Live state of a warmup round, sent a few times per second during a game. */
+export interface WarmupProgressEvent {
+  roundId: string;
+  players: WarmupPlayer[];
 }

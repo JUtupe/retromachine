@@ -1,15 +1,18 @@
 import { randomUUID as uuid } from "node:crypto";
-import {
-  BadRequestException,
-  Injectable,
-  type OnModuleInit,
-} from "@nestjs/common";
+import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { RetroCreateRequest } from "shared/model/retro/retro.request";
-import type { WarmupState } from "shared/model/warmup/warmup";
+import type { WarmupSelection, WarmupState } from "shared/model/warmup/warmup";
 import { PrismaService } from "src/prisma/prisma.service";
-import { getEffectiveWarmups } from "../../warmup/warmup-links";
 import { RetroGateway } from "../application/retro.gateway";
 import { RetroRoom } from "./model/retroRoom.object";
+import { createWarmupState } from "./model/warmup.object";
+
+const toWarmupState = (selection?: WarmupSelection): WarmupState | null => {
+  if (!selection || selection.mode === "none") return null;
+  return createWarmupState(
+    selection.mode === "selected" ? selection.gameId : null,
+  );
+};
 
 @Injectable()
 export class RetroService implements OnModuleInit {
@@ -32,7 +35,7 @@ export class RetroService implements OnModuleInit {
       isWriting: false,
       teamCardsAmount: 0,
     }));
-    const warmup = await this.createWarmupState(request);
+    const warmup = toWarmupState(request.warmup);
     const room = new RetroRoom(retroId, request.teamId, columns, warmup);
     const retro = await this.prismaService.retrospective.create({
       data: {
@@ -52,37 +55,5 @@ export class RetroService implements OnModuleInit {
     );
 
     return retro;
-  }
-
-  private async createWarmupState(
-    request: RetroCreateRequest,
-  ): Promise<WarmupState | null> {
-    const selection = request.warmup ?? { mode: "none" as const };
-    if (selection.mode === "none") return null;
-    const candidates = await getEffectiveWarmups(
-      this.prismaService,
-      request.teamId,
-    );
-    if (candidates.length === 0) {
-      throw new BadRequestException("No warmups available");
-    }
-    const selectedWarmupId =
-      selection.mode === "selected" ? selection.warmupId : null;
-    if (
-      selectedWarmupId &&
-      !candidates.some((item) => item.id === selectedWarmupId)
-    ) {
-      throw new BadRequestException("Selected warmup is unavailable");
-    }
-    return {
-      candidates: candidates.map(({ source: _, ...item }) => item),
-      status: "pending",
-      selectedWarmupId,
-      result: null,
-      spinEndsAt: null,
-      sharedRoomUrl: null,
-      sharedRoomUrlRevision: 0,
-      sharedRoomUrlUpdatedBy: null,
-    };
   }
 }

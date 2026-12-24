@@ -1,5 +1,5 @@
 import { randomUUID as uuid } from "node:crypto";
-import { Injectable, UseFilters, UseGuards } from "@nestjs/common";
+import { Injectable, Logger, UseFilters, UseGuards } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import {
   type OnGatewayConnection,
@@ -20,7 +20,6 @@ import {
   ChangeSlotMachineVisibilityCommand,
   ChangeTimerCommand,
   ChangeVoteAmountCommand,
-  CompleteWarmupCommand,
   CreateCardCommand,
   CreateTaskCommand,
   DeleteCardCommand,
@@ -30,13 +29,15 @@ import {
   RemoveCardVoteCommand,
   ReorderColumnsCommand,
   StartWarmupDrawCommand,
+  StartWarmupGameCommand,
+  ToggleWarmupSkipCommand,
   UpdateCardCommand,
   UpdateCreatingTaskStateCommand,
   UpdateReadyStateCommand,
   UpdateRoomStateCommand,
   UpdateTaskCommand,
-  UpdateWarmupRoomUrlCommand,
   UpdateWriteStateCommand,
+  WarmupProgressCommand,
 } from "shared/model/retro/retro.commands";
 import {
   ColumnDescriptionChangedEvent,
@@ -44,8 +45,7 @@ import {
   ColumnsReorderedEvent,
   SlotMachineDrawnEvent,
   TimerChangedEvent,
-  WarmupDrawStartedEvent,
-  WarmupRoomUrlUpdatedEvent,
+  WarmupProgressEvent,
 } from "shared/model/retro/retro.events";
 import {
   Card,
@@ -59,7 +59,6 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { gatewayCors } from "../../security/gateway-cors";
 import { TeamSocketGuard } from "../../security/team-socket.guard";
 import { TeamSocketAccessService } from "../../security/team-socket-access.service";
-import { validateWarmupLink } from "../../warmup/warmup-links";
 import { RetroRoom } from "../domain/model/retroRoom.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { RetroCommandGuard } from "./retro-command.guard";
@@ -67,6 +66,9 @@ import { RetroWsExceptionFilter } from "./retro-ws-exception.filter";
 import { canTransition } from "./roomstate.validator";
 
 type SocketId = string;
+
+/** Moves of all players in a warmup game go out together, this often. */
+const WARMUP_PROGRESS_INTERVAL_MS = 150;
 
 @Injectable()
 @UseGuards(TeamSocketGuard, RetroCommandGuard)
@@ -81,6 +83,10 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     { roomId: string; teamId: string; user: User }
   >();
   private retroRooms = new Map<string, RetroRoom>();
+  private warmupTimers = new Map<string, NodeJS.Timeout>();
+  private warmupProgressTimers = new Map<string, NodeJS.Timeout>();
+  private readonly logger = new Logger(RetroGateway.name);
+
   constructor(
     private prismaService: PrismaService,
     private jwtService: JwtService,
@@ -103,26 +109,48 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async restoreRooms() {
     for (const room of await this.roomPersistence.recoverRunningRooms()) {
       this.retroRooms.set(room.id, room);
-      if (room.warmup?.status === "spinning") {
-        this.scheduleWarmupReveal(room.id, room.warmup.spinEndsAt);
-      }
+      this.scheduleWarmup(room);
     }
   }
 
-  private scheduleWarmupReveal(roomId: string, spinEndsAt: number | null) {
-    if (spinEndsAt === null) return;
-    setTimeout(
-      async () => {
-        const room = this.retroRooms.get(roomId);
-        if (!room || room.warmup?.spinEndsAt !== spinEndsAt) return;
-        room.revealWarmupIfFinished();
-        if (room.warmup.status === "spinning") {
-          this.scheduleWarmupReveal(roomId, spinEndsAt);
-          return;
+  /** Ends the draw and the round in time, also when nobody sends anything. */
+  private scheduleWarmup(room: RetroRoom) {
+    clearTimeout(this.warmupTimers.get(room.id));
+    this.warmupTimers.delete(room.id);
+
+    const delay = room.warmup?.getAdvanceDelay() ?? null;
+    if (delay === null) return;
+    this.warmupTimers.set(
+      room.id,
+      setTimeout(async () => {
+        try {
+          await this.advanceWarmup(room);
+        } catch (error) {
+          this.logger.error("Could not save the warmup", error);
         }
-        await this.emitRoomSync(roomId, room);
-      },
-      Math.max(1, spinEndsAt - Date.now()),
+      }, delay),
+    );
+  }
+
+  private async advanceWarmup(room: RetroRoom) {
+    if (this.retroRooms.get(room.id) !== room) return;
+
+    const hasChanged = room.warmup?.advance();
+    this.scheduleWarmup(room);
+    if (hasChanged) await this.emitRoomSync(room.id, room);
+  }
+
+  private sendWarmupProgress(room: RetroRoom) {
+    if (this.warmupProgressTimers.has(room.id)) return;
+
+    this.warmupProgressTimers.set(
+      room.id,
+      setTimeout(() => {
+        this.warmupProgressTimers.delete(room.id);
+        const progress: WarmupProgressEvent | null = room.warmup.progress;
+        if (!room.warmup.isPlaying || !progress) return;
+        this.server.to(room.id).emit("event_warmup_progress", progress);
+      }, WARMUP_PROGRESS_INTERVAL_MS),
     );
   }
 
@@ -198,6 +226,8 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     await this.roomPersistence.finish(room);
 
     this.retroRooms.delete(room.id);
+    clearTimeout(this.warmupTimers.get(room.id));
+    this.warmupTimers.delete(room.id);
     this.server.to(room.id).emit("event_close_room");
     await this.accessService.flushBroadcasts(this.server.adapter);
     this.server.to(room.id).disconnectSockets(true);
@@ -303,55 +333,50 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @SubscribeMessage("command_start_warmup_draw")
   async handleStartWarmupDraw(client: Socket, _: StartWarmupDrawCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id)?.roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room?.connectedUsers.get(client.id);
-    if (!room || !roomUser || !this.hasAdminPrivileges(roomUser)) return;
+    const room = this.getWarmupRoom(client);
+    if (!room || !this.isRoomAdmin(client, room)) return;
+    if (!room.warmup.startDraw()) return;
 
-    const draw = room.startWarmupDraw();
-    if (!draw) return;
-    const event: WarmupDrawStartedEvent = draw;
-    await this.roomPersistence.persist(room);
-    this.server.to(roomId).emit("event_warmup_draw_started", event);
-
-    this.scheduleWarmupReveal(roomId, draw.spinEndsAt);
+    this.scheduleWarmup(room);
+    await this.emitRoomSync(room.id, room);
   }
 
-  @SubscribeMessage("command_update_warmup_room_url")
-  async handleUpdateWarmupRoomUrl(
+  @SubscribeMessage("command_toggle_warmup_skip")
+  async handleToggleWarmupSkip(
     client: Socket,
-    payload: UpdateWarmupRoomUrlCommand,
+    { gameId }: ToggleWarmupSkipCommand,
   ) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id)?.roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room?.connectedUsers.get(client.id);
-    const actorId = this.users.get(client.id)?.user.id;
-    if (!room || !roomUser || !actorId || !this.hasAdminPrivileges(roomUser)) {
-      return;
-    }
+    const room = this.getWarmupRoom(client);
+    if (!room) return;
+    const { userId } = room.connectedUsers.get(client.id);
+    if (!room.warmup.toggleSkip(userId, gameId)) return;
 
-    const url = validateWarmupLink({ name: "room", url: payload.url }).url;
-    if (!room.updateWarmupRoomUrl(url, actorId)) return;
-    await this.roomPersistence.persist(room);
-    const event: WarmupRoomUrlUpdatedEvent = {
-      url,
-      revision: room.warmup.sharedRoomUrlRevision,
-      actorId,
-    };
-    this.server.to(roomId).emit("event_warmup_room_url_updated", event);
+    await this.emitRoomSync(room.id, room);
   }
 
-  @SubscribeMessage("command_complete_warmup")
-  async handleCompleteWarmup(client: Socket, _: CompleteWarmupCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id)?.roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room?.connectedUsers.get(client.id);
-    if (!room || !roomUser || !this.hasAdminPrivileges(roomUser)) return;
-    if (!room.completeWarmup()) return;
-    await this.emitRoomSync(roomId, room);
+  @SubscribeMessage("command_start_warmup_game")
+  async handleStartWarmupGame(client: Socket, _: StartWarmupGameCommand) {
+    const room = this.getWarmupRoom(client);
+    if (!room || !this.isRoomAdmin(client, room)) return;
+    const userIds = Array.from(
+      room.connectedUsers.values(),
+      ({ userId }) => userId,
+    );
+    if (!room.warmup.startGame(userIds)) return;
+
+    this.scheduleWarmup(room);
+    await this.emitRoomSync(room.id, room);
+  }
+
+  @SubscribeMessage("command_warmup_progress")
+  async handleWarmupProgress(client: Socket, progress: WarmupProgressCommand) {
+    const room = this.getWarmupRoom(client);
+    if (!room) return;
+    const { userId } = room.connectedUsers.get(client.id);
+    if (!room.warmup.recordProgress(userId, progress)) return;
+
+    this.sendWarmupProgress(room);
+    if (progress.state !== "playing") await this.advanceWarmup(room);
   }
 
   @SubscribeMessage("command_change_slot_machine_visibility")
@@ -867,6 +892,16 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const roomUser = room?.connectedUsers.get(client.id);
     if (!room || !roomUser) return null;
     return { entry, room, roomUser };
+  }
+
+  /** The room of the client while its warmup is on. */
+  private getWarmupRoom(client: Socket): RetroRoom | null {
+    const room = this.getCommandContext(client)?.room;
+    return room?.warmup && room.roomState === "warmup" ? room : null;
+  }
+
+  private isRoomAdmin(client: Socket, room: RetroRoom): boolean {
+    return this.hasAdminPrivileges(room.connectedUsers.get(client.id));
   }
 
   private getColumnEditContext(client: Socket) {

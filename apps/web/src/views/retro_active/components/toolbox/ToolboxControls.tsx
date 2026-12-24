@@ -19,126 +19,62 @@ import type { useRetro } from "@/context/retro/RetroContext.hook";
 import useClickOutside from "@/hooks/useClickOutside";
 import { pluralText } from "@/lib/pluralText";
 import { navigationLabels } from "../stage_dial/stages";
-import { WarmupToolbarActions } from "./WarmupToolbarActions";
 
 type RetroActions = ReturnType<typeof useRetro>;
 type NavigationProps = Pick<
   RetroActions,
-  | "warmup"
-  | "startWarmupDraw"
-  | "completeWarmup"
-  | "nextRoomState"
-  | "prevRoomState"
-  | "roomState"
+  "nextRoomState" | "prevRoomState" | "roomState"
 > & {
   isAdmin: boolean;
-  isWarmup: boolean;
   nextDisabled: boolean;
   prevDisabled: boolean;
 };
 export function ToolboxNavigation({
   isAdmin,
-  isWarmup,
-  warmup,
-  startWarmupDraw,
-  completeWarmup,
   nextRoomState,
   prevRoomState,
   roomState,
   nextDisabled,
   prevDisabled,
 }: NavigationProps) {
+  if (!isAdmin) return null;
   const labels = navigationLabels(roomState);
-  if (isWarmup) {
-    if (isAdmin) {
-      const canContinueWarmup =
-        warmup?.status === "pending" || warmup?.status === "revealed";
-      const continueWarmup = () => {
-        if (warmup?.status === "pending") {
-          startWarmupDraw();
-        } else if (warmup?.status === "revealed") {
-          completeWarmup();
-        }
-      };
-      const continueWarmupLabel =
-        warmup?.status === "pending"
-          ? "Rozpocznij losowanie"
-          : "Przejdź do retrospektywy";
-
-      return (
-        <div className="flex h-full justify-between gap-2">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  className="h-full min-w-10 shrink grow p-0"
-                  aria-label="Poprzedni etap"
-                  data-testid="prev-stage"
-                  disabled
-                />
-              }
-            >
-              <ArrowLeftIcon className="size-6" />
-            </TooltipTrigger>
-            <TooltipContent>Poprzedni etap</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  className="h-full min-w-10 shrink grow p-0"
-                  aria-label={continueWarmupLabel}
-                  disabled={!canContinueWarmup}
-                  onClick={continueWarmup}
-                />
-              }
-            >
-              <ArrowRightIcon className="size-6" />
-            </TooltipTrigger>
-            <TooltipContent>{continueWarmupLabel}</TooltipContent>
-          </Tooltip>
-        </div>
-      );
-    }
-  } else if (isAdmin) {
-    return (
-      <div className="flex h-full justify-between gap-2">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                className="h-full min-w-10 shrink grow p-0"
-                aria-label="Poprzedni etap"
-                data-testid="prev-stage"
-                disabled={prevDisabled}
-                onClick={prevRoomState}
-              />
-            }
-          >
-            <ArrowLeftIcon className="size-6" />
-          </TooltipTrigger>
-          <TooltipContent>{labels.prev}</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                className="h-full min-w-10 shrink grow p-0"
-                aria-label="Następny etap"
-                data-testid="next-stage"
-                disabled={nextDisabled}
-                onClick={nextRoomState}
-              />
-            }
-          >
-            <ArrowRightIcon className="size-6" />
-          </TooltipTrigger>
-          <TooltipContent>{labels.next}</TooltipContent>
-        </Tooltip>
-      </div>
-    );
-  }
-  return null;
+  return (
+    <div className="flex h-full justify-between gap-2">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              className="h-full min-w-10 shrink grow p-0"
+              aria-label="Poprzedni etap"
+              data-testid="prev-stage"
+              disabled={prevDisabled}
+              onClick={prevRoomState}
+            />
+          }
+        >
+          <ArrowLeftIcon className="size-6" />
+        </TooltipTrigger>
+        <TooltipContent>{labels.prev}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              className="h-full min-w-10 shrink grow p-0"
+              aria-label="Następny etap"
+              data-testid="next-stage"
+              disabled={nextDisabled}
+              onClick={nextRoomState}
+            />
+          }
+        >
+          <ArrowRightIcon className="size-6" />
+        </TooltipTrigger>
+        <TooltipContent>{labels.next}</TooltipContent>
+      </Tooltip>
+    </div>
+  );
 }
 export function ToolboxReadyControl({
   ready,
@@ -243,36 +179,21 @@ export function ToolboxVoteControl({
 
 interface SecondaryActionProps
   extends Pick<RetroActions, "roomState" | "maxVotes" | "setMaxVotesAmount"> {
-  isWarmup: boolean;
   isAdmin: boolean;
-  warmupUrl: string | undefined;
-  onOpenWarmupLink: () => void;
   shelfButtonRef: Ref<HTMLButtonElement>;
   onOpenShelf: () => void;
   reflectionCardsCount: number;
 }
 export function ToolboxSecondaryAction({
-  isWarmup,
   roomState,
   isAdmin,
-  warmupUrl,
-  onOpenWarmupLink,
   shelfButtonRef,
   onOpenShelf,
   reflectionCardsCount,
   maxVotes,
   setMaxVotesAmount,
 }: SecondaryActionProps) {
-  if (isWarmup) {
-    return (
-      <WarmupToolbarActions
-        action="open"
-        destination={warmupUrl}
-        enabled={Boolean(warmupUrl)}
-        onClick={onOpenWarmupLink}
-      />
-    );
-  } else if (roomState === "reflection") {
+  if (roomState === "reflection") {
     return (
       <Tooltip>
         <TooltipTrigger

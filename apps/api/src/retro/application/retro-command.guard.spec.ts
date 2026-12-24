@@ -7,8 +7,12 @@ import { RetroCommandGuard, validateRetroCommand } from "./retro-command.guard";
 const cases: Array<[string, Record<string, unknown>]> = [
   ["command_ready", { readyState: true }],
   ["command_start_warmup_draw", {}],
-  ["command_update_warmup_room_url", { url: "https://example.com" }],
-  ["command_complete_warmup", {}],
+  ["command_start_warmup_game", {}],
+  ["command_toggle_warmup_skip", { gameId: "pump" }],
+  [
+    "command_warmup_progress",
+    { roundId: "round", seq: 0, state: "playing", score: 1.5, x: 0, y: 1 },
+  ],
   ["command_change_slot_machine_visibility", { isVisible: false }],
   ["command_draw_slot_machine", {}],
   ["command_creating_task_state", { creatingTaskState: true }],
@@ -61,7 +65,7 @@ describe("validateRetroCommand", () => {
   it("allows marker commands to omit data or use a plain object", () => {
     for (const message of [
       "command_start_warmup_draw",
-      "command_complete_warmup",
+      "command_start_warmup_game",
       "command_draw_slot_machine",
       "command_close_room",
     ]) {
@@ -112,6 +116,37 @@ describe("validateRetroCommand", () => {
       }),
     ).toBe(false);
     expect(validateRetroCommand("not_a_command", {})).toBe(false);
+  });
+
+  it("rejects unknown warmup games and impossible progress", () => {
+    expect(
+      validateRetroCommand("command_toggle_warmup_skip", { gameId: "chess" }),
+    ).toBe(false);
+
+    const progress = {
+      roundId: "round",
+      seq: 1,
+      state: "playing",
+      score: 1,
+      x: 0,
+      y: 0,
+    };
+    for (const change of [
+      { state: "won" },
+      { seq: -1 },
+      { score: Number.NaN },
+      { score: Number.POSITIVE_INFINITY },
+      { score: -1 },
+      { x: 1.01 },
+      { y: "0" },
+    ]) {
+      expect(
+        validateRetroCommand("command_warmup_progress", {
+          ...progress,
+          ...change,
+        }),
+      ).toBe(false);
+    }
   });
 });
 

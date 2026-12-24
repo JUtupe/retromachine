@@ -232,26 +232,40 @@
     }
 }
 
-@keyframes warmup-pointer-tick {
-    0% {
-        transform: rotate(0deg);
+/* How to move in a warmup game: the dot on the TV title card. */
+@keyframes warmup-up-down {
+    0%, 100% {
+        transform: translateY(-13px);
     }
-    35% {
-        transform: rotate(-14deg);
-    }
-    100% {
-        transform: rotate(0deg);
+    50% {
+        transform: translateY(13px);
     }
 }
 
-@keyframes warmup-lamp-flicker {
+@keyframes warmup-left-right {
     0%, 100% {
-        opacity: 0.82;
-        filter: brightness(0.92);
+        transform: translateX(-13px);
     }
     50% {
-        opacity: 1;
-        filter: brightness(1.12);
+        transform: translateX(13px);
+    }
+}
+
+@keyframes warmup-tap {
+    0%, 55%, 100% {
+        transform: scale(1);
+    }
+    30% {
+        transform: scale(0.62);
+    }
+}
+
+@keyframes warmup-hold {
+    0%, 12%, 88%, 100% {
+        transform: scale(1);
+    }
+    25%, 75% {
+        transform: scale(0.62);
     }
 }
 

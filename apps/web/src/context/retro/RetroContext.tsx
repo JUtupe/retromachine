@@ -16,7 +16,6 @@ import type {
   ChangeSlotMachineVisibilityCommand,
   ChangeTimerCommand,
   ChangeVoteAmountCommand,
-  CompleteWarmupCommand,
   CreateCardCommand,
   CreateTaskCommand,
   DeleteCardCommand,
@@ -26,13 +25,15 @@ import type {
   RemoveCardVoteCommand,
   ReorderColumnsCommand,
   StartWarmupDrawCommand,
+  StartWarmupGameCommand,
+  ToggleWarmupSkipCommand,
   UpdateCardCommand,
   UpdateCreatingTaskStateCommand,
   UpdateReadyStateCommand,
   UpdateRoomStateCommand,
   UpdateTaskCommand,
-  UpdateWarmupRoomUrlCommand,
   UpdateWriteStateCommand,
+  WarmupProgressCommand,
 } from "shared/model/retro/retro.commands";
 import type {
   ColumnDescriptionChangedEvent,
@@ -42,8 +43,7 @@ import type {
   RoomSyncEvent,
   SlotMachineDrawnEvent,
   TimerChangedEvent,
-  WarmupDrawStartedEvent,
-  WarmupRoomUrlUpdatedEvent,
+  WarmupProgressEvent,
 } from "shared/model/retro/retro.events";
 import type {
   Card,
@@ -53,7 +53,7 @@ import type {
   Vote,
 } from "shared/model/retro/retroRoom.interface";
 import type { UserResponse } from "shared/model/user/user.response";
-import type { WarmupState } from "shared/model/warmup/warmup";
+import type { WarmupGameId, WarmupState } from "shared/model/warmup/warmup";
 import io, { type Socket } from "socket.io-client";
 import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
@@ -74,6 +74,8 @@ export type SlotMachineDrawnListener = (event: {
   highlightedUserId: string;
   actorId: string;
 }) => void;
+
+export type WarmupProgressListener = (event: WarmupProgressEvent) => void;
 
 interface RetroContext {
   retroId: string;
@@ -135,8 +137,13 @@ interface RetroContext {
 
   warmup: WarmupState | null;
   startWarmupDraw: () => void;
-  updateWarmupRoomUrl: (url: string) => void;
-  completeWarmup: () => void;
+  startWarmupGame: () => void;
+  toggleWarmupSkip: (gameId: WarmupGameId) => void;
+  sendWarmupProgress: (progress: WarmupProgressCommand) => void;
+  /** Live moves in a warmup game; returns a function that stops listening. */
+  subscribeToWarmupProgress: (listener: WarmupProgressListener) => () => void;
+  /** The clock shared by everyone in the room. */
+  getServerTime: () => number;
 }
 
 export const RetroContext = createContext<RetroContext>({
@@ -194,8 +201,11 @@ export const RetroContext = createContext<RetroContext>({
   tasks: [],
   warmup: null,
   startWarmupDraw: () => {},
-  updateWarmupRoomUrl: () => {},
-  completeWarmup: () => {},
+  startWarmupGame: () => {},
+  toggleWarmupSkip: () => {},
+  sendWarmupProgress: () => {},
+  subscribeToWarmupProgress: () => () => {},
+  getServerTime: () => Date.now(),
 });
 
 export const RetroContextProvider: React.FC<
@@ -235,6 +245,7 @@ export const RetroContextProvider: React.FC<
   const [discussionCardId, setDiscussionCardId] = useState<string | null>(null);
   const [tasks, setTasks] = useState<RetroTask[]>([]);
   const [warmup, setWarmup] = useState<WarmupState | null>(null);
+  const warmupProgressListeners = useRef(new Set<WarmupProgressListener>());
   const [autoReadyDraw, setAutoReadyDraw] = useState(0);
 
   useEffect(
@@ -318,43 +329,9 @@ export const RetroContextProvider: React.FC<
       handleTimerChanged(e.timerEnds, timeOffset.current ?? 0);
     });
 
-    createdSocket.on(
-      "event_warmup_draw_started",
-      ({ resultId, spinEndsAt }: WarmupDrawStartedEvent) => {
-        setWarmup((current) =>
-          current
-            ? {
-                ...current,
-                status: "spinning",
-                spinEndsAt,
-                result:
-                  current.candidates.find((item) => item.id === resultId) ??
-                  null,
-                sharedRoomUrl: null,
-              }
-            : null,
-        );
-      },
-    );
-
-    createdSocket.on(
-      "event_warmup_room_url_updated",
-      (event: WarmupRoomUrlUpdatedEvent) => {
-        setWarmup((current) =>
-          current
-            ? {
-                ...current,
-                sharedRoomUrl: event.url,
-                sharedRoomUrlRevision: event.revision,
-                sharedRoomUrlUpdatedBy: event.actorId,
-              }
-            : null,
-        );
-        if (event.actorId !== user?.id) {
-          toast.info("Link do rozgrzewki został zaktualizowany");
-        }
-      },
-    );
+    createdSocket.on("event_warmup_progress", (event: WarmupProgressEvent) => {
+      for (const listener of warmupProgressListeners.current) listener(event);
+    });
 
     createdSocket.on(
       "event_column_name_changed",
@@ -428,8 +405,7 @@ export const RetroContextProvider: React.FC<
       createdSocket.off("error");
       createdSocket.off("event_room_sync");
       createdSocket.off("event_timer_change");
-      createdSocket.off("event_warmup_draw_started");
-      createdSocket.off("event_warmup_room_url_updated");
+      createdSocket.off("event_warmup_progress");
       createdSocket.off("event_column_name_changed");
       createdSocket.off("event_column_description_changed");
       createdSocket.off("event_columns_reordered");
@@ -515,6 +491,9 @@ export const RetroContextProvider: React.FC<
     let state: RoomState;
 
     switch (roomState) {
+      case "warmup":
+        state = "reflection";
+        break;
       case "reflection":
         state = "group";
         break;
@@ -578,15 +557,32 @@ export const RetroContextProvider: React.FC<
     socket.current?.emit("command_start_warmup_draw", command);
   }, []);
 
-  const updateWarmupRoomUrl = useCallback((url: string) => {
-    const command: UpdateWarmupRoomUrlCommand = { url };
-    socket.current?.emit("command_update_warmup_room_url", command);
+  const startWarmupGame = useCallback(() => {
+    const command: StartWarmupGameCommand = {};
+    socket.current?.emit("command_start_warmup_game", command);
   }, []);
 
-  const completeWarmup = useCallback(() => {
-    const command: CompleteWarmupCommand = {};
-    socket.current?.emit("command_complete_warmup", command);
+  const toggleWarmupSkip = useCallback((gameId: WarmupGameId) => {
+    const command: ToggleWarmupSkipCommand = { gameId };
+    socket.current?.emit("command_toggle_warmup_skip", command);
   }, []);
+
+  const sendWarmupProgress = useCallback((command: WarmupProgressCommand) => {
+    socket.current?.emit("command_warmup_progress", command);
+  }, []);
+
+  const subscribeToWarmupProgress = useCallback(
+    (listener: WarmupProgressListener) => {
+      const listeners = warmupProgressListeners.current;
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [],
+  );
+
+  const getServerTime = useCallback(() => Date.now() + timeOffset.current, []);
 
   // reflection
   const setWriting = useCallback((value: boolean, columnId: string) => {
@@ -820,8 +816,11 @@ export const RetroContextProvider: React.FC<
       tasks: tasks,
       warmup,
       startWarmupDraw,
-      updateWarmupRoomUrl,
-      completeWarmup,
+      startWarmupGame,
+      toggleWarmupSkip,
+      sendWarmupProgress,
+      subscribeToWarmupProgress,
+      getServerTime,
     }),
     [
       retroId,
@@ -866,8 +865,11 @@ export const RetroContextProvider: React.FC<
       tasks,
       warmup,
       startWarmupDraw,
-      updateWarmupRoomUrl,
-      completeWarmup,
+      startWarmupGame,
+      toggleWarmupSkip,
+      sendWarmupProgress,
+      subscribeToWarmupProgress,
+      getServerTime,
     ],
   );
 

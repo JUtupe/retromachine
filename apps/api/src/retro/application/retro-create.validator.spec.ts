@@ -15,7 +15,7 @@ describe("validateRetroCreateRequest", () => {
   it.each([
     valid(),
     { ...valid(), warmup: undefined },
-    { ...valid(), warmup: { mode: "selected", warmupId: "warmup" } },
+    { ...valid(), warmup: { mode: "selected", gameId: "pump" } },
     { ...valid(), warmup: { mode: "deferred-random" } },
     { ...valid(), columns: [{ id: "c", name: "Good", desc: "Why" }] },
   ])("accepts %j", (request) => {
@@ -43,6 +43,7 @@ describe("validateRetroCreateRequest", () => {
       })),
     },
     { ...valid(), warmup: { mode: "selected" } },
+    { ...valid(), warmup: { mode: "selected", gameId: "gartic-phone" } },
     { ...valid(), warmup: { mode: "unknown" } },
   ])("rejects %j", (request) => {
     expect(() => validateRetroCreateRequest(request)).toThrow(

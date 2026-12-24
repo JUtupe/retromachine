@@ -22,7 +22,6 @@ import { useReflectionCardStore } from "@/store/useReflectionCardStore";
 import { StageHelp } from "@/views/retro_active/components/stage_dial/StageHelp";
 import { ReflectionCardsShelf } from "@/views/retro_active/components/toolbox/ReflectionCardsShelf";
 import { ToolboxSlotMachine } from "@/views/retro_active/components/toolbox/ToolboxSlotMachine";
-import { WarmupToolbarActions } from "@/views/retro_active/components/toolbox/WarmupToolbarActions";
 import {
   ToolboxNavigation,
   ToolboxReadyControl,
@@ -49,40 +48,14 @@ const toolbarSlotKeys = [
   "finish",
 ] as const;
 
-function getWarmupToolbarState(
-  warmup: ReturnType<typeof useRetro>["warmup"],
-  isWarmup: boolean,
-  isAdmin: boolean,
-) {
-  const isWarmupDrawAction =
-    isWarmup &&
-    isAdmin &&
-    (warmup?.status === "pending" || warmup?.status === "revealed");
-  const selectedWarmup =
-    warmup?.result ??
-    warmup?.candidates.find(
-      (candidate) => candidate.id === warmup?.selectedWarmupId,
-    );
-  const shouldWaitForRoomCreation = selectedWarmup
-    ? (selectedWarmup.shouldWaitForRoomCreation ??
-      selectedWarmup.id !== "default-giphy")
-    : true;
-  const warmupUrl = selectedWarmup
-    ? shouldWaitForRoomCreation
-      ? warmup?.status === "revealed"
-        ? (warmup.sharedRoomUrl ?? undefined)
-        : undefined
-      : selectedWarmup.url
-    : undefined;
-  return { isWarmupDrawAction, warmupUrl };
-}
-
 function isNextStageDisabled(
   cards: ReturnType<typeof useRetro>["cards"],
   votes: ReturnType<typeof useRetro>["votes"],
   discussionCardId: string | null,
   roomState: ReturnType<typeof useRetro>["roomState"],
 ) {
+  if (roomState === "warmup") return false;
+
   const groups = groupCards(cards, votes).sort(
     (a, b) => b.votes.length - a.votes.length,
   );
@@ -116,8 +89,6 @@ export const Toolbox: React.FC = () => {
     setSlotMachineVisible,
     deleteCard,
     warmup,
-    startWarmupDraw,
-    completeWarmup,
   } = useRetro();
 
   const { isAdmin } = useTeamRole(teamId ?? "");
@@ -135,14 +106,9 @@ export const Toolbox: React.FC = () => {
     discussionCardId,
     roomState,
   );
-  const prevDisabled = roomState === "reflection" && !warmup;
+  const prevDisabled =
+    roomState === "warmup" || (roomState === "reflection" && !warmup);
   const isVotingVisible = roomState === "vote";
-  const isWarmup = roomState === "warmup";
-  const { isWarmupDrawAction, warmupUrl } = getWarmupToolbarState(
-    warmup,
-    isWarmup,
-    isAdmin,
-  );
 
   const reflectionCardsShelfButtonRef = useRef<HTMLButtonElement>(null);
   const [isReflectionCardsShelfOpen, setIsReflectionCardsShelfOpen] =
@@ -188,12 +154,6 @@ export const Toolbox: React.FC = () => {
     });
   };
 
-  const onOpenWarmupLink = () => {
-    if (!warmupUrl) return;
-
-    window.open(warmupUrl, "_blank", "noopener,noreferrer");
-  };
-
   const onCardDrop = async (cardId: string) => {
     const card = cards.find((card) => card.id === cardId);
 
@@ -210,15 +170,6 @@ export const Toolbox: React.FC = () => {
     { length: toolbarSlotKeys.length },
     () => null,
   );
-
-  if (isWarmupDrawAction) {
-    toolbarSlots[TOOLBAR_SLOT.leading] = (
-      <WarmupToolbarActions
-        action={warmup?.status === "pending" ? "start" : "reroll"}
-        onClick={startWarmupDraw}
-      />
-    );
-  }
 
   if (isAdmin && roomState === "group") {
     toolbarSlots[TOOLBAR_SLOT.roomAction] = (
@@ -241,11 +192,8 @@ export const Toolbox: React.FC = () => {
 
   toolbarSlots[TOOLBAR_SLOT.secondaryAction] = (
     <ToolboxSecondaryAction
-      isWarmup={isWarmup}
       roomState={roomState}
       isAdmin={isAdmin}
-      warmupUrl={warmupUrl}
-      onOpenWarmupLink={onOpenWarmupLink}
       shelfButtonRef={reflectionCardsShelfButtonRef}
       onOpenShelf={() => setIsReflectionCardsShelfOpen(true)}
       reflectionCardsCount={reflectionCardsCount}
@@ -281,10 +229,6 @@ export const Toolbox: React.FC = () => {
   toolbarSlots[TOOLBAR_SLOT.navigation] = (
     <ToolboxNavigation
       isAdmin={isAdmin}
-      isWarmup={isWarmup}
-      warmup={warmup}
-      startWarmupDraw={startWarmupDraw}
-      completeWarmup={completeWarmup}
       nextRoomState={nextRoomState}
       prevRoomState={prevRoomState}
       roomState={roomState}
@@ -343,27 +287,15 @@ export const Toolbox: React.FC = () => {
             data-testid="retro-toolbar"
             className="relative grid w-full grid-cols-7 gap-2 max-sm:grid-cols-[repeat(5,minmax(0,1fr))_5.5rem_minmax(0,1fr)] max-sm:gap-1.5 rounded-t-2xl border-2 border-b-0 border-walnut-deep bg-walnut p-2 shadow-lg pointer-events-auto"
           >
-            {toolbarSlotKeys.map((slotKey, index) => {
-              if (isWarmupDrawAction && index === TOOLBAR_SLOT.roomAction) {
-                return null;
-              }
-
-              return (
-                <div
-                  className="relative h-16 min-w-0"
-                  key={slotKey}
-                  style={{
-                    gridColumn: `${index + 1} / span ${
-                      isWarmupDrawAction && index === TOOLBAR_SLOT.leading
-                        ? 2
-                        : 1
-                    }`,
-                  }}
-                >
-                  {toolbarSlots[index]}
-                </div>
-              );
-            })}
+            {toolbarSlotKeys.map((slotKey, index) => (
+              <div
+                className="relative h-16 min-w-0"
+                key={slotKey}
+                style={{ gridColumn: index + 1 }}
+              >
+                {toolbarSlots[index]}
+              </div>
+            ))}
           </div>
         </div>
       </TooltipProvider>

@@ -1,5 +1,6 @@
 import type { RoomState } from "shared/model/retro/retro.events";
 import type { RetroRoom } from "../domain/model/retroRoom.object";
+import { createWarmupState, Warmup } from "../domain/model/warmup.object";
 import { canTransition, validate } from "./roomstate.validator";
 
 describe("room state validator", () => {
@@ -46,13 +47,12 @@ describe("existing frontend stage transition policy", () => {
       canTransition({ ...base(), roomState: "group", cards: [] }, "reflection"),
     ).toBe(true);
   });
-  it("only leaves warmup once revealed and only returns when warmup exists", () => {
-    const room = base();
-    room.warmup = { status: "pending" } as RetroRoom["warmup"];
-    expect(canTransition(room, "warmup")).toBe(true);
-    room.roomState = "warmup";
-    expect(canTransition(room, "reflection")).toBe(false);
-    room.warmup.status = "revealed";
+  it("leaves warmup for reflection and only returns when there is one", () => {
+    const warmup = new Warmup(createWarmupState());
+    expect(canTransition({ ...base(), warmup }, "warmup")).toBe(true);
+
+    const room = { ...base(), warmup, roomState: "warmup" as RoomState };
     expect(canTransition(room, "reflection")).toBe(true);
+    expect(canTransition(room, "group")).toBe(false);
   });
 });
