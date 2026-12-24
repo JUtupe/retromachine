@@ -16,9 +16,7 @@ export const canTransition = (
   next: unknown,
 ): boolean => {
   if (!validate(next) || next === room.roomState) return false;
-  if (room.roomState === "warmup") {
-    return next === "reflection" && room.warmup?.status === "revealed";
-  }
+  if (room.roomState === "warmup") return next === "reflection";
   if (room.roomState === "reflection" && next === "warmup")
     return !!room.warmup;
   const forward: Partial<Record<RoomState, RoomState>> = {

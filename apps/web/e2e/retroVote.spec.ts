@@ -5,6 +5,7 @@ import {
   createTeamWithMember,
   joinRetro,
 } from "./helpers/retroSetup";
+import { GroupPage } from "./pages/GroupPage";
 import { VotePage } from "./pages/VotePage";
 
 test.use({ permissions: ["clipboard-write", "clipboard-read"] });
@@ -67,6 +68,25 @@ test("cannot exceed the vote limit", async ({ firstUser }) => {
   await expect(vote.voteCount("Beta")).toHaveText("0");
   await expect(vote.voteCount("Alpha")).toHaveText("3");
   await expect(vote.votesLeftLocator).toContainText("0/3");
+});
+
+test("takes back a vote given before the card was grouped", async ({
+  firstUser,
+}) => {
+  const vote = await soloVoting(firstUser.page);
+  await vote.addVote("Alpha", 1);
+
+  await vote.prevStage();
+  await expect(firstUser.page).toHaveURL(/\/group/);
+  const group = new GroupPage(firstUser.page);
+  await group.mergeCard("Gamma", "Alpha");
+  await expect(group.groupContaining("Alpha", "Gamma")).toHaveCount(1);
+  await vote.gotoStage("vote");
+
+  // The last card of a group has the counter for the whole group.
+  await expect(vote.voteCount("Gamma")).toHaveText("1");
+  await vote.removeVote("Gamma", 0);
+  await expect(vote.votesLeftLocator).toContainText("3/3");
 });
 
 test("votes persist after reload", async ({ firstUser }) => {

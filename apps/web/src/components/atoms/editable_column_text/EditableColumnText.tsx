@@ -1,11 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  MAX_COLUMN_DESCRIPTION_LENGTH,
+  MAX_COLUMN_NAME_LENGTH,
+} from "shared/model/limits";
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+
+const MAX_LENGTHS = {
+  title: MAX_COLUMN_NAME_LENGTH,
+  description: MAX_COLUMN_DESCRIPTION_LENGTH,
+};
 
 interface EditableColumnTextProps {
   text: string;
@@ -91,6 +100,7 @@ export const EditableColumnText = ({
         )}
         placeholder={placeholder}
         rows={1}
+        maxLength={MAX_LENGTHS[variant]}
         value={draft}
         onBlur={save}
         onChange={(event) => setDraft(event.target.value)}

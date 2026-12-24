@@ -14,6 +14,7 @@ export interface EditableTextProps {
   onSave: (text: string) => void;
   editable?: boolean;
   autoFocus?: boolean;
+  maxLength?: number;
   className?: string;
   onEditDismiss?: (text: string) => void;
   onEditingChange?: (isEditing: boolean) => void;
@@ -32,6 +33,7 @@ export const EditableText = forwardRef<EditableTextRef, EditableTextProps>(
       onSave,
       editable = true,
       autoFocus = false,
+      maxLength,
       className,
       onEditDismiss,
       onEditingChange,
@@ -125,6 +127,7 @@ export const EditableText = forwardRef<EditableTextRef, EditableTextProps>(
             "word-break whitespace-pre-line w-full h-full text-sm scrollbar resize-none p-0 outline-none",
             className,
           )}
+          maxLength={maxLength}
           value={editingText}
           onChange={(e) => setEditingText(e.target.value)}
           onKeyDown={(e) => {

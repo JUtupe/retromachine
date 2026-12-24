@@ -5,7 +5,6 @@ const column = (id: string) => ({
   id,
   name: `Column ${id}`,
   description: "",
-  cards: [],
   teamCardsAmount: 0,
   isWriting: false,
 });

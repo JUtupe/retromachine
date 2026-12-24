@@ -1,6 +1,7 @@
 import type { RetroColumn } from "shared/model/retro/retroRoom.interface";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { RetroGateway } from "./retro.gateway";
+import { WarmupRunner } from "./warmup.runner";
 
 jest.mock("../../prisma/prisma.service", () => ({ PrismaService: class {} }));
 jest.mock("shared/model/retro/ErrorTypes", () => ({ ErrorTypes: {} }), {
@@ -12,7 +13,6 @@ const columns: RetroColumn[] = [
     id: "column",
     name: "Good",
     description: "",
-    cards: [],
     teamCardsAmount: 0,
     isWriting: false,
   },
@@ -36,6 +36,7 @@ describe("retrospective votes", () => {
         unregister: jest.fn(),
         flushBroadcasts: jest.fn().mockResolvedValue(undefined),
       } as any,
+      new WarmupRunner(),
     );
     emit = jest.fn();
     gateway.server = { to: () => ({ emit }) } as any;
@@ -86,6 +87,21 @@ describe("retrospective votes", () => {
     await gateway.handleRemoveVoteOnCard(client, { parentCardId: "card" });
 
     expect(room.votes).toEqual([{ voterId: "user-b", parentCardId: "card" }]);
+  });
+
+  it("takes back a vote given before its card was grouped", async () => {
+    const room = await setup();
+    room.cards.push({ ...room.cards[0], id: "last" });
+    room.changeState("vote");
+    await gateway.handleVoteOnCard(client, { parentCardId: "card" });
+    room.changeState("group");
+    room.addCardToCard("card", "last");
+    room.changeState("vote");
+
+    // The counter is on the last card of the group and sends its id.
+    await gateway.handleRemoveVoteOnCard(client, { parentCardId: "last" });
+
+    expect(room.votes).toEqual([]);
   });
 
   it.each([

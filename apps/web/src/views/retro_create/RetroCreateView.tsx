@@ -3,13 +3,11 @@ import { EraserIcon, PlusIcon, RefreshCwIcon, Share2Icon } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
+import { MAX_COLUMNS } from "shared/model/limits";
 import type { RetroCreateRequest } from "shared/model/retro/retro.request";
 import type { TeamResponse } from "shared/model/team/team.response";
 import type { UserResponse } from "shared/model/user/user.response";
-import type {
-  WarmupLinkResponse,
-  WarmupSelection,
-} from "shared/model/warmup/warmup";
+import type { WarmupSelection } from "shared/model/warmup/warmup";
 import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
 import { RetroService } from "@/api/Retro.service";
@@ -48,8 +46,6 @@ interface RawColumn {
   desc: string | null;
 }
 
-const MAX_COLUMNS = 6;
-
 export const RetroCreateView: React.FC = () => {
   const [clicked, setClicked] = useState(false);
   const teamId = new URLSearchParams(location.search).get("teamId") ?? "";
@@ -78,8 +74,9 @@ export const RetroCreateView: React.FC = () => {
 
   const [columns, setColumns] = useState<Array<Column>>([]);
   const [templateId, setTemplateId] = useState<number | null>(null);
-  const [warmups, setWarmups] = useState<WarmupLinkResponse[]>([]);
-  const [warmupChoice, setWarmupChoice] = useState("random");
+  const [warmup, setWarmup] = useState<WarmupSelection>({
+    mode: "deferred-random",
+  });
 
   // Inline rather than calling randomizeTemplate: that function is declared
   // after the early return below, so it does not exist yet when the user has
@@ -99,11 +96,6 @@ export const RetroCreateView: React.FC = () => {
       })
       .catch(console.log);
   }, [hasTeamAccess]);
-
-  useEffect(() => {
-    if (!hasTeamAccess) return;
-    TeamService.getWarmups(teamId).then(setWarmups).catch(console.log);
-  }, [hasTeamAccess, teamId]);
 
   if (!hasTeamAccess) {
     return <Navigate to={"/"} />;
@@ -153,14 +145,6 @@ export const RetroCreateView: React.FC = () => {
   const onCreateRetroClick = async () => {
     setClicked(true);
 
-    let warmup: WarmupSelection = { mode: "none" };
-    if (warmupChoice === "random") warmup = { mode: "deferred-random" };
-    if (warmupChoice.startsWith("selected:")) {
-      warmup = {
-        mode: "selected",
-        warmupId: warmupChoice.slice("selected:".length),
-      };
-    }
     const request: RetroCreateRequest = {
       teamId: teamId,
       columns: columns,
@@ -251,11 +235,7 @@ export const RetroCreateView: React.FC = () => {
               ))}
             </AvatarGroup>
 
-            <WarmupChooser
-              warmups={warmups}
-              warmupChoice={warmupChoice}
-              onChange={setWarmupChoice}
-            />
+            <WarmupChooser warmup={warmup} onChange={setWarmup} />
 
             <section className="mt-4 flex flex-col gap-2">
               <h2 className="font-medium">Szablon</h2>

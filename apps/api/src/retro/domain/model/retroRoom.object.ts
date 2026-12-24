@@ -8,7 +8,8 @@ import {
   Vote,
 } from "shared/model/retro/retroRoom.interface";
 import { UserRole } from "shared/model/user/user.role";
-import type { WarmupState } from "shared/model/warmup/warmup";
+import { isWarmupGameId, type WarmupState } from "shared/model/warmup/warmup";
+import { createWarmupState, Warmup } from "./warmup.object";
 
 type RetroTask = Task & { parentCardId: string };
 type SerializedRetroTask = Omit<RetroTask, "created_at" | "updated_at"> & {
@@ -16,6 +17,10 @@ type SerializedRetroTask = Omit<RetroTask, "created_at" | "updated_at"> & {
   updated_at: string;
 };
 type SocketId = string;
+
+/** Until the grouping starts, nobody may read what the others wrote. */
+export const areCardsSecret = (roomState: RoomState): boolean =>
+  roomState === "warmup" || roomState === "reflection";
 
 /**
  * Durable, JSON-safe room state. Socket presence and inactivity metadata are transient.
@@ -36,7 +41,12 @@ export interface RetroRoomSnapshotV1 {
   votes: Vote[];
   discussionCardId: string | null;
   tasks: SerializedRetroTask[];
-  warmup?: WarmupState | null;
+  /**
+   * The warmup saved by versions that drew links to external games. They still
+   * read it after a rollback, so rooms with a warmup keep this stand-in.
+   */
+  warmup?: unknown;
+  warmupGame?: WarmupState | null;
   /** Who has been in the room. Missing in rooms saved before it was recorded. */
   attendance?: { userIds: string[]; isComplete: boolean };
   /** Names and avatars from the end of the retro. Missing until it is over. */
@@ -44,6 +54,26 @@ export interface RetroRoomSnapshotV1 {
 }
 
 export type RetroRoomSnapshot = RetroRoomSnapshotV1;
+
+const LEGACY_WARMUP = {
+  candidates: [],
+  status: "revealed",
+  selectedWarmupId: null,
+  result: null,
+  spinEndsAt: null,
+  sharedRoomUrl: null,
+  sharedRoomUrlRevision: 0,
+  sharedRoomUrlUpdatedBy: null,
+};
+
+const restoreWarmup = (snapshot: RetroRoomSnapshot): WarmupState | null => {
+  const { warmup, warmupGame } = snapshot;
+  if (!warmupGame) return warmup ? createWarmupState() : null;
+
+  const isKnownGame =
+    warmupGame.gameId === null || isWarmupGameId(warmupGame.gameId);
+  return isKnownGame ? warmupGame : createWarmupState();
+};
 
 export class RetroRoom {
   connectedUsers: Map<SocketId, User> = new Map();
@@ -75,7 +105,7 @@ export class RetroRoom {
   discussionCardId = null;
   tasks: RetroTask[] = [];
 
-  warmup: WarmupState | null;
+  readonly warmup: Warmup | null;
 
   constructor(
     public id: string,
@@ -83,7 +113,7 @@ export class RetroRoom {
     public retroColumns: RetroColumn[],
     warmup: WarmupState | null = null,
   ) {
-    this.warmup = warmup;
+    this.warmup = warmup && new Warmup(warmup);
     this.roomState = warmup ? "warmup" : "reflection";
   }
 
@@ -123,7 +153,6 @@ export class RetroRoom {
       version: 1,
       retroColumns: this.retroColumns.map((column) => ({
         ...column,
-        cards: [],
         isWriting: false,
         teamCardsAmount: 0,
       })),
@@ -142,7 +171,8 @@ export class RetroRoom {
         created_at: task.created_at.toISOString(),
         updated_at: task.updated_at.toISOString(),
       })),
-      warmup: this.warmup,
+      warmup: this.warmup && LEGACY_WARMUP,
+      warmupGame: this.warmup?.toState() ?? null,
       attendance: {
         userIds: Array.from(this.participantIds),
         isComplete: this.isAttendanceComplete,
@@ -161,7 +191,7 @@ export class RetroRoom {
       id,
       teamId,
       snapshot.retroColumns,
-      snapshot.warmup ?? null,
+      restoreWarmup(snapshot),
     );
     room.roomState = snapshot.roomState;
     room.timerEnds = snapshot.timerEnds;
@@ -186,21 +216,21 @@ export class RetroRoom {
       ],
     );
     room.isAttendanceComplete = snapshot.attendance?.isComplete ?? false;
-    room.revealWarmupIfFinished();
+    room.warmup?.advance();
     // Allow reconnecting clients a full inactivity window after startup.
     room.lastDisconnectionDate = new Date();
     return room;
   }
 
   getRoomSyncData() {
-    const tempUsers = Array.from(this.connectedUsers.values());
+    const users = this.getUsers();
 
     const roomData: RoomSyncEvent = {
       id: this.id,
       teamId: this.teamId,
       createdDate: this.createdDate,
       maxVotes: this.maxVotes,
-      usersReady: tempUsers.filter((user) => user.isReady).length,
+      usersReady: users.filter((user) => user.isReady).length,
       roomState: this.roomState,
       timerEnds: this.timerEnds,
       cards: this.cards,
@@ -216,18 +246,15 @@ export class RetroRoom {
           parentCardId: task.parentCardId,
         };
       }),
-      retroColumns: this.retroColumns.map((column) => {
-        column.cards = this.cards.filter((card) => {
-          return card.columnId === column.id;
-        });
-        column.isWriting =
-          tempUsers.filter((user) =>
-            Array.from(user.writingInColumns.values()).includes(column.id),
-          ).length > 0;
-        column.teamCardsAmount = column.cards.length;
-        return column;
-      }),
-      users: tempUsers.map((user) => {
+      retroColumns: this.retroColumns.map(({ id, name, description }) => ({
+        id,
+        name,
+        description,
+        isWriting: users.some((user) => user.writingInColumns.has(id)),
+        teamCardsAmount: this.cards.filter((card) => card.columnId === id)
+          .length,
+      })),
+      users: users.map((user) => {
         return {
           userId: user.userId,
           avatar_link: user.avatar_link,
@@ -238,7 +265,7 @@ export class RetroRoom {
         };
       }),
       serverTime: new Date().valueOf(),
-      warmup: this.warmup,
+      warmup: this.warmup?.toState() ?? null,
     };
 
     return roomData;
@@ -292,7 +319,9 @@ export class RetroRoom {
     this.tasks = this.tasks.map((task) =>
       task.owner_id === userId ? { ...task, owner_id: null } : task,
     );
-    this.cards = this.cards.filter((card) => card.authorId !== userId);
+    for (const card of this.cards.filter((it) => it.authorId === userId)) {
+      this.removeCard(card);
+    }
 
     if (this.highlightedUserId === userId) {
       this.highlightedUserId = null;
@@ -300,25 +329,25 @@ export class RetroRoom {
   }
 
   addUser(socketId: string, user: DBUser, role: UserRole) {
-    const result = Array.from(this.connectedUsers.entries()).find(
-      ([_, localUser]) => {
-        return localUser.userId === user.id;
-      },
-    );
+    // Another tab, or a new connection made before the old one timed out.
+    const present = this.getUsers().find((it) => it.userId === user.id);
 
-    if (!result) {
-      this.connectedUsers.set(socketId, {
+    this.connectedUsers.set(
+      socketId,
+      present ?? {
         userId: user.id,
         avatar_link: user.avatar_link,
         role: role,
         isReady: false,
         isCreatingTask: false,
         writingInColumns: new Set<string>(),
-      });
-    } else {
-      this.connectedUsers.delete(result[0]);
-      this.connectedUsers.set(socketId, result[1]);
-    }
+      },
+    );
+  }
+
+  /** Everyone in the room, once each even with a few connections. */
+  getUsers(): User[] {
+    return Array.from(new Set(this.connectedUsers.values()));
   }
 
   /** Unlike `connectedUsers`, participants stay after they leave. */
@@ -326,17 +355,26 @@ export class RetroRoom {
     this.participantIds.add(userId);
   }
 
-  removeUser(socketId: string, userId: string) {
-    const result = Array.from(this.connectedUsers.entries()).find(
-      ([key, localUser]) => {
-        return localUser.userId === userId;
-      },
-    );
+  /** Closes one connection; the user stays while they have another one. */
+  removeUser(socketId: string) {
+    const user = this.connectedUsers.get(socketId);
+    if (!user) return;
 
-    if (result) {
-      this.connectedUsers.delete(result[0]);
-      this.lastDisconnectionDate = new Date();
-    }
+    this.connectedUsers.delete(socketId);
+    this.lastDisconnectionDate = new Date();
+    // The closed connection can no longer say that they stopped writing.
+    user.writingInColumns.clear();
+    user.isCreatingTask = false;
+  }
+
+  /** Only the author may delete a card. */
+  deleteCard(cardId: string, authorId: string): boolean {
+    const card = this.cards.find(
+      (it) => it.id === cardId && it.authorId === authorId,
+    );
+    if (!card) return false;
+    this.removeCard(card);
+    return true;
   }
 
   addCardToCard(parentCardId: string, cardId: string): boolean {
@@ -405,9 +443,15 @@ export class RetroRoom {
     this.tasks = this.tasks.filter((task) => task.id !== taskId);
   }
 
-  removeVote(userId: string, parentCardId: string): boolean {
+  /** Takes back a vote for the topic, whichever of its cards it was given to. */
+  removeVote(userId: string, cardId: string): boolean {
+    const topicId = this.getTopicId(cardId);
+    if (!topicId) return false;
+
     const voteIndex = this.votes.findIndex(
-      (vote) => vote.parentCardId === parentCardId && vote.voterId === userId,
+      (vote) =>
+        vote.voterId === userId &&
+        this.getTopicId(vote.parentCardId) === topicId,
     );
     if (voteIndex === -1) return false;
     this.votes.splice(voteIndex, 1);
@@ -415,6 +459,7 @@ export class RetroRoom {
   }
 
   changeState(roomState: RoomState) {
+    if (this.roomState === "warmup") this.warmup?.leave();
     this.timerEnds = null;
     this.roomState = roomState;
 
@@ -457,6 +502,36 @@ export class RetroRoom {
     return card;
   }
 
+  /** The id of the card that leads the topic with this card. */
+  private getTopicId(cardId: string): string | undefined {
+    const card = this.cards.find((it) => it.id === cardId);
+    return card?.parentCardId ?? card?.id;
+  }
+
+  /** The rest of the topic stays together and keeps its votes and tasks. */
+  private removeCard(removed: Card) {
+    this.cards = this.cards.filter((card) => card !== removed);
+
+    const followers = this.cards.filter(
+      (card) => card.parentCardId === removed.id,
+    );
+    const leaderId = removed.parentCardId ?? followers[0]?.id;
+    if (!leaderId) {
+      this.votes = this.votes.filter(
+        (vote) => vote.parentCardId !== removed.id,
+      );
+      return;
+    }
+
+    for (const card of followers) {
+      card.parentCardId = card.id === leaderId ? null : leaderId;
+    }
+    for (const item of [...this.votes, ...this.tasks]) {
+      if (item.parentCardId === removed.id) item.parentCardId = leaderId;
+    }
+    if (this.discussionCardId === removed.id) this.discussionCardId = leaderId;
+  }
+
   private clearUsersReady() {
     for (const [, user] of this.connectedUsers) {
       user.isReady = false;
@@ -489,7 +564,7 @@ export class RetroRoom {
   drawMachine() {
     if (this.userIdsQueue.size === 0) {
       this.userIdsQueue = new Set<string>(
-        Array.from(this.connectedUsers.values())
+        this.getUsers()
           .filter((user) => {
             // return only user who have at least one card
             return this.cards.find((card) => card.authorId === user.userId);
@@ -508,55 +583,5 @@ export class RetroRoom {
 
   setSlotMachineVisibility(isVisible: boolean) {
     this.slotMachineVisible = isVisible;
-  }
-
-  startWarmupDraw(durationMs = 4500) {
-    if (!this.warmup || this.roomState !== "warmup") return null;
-    const isReroll = this.warmup.status === "revealed";
-    if (this.warmup.status !== "pending" && !isReroll) return null;
-    const rerollCandidates = isReroll
-      ? this.warmup.candidates.filter(
-          (candidate) => candidate.id !== this.warmup?.result?.id,
-        )
-      : this.warmup.candidates;
-    const candidates =
-      rerollCandidates.length > 0 ? rerollCandidates : this.warmup.candidates;
-    const resultId = isReroll
-      ? candidates[Math.floor(Math.random() * candidates.length)]?.id
-      : (this.warmup.selectedWarmupId ??
-        candidates[Math.floor(Math.random() * candidates.length)]?.id);
-    const result = this.warmup.candidates.find((item) => item.id === resultId);
-    if (!result) return null;
-    this.warmup.result = result;
-    this.warmup.status = "spinning";
-    this.warmup.spinEndsAt = Date.now() + durationMs;
-    this.warmup.sharedRoomUrl = null;
-    return { resultId: result.id, spinEndsAt: this.warmup.spinEndsAt };
-  }
-
-  revealWarmupIfFinished() {
-    if (
-      this.warmup?.status === "spinning" &&
-      this.warmup.spinEndsAt !== null &&
-      this.warmup.spinEndsAt <= Date.now()
-    ) {
-      this.warmup.status = "revealed";
-    }
-  }
-
-  updateWarmupRoomUrl(url: string, actorId: string) {
-    this.revealWarmupIfFinished();
-    if (!this.warmup || this.warmup.status !== "revealed") return false;
-    this.warmup.sharedRoomUrl = url;
-    this.warmup.sharedRoomUrlRevision += 1;
-    this.warmup.sharedRoomUrlUpdatedBy = actorId;
-    return true;
-  }
-
-  completeWarmup() {
-    this.revealWarmupIfFinished();
-    if (!this.warmup || this.warmup.status !== "revealed") return false;
-    this.changeState("reflection");
-    return true;
   }
 }

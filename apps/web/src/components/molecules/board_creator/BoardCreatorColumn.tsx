@@ -6,6 +6,10 @@ import {
 import { preventUnhandled } from "@atlaskit/pragmatic-drag-and-drop/prevent-unhandled";
 import { GripVerticalIcon, TrashIcon } from "lucide-react";
 import React, { RefObject, useEffect, useRef, useState } from "react";
+import {
+  MAX_COLUMN_DESCRIPTION_LENGTH,
+  MAX_COLUMN_NAME_LENGTH,
+} from "shared/model/limits";
 import invariant from "tiny-invariant";
 import {
   getColumnData,
@@ -74,7 +78,7 @@ export const BoardCreatorColumnDisplay = ({
 
           <Input
             data-testid={"column-name"}
-            maxLength={35}
+            maxLength={MAX_COLUMN_NAME_LENGTH}
             value={name}
             onChange={(e) => {
               onChange({
@@ -100,6 +104,7 @@ export const BoardCreatorColumnDisplay = ({
         {withDescription && (
           <Textarea
             data-testid={"column-description"}
+            maxLength={MAX_COLUMN_DESCRIPTION_LENGTH}
             value={desc}
             onChange={(e) =>
               onChange({

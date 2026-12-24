@@ -2,6 +2,7 @@ import { randomUUID as uuid } from "node:crypto";
 import { expect, type Page, test } from "../playwright/fixtures";
 import { HomePage } from "./pages/HomePage";
 import { InvitationAcceptPage } from "./pages/InvitationAcceptPage";
+import { RetroActivePage } from "./pages/RetroActivePage";
 import { RetroCreatePage } from "./pages/RetroCreatePage";
 import { TeamCreatePage } from "./pages/team_form/TeamCreatePage";
 import { WarmupPage } from "./pages/WarmupPage";
@@ -62,6 +63,43 @@ async function joinRetroNotification(
   await expect(secondPage).toHaveURL(`/retro/${retroId}/warmup`);
 }
 
+/** Creates a team and a retro that starts with the TV. */
+async function openWarmup(page: Page, gameName?: string) {
+  const createRetro = await createTeamAndOpenRetroCreate(page);
+  await startRetroWithWarmup(createRetro, gameName);
+  return new WarmupPage(page);
+}
+
+async function startRetroWithWarmup(
+  createRetro: RetroCreatePage,
+  gameName?: string,
+) {
+  if (gameName) await createRetro.chooseWarmup(gameName);
+  else await createRetro.chooseRandomWarmup();
+  await createRetro.createRetro({ skipWarmup: false });
+  await expect(createRetro.page).toHaveURL(/\/retro\/.+\/warmup/);
+}
+
+/** Both users in one warmup: the first one leads it, the second one joined. */
+async function openWarmupTogether(
+  firstPage: Page,
+  secondPage: Page,
+  gameName?: string,
+) {
+  const teamName = `Warmup together ${uuid()}`;
+  await inviteSecondUserToTeam(firstPage, secondPage, teamName);
+  const createRetro = await openRetroCreate(firstPage, teamName);
+  await startRetroWithWarmup(createRetro, gameName);
+  const retroId = firstPage.url().match(/\/retro\/([^/]+)/)?.[1];
+  if (!retroId)
+    throw new Error("Created retro URL does not contain a retro ID");
+  await joinRetroNotification(secondPage, teamName, retroId);
+  return {
+    adminWarmup: new WarmupPage(firstPage),
+    memberWarmup: new WarmupPage(secondPage),
+  };
+}
+
 test("skips the warmup by default when creating a retro", async ({
   firstUser,
 }) => {
@@ -69,37 +107,52 @@ test("skips the warmup by default when creating a retro", async ({
   await createRetro.createRetro();
 
   await expect(firstUser.page).toHaveURL(/\/retro\/.+\/reflection/);
-  await expect(firstUser.page.getByTestId("warmup-sidebar-title")).toHaveCount(
-    0,
-  );
+  await expect(new WarmupPage(firstUser.page).tvLocator).toHaveCount(0);
 });
 
-test("can draw the default random warmup after creating a retro", async ({
+test("the TV draws a game and can draw again", async ({ firstUser }) => {
+  const warmup = await openWarmup(firstUser.page);
+  await warmup.expectStatus("pending");
+  await expect(warmup.testCardLocator).toBeVisible();
+  await expect(warmup.currentProgramLocator).toHaveCount(0);
+  await expect(warmup.startButtonLocator).toBeDisabled();
+
+  await warmup.startDraw();
+  await expect(warmup.announcementLocator).toHaveText("Losowanie trwa…");
+  await expect(warmup.drawButtonLocator).toBeDisabled();
+  await expect(warmup.startButtonLocator).toBeDisabled();
+  await expect(warmup.currentProgramLocator).toHaveCount(0);
+
+  await warmup.waitForResult();
+  await expect(warmup.currentProgramLocator).toHaveCount(1);
+  await expect(warmup.announcementLocator).toContainText("Na ekranie:");
+  await expect(warmup.startButtonLocator).toBeEnabled();
+  const firstResult = await warmup.announcementLocator.textContent();
+
+  await warmup.startDraw();
+  await warmup.waitForResult();
+  await expect(warmup.announcementLocator).not.toHaveText(firstResult ?? "");
+});
+
+test("a game chosen for the retro is on the screen from the start", async ({
   firstUser,
 }) => {
-  const createRetro = await createTeamAndOpenRetroCreate(firstUser.page);
-  await createRetro.chooseRandomWarmup();
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
+  const warmup = await openWarmup(firstUser.page, "Kokosy");
 
-  const warmup = new WarmupPage(firstUser.page);
-  await expect(warmup.sidebarTitleLocator).toHaveText("Nie wybrano rozgrzewki");
-  await warmup.startDraw();
-  await expect(warmup.spinningLocator).toBeVisible();
-  await warmup.waitForResult();
-  await expect(warmup.sidebarTitleLocator).not.toHaveText(
-    "Nie wybrano rozgrzewki",
+  await warmup.expectStatus("revealed");
+  await expect(warmup.program("coconuts")).toHaveAttribute(
+    "aria-current",
+    "true",
   );
+  await expect(warmup.tvLocator).toContainText("Ruszaj w lewo i w prawo");
+  await expect(warmup.startButtonLocator).toBeEnabled();
 });
 
 test("toolbar contains its controls with enlarged browser text", async ({
   firstUser,
 }) => {
   const page = firstUser.page;
-  const createRetro = await createTeamAndOpenRetroCreate(page);
-  await createRetro.chooseRandomWarmup();
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(page).toHaveURL(/\/retro\/.+\/warmup/);
+  await openWarmup(page);
   await page.addStyleTag({ content: "html { font-size: 20px !important; }" });
 
   const toolbar = page.getByTestId("retro-toolbar");
@@ -118,242 +171,137 @@ test("toolbar contains its controls with enlarged browser text", async ({
   expect(controlsFit).toBe(true);
 });
 
-test("warmup wheel has an accessible name", async ({ firstUser }) => {
-  const createRetro = await createTeamAndOpenRetroCreate(firstUser.page);
-  await createRetro.chooseWarmup("Gartic Phone");
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
-
-  const warmup = new WarmupPage(firstUser.page);
-  await expect(warmup.wheelLocator).toBeVisible();
-  await expect(warmup.sidebarTitleLocator).toHaveText("Gartic Phone");
-});
-
-test("shows a single spinning status until the result is revealed", async ({
+test("each person can cross out one game before the draw", async ({
   firstUser,
 }) => {
-  const createRetro = await createTeamAndOpenRetroCreate(firstUser.page);
-  await createRetro.chooseRandomWarmup();
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
+  const warmup = await openWarmup(firstUser.page);
 
-  const warmup = new WarmupPage(firstUser.page);
-  await expect(warmup.resultLocator).toHaveCount(0);
+  await warmup.toggleSkip("pump");
+  await expect(warmup.program("pump")).toHaveAttribute("data-skipped", "true");
+  await warmup.toggleSkip("moles");
+  await expect(warmup.program("moles")).toHaveAttribute("data-skipped", "true");
+  await expect(warmup.program("pump")).toHaveAttribute("data-skipped", "false");
+
   await warmup.startDraw();
-  await expect(
-    firstUser.page.getByText("Losowanie trwa…", { exact: true }),
-  ).toHaveCount(1);
-  await expect(warmup.resultLocator).toHaveCount(0);
   await warmup.waitForResult();
-  await expect(warmup.spinningLocator).toHaveCount(0);
+  await expect(warmup.currentProgramLocator).toHaveAttribute(
+    "data-skipped",
+    "false",
+  );
+
+  await warmup.toggleSkip("moles");
+  await expect(warmup.program("moles")).toHaveAttribute(
+    "data-skipped",
+    "false",
+  );
 });
 
-test("draw and reroll actions are only available in the appropriate states", async ({
+test("a round ends with results and can be played again", async ({
   firstUser,
 }) => {
-  const createRetro = await createTeamAndOpenRetroCreate(firstUser.page);
-  await createRetro.chooseWarmup("GIPHY");
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
+  test.slow();
+  const warmup = await openWarmup(firstUser.page, "Skakanka");
 
-  const warmup = new WarmupPage(firstUser.page);
-  await expect(warmup.startButtonLocator).toBeVisible();
-  await expect(warmup.rerollButtonLocator).toHaveCount(0);
-  await warmup.startDraw();
-  await expect(warmup.startButtonLocator).toHaveCount(0);
-  await expect(warmup.rerollButtonLocator).toHaveCount(0);
-  await warmup.waitForResult();
-  await expect(warmup.startButtonLocator).toHaveCount(0);
-  await expect(warmup.rerollButtonLocator).toBeVisible();
+  await warmup.startGame();
+  await expect(warmup.stageLocator).toBeFocused();
+  await expect(warmup.drawButtonLocator).toBeDisabled();
 
-  await warmup.reroll();
-  await expect(warmup.startButtonLocator).toHaveCount(0);
-  await expect(warmup.rerollButtonLocator).toHaveCount(0);
-  await warmup.waitForResult();
-  await expect(warmup.rerollButtonLocator).toBeVisible();
+  // Nobody jumps, so the first turn of the rope ends the round.
+  await warmup.waitForRoundEnd();
+  await expect(warmup.resultsLocator).toHaveText(["1. Ty, 0 skoków"]);
+
+  await warmup.startGame();
+  await expect(warmup.resultsLocator).toHaveCount(0);
+  await warmup.waitForRoundEnd();
 });
 
-test("can open a room-required warmup after sharing its room link", async ({
+test("pumping with the arrow keys bursts the balloon", async ({
   firstUser,
 }) => {
-  const createRetro = await createTeamAndOpenRetroCreate(firstUser.page);
-  await createRetro.chooseWarmup("Gartic Phone");
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
+  test.slow();
+  const warmup = await openWarmup(firstUser.page, "Pompka");
+  await warmup.startGame();
 
-  const warmup = new WarmupPage(firstUser.page);
-  await warmup.startDraw();
-  await warmup.waitForResult();
-  await expect(warmup.sidebarTitleLocator).toHaveText("Gartic Phone");
-  await expect(warmup.roomFormLocator).toBeVisible();
-  await expect(warmup.openLinkButtonLocator).toBeDisabled();
-
-  await warmup.openLinkButtonLocator.hover({ force: true });
-  await expect(
-    firstUser.page.getByText(
-      "Poczekaj, aż prowadzący założy pokój i udostępni link.",
-    ),
-  ).toBeVisible();
-
-  const roomUrl = `https://example.test/room/${uuid()}`;
-  await warmup.shareRoomLink(roomUrl);
-  await expect(warmup.openLinkButtonLocator).toBeEnabled();
-  await firstUser.page.mouse.move(0, 0);
-  await warmup.openLinkButtonLocator.hover({ force: true });
-  await expect(
-    firstUser.page.getByText(
-      `Otwórz: ${roomUrl.replace(/^https?:\/\/(www\.)?/i, "")}`,
-    ),
-  ).toBeVisible();
-
-  await firstUser.page
-    .context()
-    .route("https://example.test/**", (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "room" }),
-    );
-  const openedPage = firstUser.page.context().waitForEvent("page");
-  await warmup.openLinkButtonLocator.click();
-  await expect(await openedPage).toHaveURL(roomUrl);
-
-  await firstUser.page
-    .getByRole("button", { name: "Przejdź do retrospektywy" })
-    .click();
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/reflection/);
-  await firstUser.page.getByRole("button", { name: "Poprzedni etap" }).click();
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
+  await expect(async () => {
+    await warmup.stageLocator.press("ArrowUp");
+    await warmup.stageLocator.press("ArrowDown");
+    await warmup.expectStatus("finished", 10);
+  }).toPass({ intervals: [30], timeout: 60_000 });
+  await expect(warmup.resultsLocator).toHaveText(["1. Ty, bum!"]);
 });
 
-test("GIPHY can be opened without creating a room", async ({ firstUser }) => {
-  const createRetro = await createTeamAndOpenRetroCreate(firstUser.page);
-  await createRetro.chooseWarmup("GIPHY");
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
-
-  const warmup = new WarmupPage(firstUser.page);
-  await warmup.startDraw();
-  await warmup.waitForResult();
-  await expect(warmup.sidebarTitleLocator).toHaveText("GIPHY");
-  await expect(warmup.roomFormLocator).toHaveCount(0);
-  await expect(warmup.openLinkButtonLocator).toBeEnabled();
-
-  await firstUser.page
-    .context()
-    .route("https://giphy.com/**", (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "giphy" }),
-    );
-  const openedPage = firstUser.page.context().waitForEvent("page");
-  await warmup.openLinkButtonLocator.click();
-  await expect(await openedPage).toHaveURL("https://giphy.com/");
-});
-
-test("reroll clears a previously shared room link", async ({ firstUser }) => {
-  const createRetro = await createTeamAndOpenRetroCreate(firstUser.page);
-  await createRetro.chooseWarmup("Gartic Phone");
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
-
-  const warmup = new WarmupPage(firstUser.page);
-  await warmup.startDraw();
-  await warmup.waitForResult();
-  const firstResult = await warmup.sidebarTitleLocator.textContent();
-  expect(firstResult).toBe("Gartic Phone");
-
-  await warmup.shareRoomLink(`https://example.test/room/${uuid()}`);
-  await expect(warmup.openLinkButtonLocator).toBeEnabled();
-
-  await warmup.reroll();
-  await warmup.waitForResult();
-  await expect(warmup.sidebarTitleLocator).not.toHaveText(firstResult ?? "");
-  if ((await warmup.sidebarTitleLocator.textContent()) === "GIPHY") {
-    await expect(warmup.roomFormLocator).toHaveCount(0);
-    await expect(warmup.openLinkButtonLocator).toBeEnabled();
-  } else {
-    await expect(warmup.roomFormLocator).toBeVisible();
-    await expect(warmup.openLinkButtonLocator).toBeDisabled();
-  }
-});
-
-test("team members can follow a warmup draw but cannot control it", async ({
+test("team members follow the draw but cannot control it", async ({
   firstUser,
   secondUser,
 }) => {
-  const teamName = `Warmup member ${uuid()}`;
-  await inviteSecondUserToTeam(firstUser.page, secondUser.page, teamName);
-
-  const createRetro = await openRetroCreate(firstUser.page, teamName);
-  await createRetro.chooseWarmup("Gartic Phone");
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
-  const retroId = firstUser.page.url().match(/\/retro\/([^/]+)/)?.[1];
-  if (!retroId)
-    throw new Error("Created retro URL does not contain a retro ID");
-
-  await joinRetroNotification(secondUser.page, teamName, retroId);
-
-  const adminWarmup = new WarmupPage(firstUser.page);
-  const memberWarmup = new WarmupPage(secondUser.page);
+  test.slow();
+  const { adminWarmup, memberWarmup } = await openWarmupTogether(
+    firstUser.page,
+    secondUser.page,
+  );
+  await expect(memberWarmup.testCardLocator).toBeVisible();
+  await expect(memberWarmup.drawButtonLocator).toHaveCount(0);
   await expect(memberWarmup.startButtonLocator).toHaveCount(0);
-  await expect(memberWarmup.rerollButtonLocator).toHaveCount(0);
-  await expect(memberWarmup.openLinkButtonLocator).toBeDisabled();
+
+  await memberWarmup.toggleSkip("crank");
+  await expect(adminWarmup.program("crank")).toHaveAttribute(
+    "data-skipped",
+    "true",
+  );
+
   await adminWarmup.startDraw();
-  await memberWarmup.spinningLocator.waitFor({ state: "visible" });
-  await memberWarmup.waitForResult();
-  await expect(memberWarmup.sidebarTitleLocator).toHaveText("Gartic Phone");
-  await expect(memberWarmup.roomFormLocator).toHaveCount(0);
+  await memberWarmup.expectStatus("drawing");
+  await Promise.all([
+    adminWarmup.waitForResult(),
+    memberWarmup.waitForResult(),
+  ]);
+  await expect(memberWarmup.announcementLocator).toHaveText(
+    (await adminWarmup.announcementLocator.textContent()) ?? "",
+  );
+  await expect(memberWarmup.program("crank")).not.toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(memberWarmup.drawButtonLocator).toHaveCount(0);
   await expect(memberWarmup.startButtonLocator).toHaveCount(0);
-  await expect(memberWarmup.rerollButtonLocator).toHaveCount(0);
 });
 
-test("warmup result survives navigation to reflection and back", async ({
-  firstUser,
-}) => {
-  const createRetro = await createTeamAndOpenRetroCreate(firstUser.page);
-  await createRetro.chooseWarmup("Gartic Phone");
-  await createRetro.createRetro({ skipWarmup: false });
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
-
-  const warmup = new WarmupPage(firstUser.page);
-  await warmup.startDraw();
-  await warmup.waitForResult();
-  await firstUser.page
-    .getByRole("button", { name: "Przejdź do retrospektywy" })
-    .click();
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/reflection/);
-  await firstUser.page.getByRole("button", { name: "Poprzedni etap" }).click();
-  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
-  await expect(warmup.sidebarTitleLocator).toHaveText("Gartic Phone");
-});
-
-test("shared room links become available to other retro participants", async ({
+test("everyone in the retro plays in the same round", async ({
   firstUser,
   secondUser,
 }) => {
-  const teamName = `Warmup shared link ${uuid()}`;
-  await inviteSecondUserToTeam(firstUser.page, secondUser.page, teamName);
-  const createRetro = await openRetroCreate(firstUser.page, teamName);
-  await createRetro.chooseWarmup("Gartic Phone");
-  await createRetro.createRetro({ skipWarmup: false });
+  test.slow();
+  const { adminWarmup, memberWarmup } = await openWarmupTogether(
+    firstUser.page,
+    secondUser.page,
+    "Skakanka",
+  );
+
+  await adminWarmup.startGame();
+  await memberWarmup.expectStatus("playing");
+  await expect(memberWarmup.stageLocator).toBeVisible();
+
+  await Promise.all([
+    adminWarmup.waitForRoundEnd(),
+    memberWarmup.waitForRoundEnd(),
+  ]);
+  await expect(adminWarmup.resultsLocator).toHaveCount(2);
+  await expect(memberWarmup.resultsLocator).toHaveCount(2);
+});
+
+test("the drawn game survives going to reflection and back", async ({
+  firstUser,
+}) => {
+  const warmup = await openWarmup(firstUser.page, "Naleśniki");
+  const retro = new RetroActivePage(firstUser.page);
+
+  await retro.nextStage();
+  await expect(firstUser.page).toHaveURL(/\/retro\/.+\/reflection/);
+  await retro.prevStage();
   await expect(firstUser.page).toHaveURL(/\/retro\/.+\/warmup/);
-  const retroId = firstUser.page.url().match(/\/retro\/([^/]+)/)?.[1];
-  if (!retroId)
-    throw new Error("Created retro URL does not contain a retro ID");
-  await joinRetroNotification(secondUser.page, teamName, retroId);
-
-  const adminWarmup = new WarmupPage(firstUser.page);
-  const memberWarmup = new WarmupPage(secondUser.page);
-  await adminWarmup.startDraw();
-  await adminWarmup.waitForResult();
-  const roomUrl = `https://example.test/room/${uuid()}`;
-  await adminWarmup.shareRoomLink(roomUrl);
-
-  await expect(memberWarmup.openLinkButtonLocator).toBeEnabled();
-  await expect(memberWarmup.roomFormLocator).toHaveCount(0);
-  await secondUser.page
-    .context()
-    .route("https://example.test/**", (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "room" }),
-    );
-  const openedPage = secondUser.page.context().waitForEvent("page");
-  await memberWarmup.openLinkButtonLocator.click();
-  await expect(await openedPage).toHaveURL(roomUrl);
+  await warmup.expectStatus("revealed");
+  await expect(warmup.program("pancakes")).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
 });

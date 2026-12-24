@@ -13,10 +13,9 @@ export const RETRO_STAGES: StageInfo[] = [
   {
     state: "warmup",
     name: "Rozgrzewka",
-    you: "Kręcimy kołem i gramy w wylosowaną grę na rozluźnienie.",
-    facilitator:
-      "Uruchamia losowanie, wkleja link do pokoju gry i przechodzi do retro.",
-    tip: "Rozgrzewkę można pominąć przy tworzeniu retrospektywy.",
+    you: "Telewizor losuje minigrę, a potem gramy w nią wszyscy naraz.",
+    facilitator: "Losuje program, naciska Start i przechodzi do retro.",
+    tip: "Nie lubisz którejś gry? Skreśl ją w programie przed losowaniem.",
   },
   {
     state: "reflection",
@@ -53,6 +52,7 @@ const stageName = (state: RoomState) =>
   RETRO_STAGES.find((stage) => stage.state === state)?.name;
 
 const NEXT_STAGE: Partial<Record<RoomState, string>> = {
+  warmup: "reflection",
   reflection: "group",
   group: "vote",
   vote: "discuss",

@@ -1,74 +1,84 @@
-import type { WarmupState } from "shared/model/warmup/warmup";
 import { RetroRoom, type RetroRoomSnapshotV1 } from "./retroRoom.object";
+import { createWarmupState } from "./warmup.object";
 
-const warmup = (): WarmupState => ({
-  candidates: [
-    {
-      id: "one",
-      name: "One",
-      description: "First",
-      url: "https://example.com/",
-    },
-    {
-      id: "two",
-      name: "Two",
-      description: null,
-      url: "https://example.org/",
-    },
-  ],
-  status: "pending",
-  selectedWarmupId: "two",
-  result: null,
-  spinEndsAt: null,
-  sharedRoomUrl: null,
-  sharedRoomUrlRevision: 0,
-  sharedRoomUrlUpdatedBy: null,
-});
+const saveAndRestore = (room: RetroRoom, changes: object = {}) => {
+  const snapshot: RetroRoomSnapshotV1 = {
+    ...structuredClone(room.getSnapshot()),
+    ...changes,
+  };
+  return RetroRoom.restore(room.id, room.teamId, snapshot);
+};
+
+const createRoom = () =>
+  new RetroRoom("retro", "team", [], createWarmupState("moles"));
 
 describe("RetroRoom warmup", () => {
-  test("draws the preselected warmup and persists it", () => {
-    const room = new RetroRoom("retro", "team", [], warmup());
-
-    const draw = room.startWarmupDraw(0);
-    room.revealWarmupIfFinished();
-
-    expect(draw.resultId).toBe("two");
-    expect(room.warmup.status).toBe("revealed");
-    expect(room.getSnapshot().warmup.result.id).toBe("two");
+  test("starts in the warmup only when there is one", () => {
+    expect(createRoom().roomState).toBe("warmup");
+    expect(new RetroRoom("retro", "team", []).roomState).toBe("reflection");
   });
 
-  test("allows rerolling a revealed result", () => {
-    const room = new RetroRoom("retro", "team", [], warmup());
+  test("restores the drawn game and the last result", () => {
+    const room = createRoom();
+    room.warmup.toggleSkip("user", "pump");
+    room.warmup.startGame(["user"]);
 
-    room.startWarmupDraw(0);
-    room.revealWarmupIfFinished();
-    room.updateWarmupRoomUrl("https://room.test", "admin");
-    const draw = room.startWarmupDraw(0);
+    const restored = saveAndRestore(room);
 
-    expect(draw.resultId).toBe("one");
-    expect(room.warmup.status).toBe("spinning");
-    expect(room.warmup.result.id).toBe("one");
-    expect(room.warmup.sharedRoomUrl).toBeNull();
-  });
-
-  test("allows a room link only after the result is revealed", () => {
-    const room = new RetroRoom("retro", "team", [], warmup());
-
-    expect(room.updateWarmupRoomUrl("https://room.test", "admin")).toBe(false);
-    room.startWarmupDraw(0);
-    expect(room.updateWarmupRoomUrl("https://room.test", "admin")).toBe(true);
-    expect(room.warmup.sharedRoomUrlRevision).toBe(1);
-    expect(room.warmup.sharedRoomUrlUpdatedBy).toBe("admin");
+    expect(restored.warmup.toState()).toEqual(room.warmup.toState());
+    expect(restored.roomState).toBe("warmup");
   });
 
   test("restores an old snapshot without a warmup", () => {
-    const room = new RetroRoom("retro", "team", []);
-    const snapshot = room.getSnapshot();
-    delete (snapshot as Partial<RetroRoomSnapshotV1>).warmup;
-
-    const restored = RetroRoom.restore("retro", "team", snapshot);
+    const restored = saveAndRestore(new RetroRoom("retro", "team", []), {
+      warmup: undefined,
+      warmupGame: undefined,
+    });
 
     expect(restored.warmup).toBeNull();
     expect(restored.roomState).toBe("reflection");
+  });
+
+  test("replaces a saved draw of external links with a new draw", () => {
+    const restored = saveAndRestore(createRoom(), {
+      warmupGame: undefined,
+      warmup: {
+        candidates: [{ id: "one", name: "One", url: "https://example.com/" }],
+        status: "spinning",
+        spinEndsAt: 1,
+      },
+    });
+
+    expect(restored.warmup.toState()).toEqual(createWarmupState());
+    expect(restored.roomState).toBe("warmup");
+  });
+
+  test("replaces a game this version does not know with a new draw", () => {
+    const restored = saveAndRestore(createRoom(), {
+      warmupGame: { ...createWarmupState(), status: "revealed", gameId: "x" },
+    });
+
+    expect(restored.warmup.toState()).toEqual(createWarmupState());
+  });
+
+  test("saves a warmup that the previous version can leave", () => {
+    expect(createRoom().getSnapshot().warmup).toMatchObject({
+      candidates: [],
+      status: "revealed",
+    });
+    expect(new RetroRoom("retro", "team", []).getSnapshot().warmup).toBeNull();
+  });
+
+  test("abandons a running game when the team moves on", () => {
+    const room = createRoom();
+    room.warmup.startGame(["user"]);
+
+    room.changeState("reflection");
+
+    expect(room.warmup.toState()).toMatchObject({
+      status: "revealed",
+      gameId: "moles",
+      round: null,
+    });
   });
 });

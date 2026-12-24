@@ -4,6 +4,7 @@ import { BoardGateway } from "../board/application/board.gateway";
 import { PokerGateway } from "../poker/application/poker.gateway";
 import { PrismaService } from "../prisma/prisma.service";
 import { RetroGateway } from "../retro/application/retro.gateway";
+import { WarmupRunner } from "../retro/application/warmup.runner";
 import { TeamSocketAccessService } from "./team-socket-access.service";
 
 jest.mock("../prisma/prisma.service", () => ({ PrismaService: class {} }));
@@ -36,6 +37,7 @@ describe("gateway invalid token termination", () => {
         jwt as unknown as JwtService,
         {} as never,
         access as unknown as TeamSocketAccessService,
+        new WarmupRunner(),
       ),
       new PokerGateway(
         prisma as unknown as PrismaService,

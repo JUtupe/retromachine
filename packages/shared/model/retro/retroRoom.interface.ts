@@ -21,7 +21,6 @@ export interface RetroColumn {
   id: string;
   name: string;
   description: string;
-  cards: Card[];
   teamCardsAmount: number;
   isWriting: boolean;
 }

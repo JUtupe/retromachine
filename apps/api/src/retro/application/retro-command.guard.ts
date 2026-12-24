@@ -6,7 +6,11 @@ import {
 import { Reflector } from "@nestjs/core";
 import { WsException } from "@nestjs/websockets";
 import { MESSAGE_METADATA } from "@nestjs/websockets/constants";
-import { MAX_VOTES_PER_USER } from "shared/model/retro/retro.commands";
+import {
+  MAX_VOTES_PER_USER,
+  MAX_WARMUP_SCORE,
+} from "shared/model/retro/retro.commands";
+import { isWarmupGameId } from "shared/model/warmup/warmup";
 import { validate as isRoomState } from "./roomstate.validator";
 
 const MAX_DATE_TIMESTAMP = 8_640_000_000_000_000;
@@ -36,6 +40,14 @@ function safeCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
+const isBetween =
+  (min: number, max: number) =>
+  (value: unknown): boolean =>
+    typeof value === "number" && value >= min && value <= max;
+
+const isWarmupPlayerState = (value: unknown) =>
+  value === "playing" || value === "out" || value === "finished";
+
 type Validator = (data: unknown) => boolean;
 const hasFields =
   (fields: Record<string, (value: unknown) => boolean>): Validator =>
@@ -53,8 +65,16 @@ const marker: Validator = (data) =>
 const COMMAND_VALIDATORS: Record<string, Validator> = {
   command_ready: hasFields(booleanField("readyState")),
   command_start_warmup_draw: marker,
-  command_update_warmup_room_url: hasFields(stringField("url")),
-  command_complete_warmup: marker,
+  command_toggle_warmup_skip: hasFields({ gameId: isWarmupGameId }),
+  command_start_warmup_game: marker,
+  command_warmup_progress: hasFields({
+    ...stringField("roundId"),
+    seq: safeCount,
+    state: isWarmupPlayerState,
+    score: isBetween(0, MAX_WARMUP_SCORE),
+    x: isBetween(0, 1),
+    y: isBetween(0, 1),
+  }),
   command_change_slot_machine_visibility: hasFields(booleanField("isVisible")),
   command_draw_slot_machine: marker,
   command_creating_task_state: hasFields(booleanField("creatingTaskState")),

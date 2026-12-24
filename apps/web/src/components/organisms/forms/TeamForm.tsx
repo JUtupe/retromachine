@@ -1,4 +1,3 @@
-import { FlameIcon } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
 import { InviteResponse } from "shared/model/invite/Invite.response";
@@ -11,16 +10,7 @@ import {
 } from "@/components/molecules/page_card/PageCard";
 import { TeamMemberPicker } from "@/components/molecules/team_member_picker/TeamMemberPicker";
 import { TeamInviteLinkInput } from "@/components/organisms/forms/TeamInviteLinkInput";
-import { WarmupLinksForm } from "@/components/organisms/forms/WarmupLinksForm";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
 interface TeamFormProps {
@@ -83,35 +73,10 @@ export const TeamForm: React.FC<TeamFormProps> = ({
         )}
 
         {team && (
-          <>
-            <div className={"flex flex-col gap-1.5"}>
-              <h2 className={"font-semibold"}>Członkowie</h2>
-              <TeamMemberPicker teamId={team.id} />
-            </div>
-            <Dialog>
-              <DialogTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={"self-start"}
-                  >
-                    <FlameIcon aria-hidden="true" className={"size-4"} />
-                    Zarządzaj rozgrzewkami
-                  </Button>
-                }
-              />
-              <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Rozgrzewki</DialogTitle>
-                  <DialogDescription>
-                    Własne pozycje są dodawane do domyślnej listy rozgrzewek.
-                  </DialogDescription>
-                </DialogHeader>
-                <WarmupLinksForm teamId={team.id} />
-              </DialogContent>
-            </Dialog>
-          </>
+          <div className={"flex flex-col gap-1.5"}>
+            <h2 className={"font-semibold"}>Członkowie</h2>
+            <TeamMemberPicker teamId={team.id} />
+          </div>
         )}
 
         <div className={"mt-auto flex w-full justify-end"}>

@@ -1,9 +1,12 @@
 import { BadRequestException } from "@nestjs/common";
+import {
+  MAX_COLUMN_DESCRIPTION_LENGTH,
+  MAX_COLUMN_NAME_LENGTH,
+  MAX_COLUMNS,
+} from "shared/model/limits";
 import type { RetroCreateRequest } from "shared/model/retro/retro.request";
+import { isWarmupGameId } from "shared/model/warmup/warmup";
 
-export const MAX_RETRO_COLUMNS = 20;
-export const MAX_COLUMN_NAME_LENGTH = 100;
-export const MAX_COLUMN_DESCRIPTION_LENGTH = 1000;
 const MAX_ID_LENGTH = 191;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -22,7 +25,7 @@ function isWarmupSelection(value: unknown): boolean {
     case "deferred-random":
       return true;
     case "selected":
-      return isId(value.warmupId);
+      return isWarmupGameId(value.gameId);
     default:
       return false;
   }
@@ -54,7 +57,7 @@ export function validateRetroCreateRequest(
     !isId(request.teamId) ||
     !Array.isArray(request.columns) ||
     request.columns.length === 0 ||
-    request.columns.length > MAX_RETRO_COLUMNS ||
+    request.columns.length > MAX_COLUMNS ||
     !request.columns.every(isColumn) ||
     !isWarmupSelection(request.warmup)
   ) {

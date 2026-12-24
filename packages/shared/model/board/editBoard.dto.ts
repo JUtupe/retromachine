@@ -9,16 +9,14 @@ import {
   MaxLength,
   ValidateNested,
 } from "class-validator";
-
-export const MAX_BOARD_COLUMNS = 20;
-export const MAX_BOARD_COLUMN_NAME_LENGTH = 100;
+import { MAX_COLUMN_NAME_LENGTH, MAX_COLUMNS } from "../limits";
 
 export class BoardColumnDto {
   @IsUUID()
   id: string;
   @IsString()
   @IsNotEmpty()
-  @MaxLength(MAX_BOARD_COLUMN_NAME_LENGTH)
+  @MaxLength(MAX_COLUMN_NAME_LENGTH)
   name: string;
   @IsInt()
   order: number;
@@ -26,7 +24,7 @@ export class BoardColumnDto {
 
 export class EditBoardDto {
   @IsArray()
-  @ArrayMaxSize(MAX_BOARD_COLUMNS)
+  @ArrayMaxSize(MAX_COLUMNS)
   @ValidateNested({ each: true })
   @Type(() => BoardColumnDto)
   columns: BoardColumnDto[];

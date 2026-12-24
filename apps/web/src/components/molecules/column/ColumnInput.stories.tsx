@@ -10,7 +10,6 @@ const meta = {
       id: "went-well",
       name: "Co poszło dobrze?",
       description: "Sukcesy zespołu",
-      cards: [],
       isWriting: false,
       teamCardsAmount: 3,
     },

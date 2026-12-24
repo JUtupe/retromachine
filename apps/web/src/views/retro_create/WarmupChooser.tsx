@@ -1,4 +1,8 @@
-import type { WarmupLinkResponse } from "shared/model/warmup/warmup";
+import {
+  isWarmupGameId,
+  WARMUP_GAMES,
+  type WarmupSelection,
+} from "shared/model/warmup/warmup";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -9,14 +13,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { WARMUP_CHANNELS } from "@/views/retro_active/warmup/warmupChannels";
 
 interface Props {
-  warmups: WarmupLinkResponse[];
-  warmupChoice: string;
-  onChange: (choice: string) => void;
+  warmup: WarmupSelection;
+  onChange: (warmup: WarmupSelection) => void;
 }
-export function WarmupChooser({ warmups, warmupChoice, onChange }: Props) {
-  const isWarmupSelected = warmupChoice.startsWith("selected:");
+export function WarmupChooser({ warmup, onChange }: Props) {
+  const isWarmupSelected = warmup.mode === "selected";
   return (
     <section className="flex flex-col gap-2">
       <h2 className="font-medium">Rozgrzewka</h2>
@@ -24,10 +28,10 @@ export function WarmupChooser({ warmups, warmupChoice, onChange }: Props) {
         <Button
           type="button"
           data-testid="warmup-choice-none"
-          variant={warmupChoice === "none" ? "default" : "outline"}
-          aria-pressed={warmupChoice === "none"}
+          variant={warmup.mode === "none" ? "default" : "outline"}
+          aria-pressed={warmup.mode === "none"}
           className="h-full min-h-16 flex-col items-start gap-1 whitespace-normal p-3 text-left"
-          onClick={() => onChange("none")}
+          onClick={() => onChange({ mode: "none" })}
         >
           <span className="font-medium">Bez rozgrzewki</span>
           <span className="text-xs opacity-75">Pomiń rozgrzewkę</span>
@@ -36,14 +40,14 @@ export function WarmupChooser({ warmups, warmupChoice, onChange }: Props) {
         <Button
           type="button"
           data-testid="warmup-choice-random"
-          variant={warmupChoice === "random" ? "default" : "outline"}
-          aria-pressed={warmupChoice === "random"}
+          variant={warmup.mode === "deferred-random" ? "default" : "outline"}
+          aria-pressed={warmup.mode === "deferred-random"}
           className="h-full min-h-16 flex-col items-start gap-1 whitespace-normal p-3 text-left"
-          onClick={() => onChange("random")}
+          onClick={() => onChange({ mode: "deferred-random" })}
         >
           <span className="font-medium">Losuj po starcie</span>
           <span className="text-xs opacity-75">
-            Wylosuj rozgrzewkę po rozpoczęciu retro
+            Telewizor wylosuje minigrę dla całego zespołu
           </span>
         </Button>
 
@@ -57,16 +61,15 @@ export function WarmupChooser({ warmups, warmupChoice, onChange }: Props) {
           )}
         >
           <Select
-            value={isWarmupSelected ? warmupChoice : null}
-            onValueChange={(value) => {
-              if (value === "empty") return;
-              onChange(value ?? "none");
+            value={isWarmupSelected ? warmup.gameId : null}
+            onValueChange={(gameId) => {
+              if (isWarmupGameId(gameId)) {
+                onChange({ mode: "selected", gameId });
+              }
             }}
-            itemToStringLabel={(value) => {
-              if (!value) return "";
-              const id = value.replace("selected:", "");
-              return warmups.find((item) => item.id === id)?.name ?? value;
-            }}
+            itemToStringLabel={(gameId) =>
+              isWarmupGameId(gameId) ? WARMUP_CHANNELS[gameId].name : ""
+            }
           >
             <SelectTrigger
               id="warmup-select"
@@ -84,17 +87,11 @@ export function WarmupChooser({ warmups, warmupChoice, onChange }: Props) {
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {warmups.length === 0 ? (
-                  <SelectItem value="empty">
-                    Brak dostępnych rozgrzewek
+                {WARMUP_GAMES.map(({ id }) => (
+                  <SelectItem key={id} value={id}>
+                    {WARMUP_CHANNELS[id].name}
                   </SelectItem>
-                ) : (
-                  warmups.map((warmup) => (
-                    <SelectItem key={warmup.id} value={`selected:${warmup.id}`}>
-                      {warmup.name}
-                    </SelectItem>
-                  ))
-                )}
+                ))}
               </SelectGroup>
             </SelectContent>
           </Select>

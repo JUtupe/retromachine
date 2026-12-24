@@ -1,9 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
-import {
-  MAX_COLUMN_NAME_LENGTH,
-  MAX_RETRO_COLUMNS,
-  validateRetroCreateRequest,
-} from "./retro-create.validator";
+import { MAX_COLUMN_NAME_LENGTH, MAX_COLUMNS } from "shared/model/limits";
+import { validateRetroCreateRequest } from "./retro-create.validator";
 
 const valid = () => ({
   teamId: "team",
@@ -15,7 +12,7 @@ describe("validateRetroCreateRequest", () => {
   it.each([
     valid(),
     { ...valid(), warmup: undefined },
-    { ...valid(), warmup: { mode: "selected", warmupId: "warmup" } },
+    { ...valid(), warmup: { mode: "selected", gameId: "pump" } },
     { ...valid(), warmup: { mode: "deferred-random" } },
     { ...valid(), columns: [{ id: "c", name: "Good", desc: "Why" }] },
   ])("accepts %j", (request) => {
@@ -37,12 +34,13 @@ describe("validateRetroCreateRequest", () => {
     },
     {
       ...valid(),
-      columns: Array.from({ length: MAX_RETRO_COLUMNS + 1 }, () => ({
+      columns: Array.from({ length: MAX_COLUMNS + 1 }, () => ({
         name: "Column",
         desc: null,
       })),
     },
     { ...valid(), warmup: { mode: "selected" } },
+    { ...valid(), warmup: { mode: "selected", gameId: "gartic-phone" } },
     { ...valid(), warmup: { mode: "unknown" } },
   ])("rejects %j", (request) => {
     expect(() => validateRetroCreateRequest(request)).toThrow(
