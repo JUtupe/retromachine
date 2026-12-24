@@ -45,7 +45,7 @@ describe("retro archive", () => {
     users = [user("ola", "Ola"), user("jan", "Jan"), user("ewa", "Ewa")];
     board = [];
     const saveRetro = async ({ data }) => {
-      retro = { ...retro, ...JSON.parse(JSON.stringify(data)) };
+      retro = { ...retro, ...data };
     };
     database = {
       retrospective: {
