@@ -18,6 +18,10 @@ type SerializedRetroTask = Omit<RetroTask, "created_at" | "updated_at"> & {
 };
 type SocketId = string;
 
+/** Until the grouping starts, nobody may read what the others wrote. */
+export const areCardsSecret = (roomState: RoomState): boolean =>
+  roomState === "warmup" || roomState === "reflection";
+
 /**
  * Durable, JSON-safe room state. Socket presence and inactivity metadata are transient.
  * Add new fields as optional and keep `version`: rooms saved before a deployment
@@ -149,7 +153,6 @@ export class RetroRoom {
       version: 1,
       retroColumns: this.retroColumns.map((column) => ({
         ...column,
-        cards: [],
         isWriting: false,
         teamCardsAmount: 0,
       })),
@@ -243,15 +246,14 @@ export class RetroRoom {
           parentCardId: task.parentCardId,
         };
       }),
-      retroColumns: this.retroColumns.map((column) => {
-        const cards = this.cards.filter((card) => card.columnId === column.id);
-        return {
-          ...column,
-          cards,
-          isWriting: users.some((user) => user.writingInColumns.has(column.id)),
-          teamCardsAmount: cards.length,
-        };
-      }),
+      retroColumns: this.retroColumns.map(({ id, name, description }) => ({
+        id,
+        name,
+        description,
+        isWriting: users.some((user) => user.writingInColumns.has(id)),
+        teamCardsAmount: this.cards.filter((card) => card.columnId === id)
+          .length,
+      })),
       users: users.map((user) => {
         return {
           userId: user.userId,

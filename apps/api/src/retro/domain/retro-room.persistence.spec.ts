@@ -76,7 +76,6 @@ describe("retro archive", () => {
         id: "good",
         name: "Good",
         description: "",
-        cards: [],
         teamCardsAmount: 0,
         isWriting: false,
       },

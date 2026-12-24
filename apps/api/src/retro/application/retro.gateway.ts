@@ -43,6 +43,7 @@ import {
   ColumnDescriptionChangedEvent,
   ColumnNameChangedEvent,
   ColumnsReorderedEvent,
+  RoomSyncEvent,
   SlotMachineDrawnEvent,
   TimerChangedEvent,
 } from "shared/model/retro/retro.events";
@@ -58,7 +59,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { gatewayCors } from "../../security/gateway-cors";
 import { TeamSocketGuard } from "../../security/team-socket.guard";
 import { TeamSocketAccessService } from "../../security/team-socket-access.service";
-import { RetroRoom } from "../domain/model/retroRoom.object";
+import { areCardsSecret, RetroRoom } from "../domain/model/retroRoom.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { RetroCommandGuard } from "./retro-command.guard";
 import { RetroWsExceptionFilter } from "./retro-ws-exception.filter";
@@ -66,6 +67,10 @@ import { canTransition } from "./roomstate.validator";
 import { WarmupRunner } from "./warmup.runner";
 
 type SocketId = string;
+
+/** The socket room with all connections of one user to one retro. */
+const getUserRoomId = (retroId: string, userId: string) =>
+  `${retroId}:${userId}`;
 
 @Injectable()
 @UseGuards(TeamSocketGuard, RetroCommandGuard)
@@ -266,7 +271,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
         return;
       }
 
-      client.join(retroId);
+      client.join([retroId, getUserRoomId(retroId, userQuery.id)]);
 
       room.addParticipant(userQuery.id);
       await this.emitRoomSync(room.id, room);
@@ -813,7 +818,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
     room.removeUser(client.id);
 
-    this.server.to(room.id).emit("event_room_sync", room.getRoomSyncData());
+    this.sendRoomSync(room.getRoomSyncData());
   }
 
   private async emitRoomSync(roomId: string, room: RetroRoom) {
@@ -821,7 +826,21 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     // Detach the emitted state from subsequent concurrent commands.
     const snapshot = JSON.parse(JSON.stringify(data));
     await this.roomPersistence.persist(room);
-    this.server.to(roomId).emit("event_room_sync", snapshot);
+    this.sendRoomSync(snapshot);
+  }
+
+  /** Everyone gets the same state, but while cards are secret only their own. */
+  private sendRoomSync(sync: RoomSyncEvent) {
+    if (!areCardsSecret(sync.roomState)) {
+      this.server.to(sync.id).emit("event_room_sync", sync);
+      return;
+    }
+    for (const { userId } of sync.users) {
+      this.server.to(getUserRoomId(sync.id, userId)).emit("event_room_sync", {
+        ...sync,
+        cards: sync.cards.filter((card) => card.authorId === userId),
+      } satisfies RoomSyncEvent);
+    }
   }
 
   private getCommandContext(client: Socket) {

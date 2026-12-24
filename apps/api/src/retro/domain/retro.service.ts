@@ -31,7 +31,6 @@ export class RetroService implements OnModuleInit {
       id: uuid(),
       name: column.name,
       description: column.desc,
-      cards: [],
       isWriting: false,
       teamCardsAmount: 0,
     }));

@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Test } from "@nestjs/testing";
 import { PORT_METADATA } from "@nestjs/websockets/constants";
+import type { RoomSyncEvent } from "shared/model/retro/retro.events";
 import { io, type Socket } from "socket.io-client";
 import { AccessTokenService } from "../auth/session/access-token.service";
 import { BoardGateway } from "../board/application/board.gateway";
@@ -66,7 +67,7 @@ describe("team authorization through real Socket.IO gateways", () => {
       ["team-b:user-a", "USER"],
     ]);
     const lookupUser = ({ where, include }) => {
-      const id = where.id ?? "user-a";
+      const id = where.id ?? where.google_id;
       const role = memberships.get(`${include.TeamUsers.where.team_id}:${id}`);
       return {
         id,
@@ -119,10 +120,11 @@ describe("team authorization through real Socket.IO gateways", () => {
         {
           provide: JwtService,
           useValue: {
-            verify: () => ({
+            // In these tests the token is simply the id of the user.
+            verify: (token: string) => ({
               exp: Math.floor(Date.now() / 1000) + 900,
               sid: "session",
-              user: { id: "user-a", google_id: "user-a" },
+              user: { id: token, google_id: token },
             }),
           },
         },
@@ -151,7 +153,6 @@ describe("team authorization through real Socket.IO gateways", () => {
         id: "one",
         name: "One",
         description: "",
-        cards: [],
         teamCardsAmount: 0,
         isWriting: false,
       },
@@ -159,7 +160,6 @@ describe("team authorization through real Socket.IO gateways", () => {
         id: "two",
         name: "Two",
         description: "",
-        cards: [],
         teamCardsAmount: 0,
         isWriting: false,
       },
@@ -179,13 +179,14 @@ describe("team authorization through real Socket.IO gateways", () => {
     namespace: string,
     team = "team-a",
     forceNew = true,
+    userId = "user-a",
   ) => {
     const socket = io(`${baseUrl}/${namespace}`, {
       autoConnect: false,
       reconnection: false,
       forceNew,
       transports: ["websocket"],
-      extraHeaders: { Authorization: "synthetic-token" },
+      extraHeaders: { Authorization: userId },
       query: { retro_id: "retro-a", team_id: team },
     });
     clients.push(socket);
@@ -264,6 +265,50 @@ describe("team authorization through real Socket.IO gateways", () => {
     ]);
   });
 
+  it("sends a card only to its author until the grouping starts", async () => {
+    memberships.set("team-a:user-b", "USER");
+    const author = await connect("retro");
+    const other = await connect("retro", "team-a", true, "user-b");
+    const received: RoomSyncEvent[] = [];
+    other.on("event_room_sync", (sync) => received.push(sync));
+    const secret = expect.objectContaining({ text: "Secret" });
+    const nextSync = (socket: Socket, matches: (s: RoomSyncEvent) => boolean) =>
+      new Promise<RoomSyncEvent>((resolve) => {
+        socket.on("event_room_sync", (sync: RoomSyncEvent) => {
+          if (matches(sync)) resolve(sync);
+        });
+      });
+    const hasCard = (sync: RoomSyncEvent) =>
+      sync.retroColumns[0].teamCardsAmount === 1;
+
+    const synced = [author, other].map((it) => nextSync(it, hasCard));
+    author.emit("command_create_card", {
+      id: "card",
+      columnId: "one",
+      text: "Secret",
+    });
+    const [forAuthor, forOther] = await Promise.all(synced);
+    expect(forAuthor.cards).toEqual([secret]);
+    expect(forOther.cards).toEqual([]);
+
+    await barrier(other);
+    expect(JSON.stringify(received)).not.toContain("Secret");
+
+    const grouping = nextSync(other, (sync) => sync.roomState === "group");
+    author.emit("command_room_state", { roomState: "group" });
+    expect((await grouping).cards).toEqual([secret]);
+
+    // Going back hides it again, also when somebody leaves.
+    const reflecting = nextSync(
+      other,
+      (sync) => sync.roomState === "reflection" && sync.users.length === 1,
+    );
+    author.emit("command_room_state", { roomState: "reflection" });
+    await nextSync(author, (sync) => sync.roomState === "reflection");
+    author.disconnect();
+    expect((await reflecting).cards).toEqual([]);
+  });
+
   it("does not count a rejected connection as a participant", async () => {
     app.get(AccessTokenService).assertSession = jest
       .fn()
@@ -272,7 +317,7 @@ describe("team authorization through real Socket.IO gateways", () => {
       reconnection: false,
       forceNew: true,
       transports: ["websocket"],
-      extraHeaders: { Authorization: "synthetic-token" },
+      extraHeaders: { Authorization: "user-a" },
       query: { retro_id: "retro-a" },
     });
     clients.push(socket);

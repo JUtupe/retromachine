@@ -49,6 +49,7 @@ const toolbarSlotKeys = [
 ] as const;
 
 function isNextStageDisabled(
+  columns: ReturnType<typeof useRetro>["columns"],
   cards: ReturnType<typeof useRetro>["cards"],
   votes: ReturnType<typeof useRetro>["votes"],
   discussionCardId: string | null,
@@ -63,15 +64,17 @@ function isNextStageDisabled(
     (g) => g.parentCardId === discussionCardId,
   );
   const targetIndex = currentIndex + 1;
+  // During reflection `cards` are only the user's own; columns count them all.
+  const hasTeamCards = columns.some((column) => column.teamCardsAmount > 0);
   const nextDisabled =
-    (roomState === "discuss" && targetIndex >= groups.length) ||
-    cards.length <= 0;
+    (roomState === "discuss" && targetIndex >= groups.length) || !hasTeamCards;
   return nextDisabled;
 }
 
 export const Toolbox: React.FC = () => {
   const { showConfirm } = useConfirm();
   const {
+    columns,
     cards,
     discussionCardId,
     roomState,
@@ -101,6 +104,7 @@ export const Toolbox: React.FC = () => {
   const userVotes =
     maxVotes - votes.filter((vote) => user?.id === vote.voterId).length;
   const nextDisabled = isNextStageDisabled(
+    columns,
     cards,
     votes,
     discussionCardId,

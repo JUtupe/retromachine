@@ -13,7 +13,6 @@ const columns: RetroColumn[] = [
     id: "column",
     name: "Good",
     description: "",
-    cards: [],
     teamCardsAmount: 0,
     isWriting: false,
   },

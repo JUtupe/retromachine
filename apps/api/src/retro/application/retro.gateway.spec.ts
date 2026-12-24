@@ -16,7 +16,6 @@ const createColumn = (id: string, name = id): RetroColumn => ({
   id,
   name,
   description: "",
-  cards: [],
   teamCardsAmount: 0,
   isWriting: false,
 });
@@ -42,7 +41,6 @@ describe("retrospective restart recovery", () => {
       id: "column",
       name: "Good",
       description: "",
-      cards: [],
       isWriting: false,
       teamCardsAmount: 0,
     },
@@ -138,6 +136,7 @@ describe("retrospective restart recovery", () => {
 
   it("serializes writes and only broadcasts persisted snapshots", async () => {
     const room = await gateway.addRetroRoom("retro", "team", columns);
+    room.connectedUsers.set("socket-id", createRoomUser("USER"));
     let release: () => void;
     database.retrospective.update.mockImplementationOnce(
       () =>
@@ -168,6 +167,7 @@ describe("retrospective restart recovery", () => {
 
       await gateway.restoreRooms();
       const restored = gateway["retroRooms"].get(room.id);
+      restored.connectedUsers.set("socket-id", createRoomUser("USER"));
       expect(restored.warmup.toState().status).toBe("drawing");
 
       await jest.advanceTimersByTimeAsync(WARMUP_DRAW_MS - 1001);
