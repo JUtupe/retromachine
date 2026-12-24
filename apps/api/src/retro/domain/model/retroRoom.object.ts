@@ -1,5 +1,6 @@
 import { User as DBUser, Task } from "generated/prisma/client";
 import { RoomState, RoomSyncEvent } from "shared/model/retro/retro.events";
+import type { RetroPerson } from "shared/model/retro/retro.response";
 import {
   Card,
   RetroColumn,
@@ -16,7 +17,11 @@ type SerializedRetroTask = Omit<RetroTask, "created_at" | "updated_at"> & {
 };
 type SocketId = string;
 
-/** Durable, JSON-safe room state. Socket presence and inactivity metadata are transient. */
+/**
+ * Durable, JSON-safe room state. Socket presence and inactivity metadata are transient.
+ * Add new fields as optional and keep `version`: rooms saved before a deployment
+ * (and read after a rollback) must still restore, otherwise their retro is ended.
+ */
 export interface RetroRoomSnapshotV1 {
   version: 1;
   retroColumns: RetroColumn[];
@@ -32,12 +37,23 @@ export interface RetroRoomSnapshotV1 {
   discussionCardId: string | null;
   tasks: SerializedRetroTask[];
   warmup?: WarmupState | null;
+  /** Who has been in the room. Missing in rooms saved before it was recorded. */
+  attendance?: { userIds: string[]; isComplete: boolean };
+  /** Names and avatars from the end of the retro. Missing until it is over. */
+  people?: RetroPerson[];
 }
 
 export type RetroRoomSnapshot = RetroRoomSnapshotV1;
 
 export class RetroRoom {
   connectedUsers: Map<SocketId, User> = new Map();
+
+  /** Everyone who has been in the room, including those who already left. */
+  participantIds: Set<string> = new Set();
+  /** False when the room was saved by a version that did not record attendance. */
+  isAttendanceComplete = true;
+  /** Names and avatars for the archive, set when the retro ends. */
+  people?: RetroPerson[];
 
   roomState: RoomState = "reflection";
   timerEnds?: number = null;
@@ -101,7 +117,7 @@ export class RetroRoom {
     return true;
   }
 
-  // Socket IDs, presence and typing indicators are deliberately transient.
+  // Socket IDs, who is online now and typing indicators are deliberately transient.
   getSnapshot(): RetroRoomSnapshot {
     return {
       version: 1,
@@ -127,6 +143,11 @@ export class RetroRoom {
         updated_at: task.updated_at.toISOString(),
       })),
       warmup: this.warmup,
+      attendance: {
+        userIds: Array.from(this.participantIds),
+        isComplete: this.isAttendanceComplete,
+      },
+      people: this.people,
     };
   }
 
@@ -157,6 +178,14 @@ export class RetroRoom {
       created_at: new Date(task.created_at),
       updated_at: new Date(task.updated_at),
     }));
+    // Without saved attendance only those who left a trace surely were there.
+    room.participantIds = new Set(
+      snapshot.attendance?.userIds ?? [
+        ...snapshot.cards.map((card) => card.authorId),
+        ...snapshot.votes.map((vote) => vote.voterId),
+      ],
+    );
+    room.isAttendanceComplete = snapshot.attendance?.isComplete ?? false;
     room.revealWarmupIfFinished();
     // Allow reconnecting clients a full inactivity window after startup.
     room.lastDisconnectionDate = new Date();
@@ -259,7 +288,10 @@ export class RetroRoom {
 
     this.userIdsQueue.delete(userId);
     this.votes = this.votes.filter((vote) => vote.voterId !== userId);
-    this.tasks = this.tasks.filter((task) => task.owner_id !== userId);
+    // Their tasks stay on the board without an owner, so they stay here too.
+    this.tasks = this.tasks.map((task) =>
+      task.owner_id === userId ? { ...task, owner_id: null } : task,
+    );
     this.cards = this.cards.filter((card) => card.authorId !== userId);
 
     if (this.highlightedUserId === userId) {
@@ -287,6 +319,11 @@ export class RetroRoom {
       this.connectedUsers.delete(result[0]);
       this.connectedUsers.set(socketId, result[1]);
     }
+  }
+
+  /** Unlike `connectedUsers`, participants stay after they leave. */
+  addParticipant(userId: string) {
+    this.participantIds.add(userId);
   }
 
   removeUser(socketId: string, userId: string) {

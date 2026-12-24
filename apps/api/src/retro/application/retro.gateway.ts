@@ -195,7 +195,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   async closeRoom(room: RetroRoom) {
-    await this.roomPersistence.markFinished(room.id);
+    await this.roomPersistence.finish(room);
 
     this.retroRooms.delete(room.id);
     this.server.to(room.id).emit("event_close_room");
@@ -279,7 +279,8 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       client.join(retroId);
 
-      this.server.to(room.id).emit("event_room_sync", room.getRoomSyncData());
+      room.addParticipant(userQuery.id);
+      await this.emitRoomSync(room.id, room);
     } catch {
       this.handleDisconnect(client);
       this.doException(client, ErrorTypes.Unauthorized, "Connection rejected");

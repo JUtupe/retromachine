@@ -11,7 +11,10 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { RetroCreateRequest } from "shared/model/retro/retro.request";
-import { RetroResponse } from "shared/model/retro/retro.response";
+import {
+  RetroDetailsResponse,
+  RetroResponse,
+} from "shared/model/retro/retro.response";
 import { JWTUser } from "src/auth/jwt/JWTUser";
 import { JwtGuard } from "src/auth/jwt/jwt.guard";
 import { User } from "src/auth/jwt/jwtuser.decorator";
@@ -19,6 +22,7 @@ import { PrismaService } from "src/prisma/prisma.service";
 import { AuthAbilityFactory } from "../../auth/auth.ability";
 import { NotificationService } from "../../notification/notification.service";
 import { RetroService } from "../domain/retro.service";
+import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { toRetroResponse } from "./retro.converter";
 import { validateRetroCreateRequest } from "./retro-create.validator";
 
@@ -28,6 +32,7 @@ export class RetroController {
 
   constructor(
     private retroService: RetroService,
+    private roomPersistence: RetroRoomPersistence,
     private prismaService: PrismaService,
     private abilityFactory: AuthAbilityFactory,
     private notifications: NotificationService,
@@ -67,7 +72,7 @@ export class RetroController {
   async getRetro(
     @User() user: JWTUser,
     @Param("id") retroId: string,
-  ): Promise<RetroResponse> {
+  ): Promise<RetroDetailsResponse> {
     const retro = await this.prismaService.retrospective.findUniqueOrThrow({
       where: {
         id: retroId,
@@ -80,7 +85,10 @@ export class RetroController {
       subject("Retro", retro),
     );
 
-    return toRetroResponse(retro);
+    return {
+      ...toRetroResponse(retro),
+      archive: await this.roomPersistence.loadArchive(retro),
+    };
   }
 
   @Post()

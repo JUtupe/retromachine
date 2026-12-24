@@ -181,7 +181,7 @@ test.describe("finishing a retro", () => {
 });
 
 test.describe("summary", () => {
-  test("shows owner tasks, members without tasks and the back button", async ({
+  test("shows participants, cards, action points and the back button", async ({
     firstUser,
     secondUser,
   }) => {
@@ -214,10 +214,12 @@ test.describe("summary", () => {
     await expect(summary.headerLocator).toHaveText(
       /^Retro \d{2}\.\d{2}\.\d{4}$/,
     );
-    await expect(firstUser.page.getByText(ownedTask)).toBeVisible();
-    await expect(summary.noTasksLocator).toBeVisible();
-    await expect(summary.unassignedHeaderLocator).toBeVisible();
-    await expect(firstUser.page.getByText(unassignedTask)).toBeVisible();
+    await expect(summary.peopleLocator).toHaveText([/E2E First/, /E2E Second/]);
+    await expect(summary.columnsLocator.first()).toContainText("Summary card");
+    await expect(summary.actionPoint(ownedTask)).toContainText("E2E First");
+    await expect(summary.actionPoint(unassignedTask)).toContainText(
+      "Nieprzypisany",
+    );
 
     await summary.backButtonLocator.click();
     await expect(firstUser.page).toHaveURL(/\/team\/.+\/board/);

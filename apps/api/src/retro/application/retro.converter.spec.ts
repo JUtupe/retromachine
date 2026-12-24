@@ -31,6 +31,24 @@ describe("toRetroResponse", () => {
     });
   });
 
+  it("counts a card whose group parent is gone as its own topic", () => {
+    const response = toRetroResponse(
+      retro({
+        cards: [
+          { id: "a", authorId: "u1", parentCardId: null },
+          { id: "b", authorId: "u2", parentCardId: "deleted" },
+        ],
+      }),
+    );
+
+    expect(response.stats).toEqual({
+      cards: 2,
+      topics: 2,
+      votes: 0,
+      authors: 2,
+    });
+  });
+
   it("returns no stats when the room state is missing or malformed", () => {
     expect(toRetroResponse(retro(null)).stats).toBeNull();
     expect(toRetroResponse(retro({ cards: "nope" })).stats).toBeNull();

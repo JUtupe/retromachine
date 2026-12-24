@@ -262,7 +262,7 @@ describe("retrospective restart recovery", () => {
 
     expect(database.retrospective.updateMany).toHaveBeenCalledWith({
       where: { id: room.id },
-      data: { is_running: false },
+      data: { is_running: false, room_state: expect.any(Object) },
     });
     expect(gateway["retroRooms"].has(room.id)).toBe(false);
     expect(disconnectSockets).toHaveBeenCalledWith(true);

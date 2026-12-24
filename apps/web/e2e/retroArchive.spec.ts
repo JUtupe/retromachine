@@ -5,8 +5,10 @@ import {
   createTeamWithMember,
   joinRetro,
 } from "./helpers/retroSetup";
+import { BoardPage } from "./pages/BoardPage";
 import { RetroActivePage } from "./pages/RetroActivePage";
 import { RetroArchivePage } from "./pages/RetroArchivePage";
+import { RetroSummaryPage } from "./pages/RetroSummaryPage";
 
 test.use({ permissions: ["clipboard-write", "clipboard-read"] });
 
@@ -40,6 +42,49 @@ test("archive lists the running retro and then the finished one", async ({
 
   await archive.finishedRetrosLocator.click();
   await expect(firstUser.page).toHaveURL(`/retro/${retroId}/summary`);
+});
+
+test("board changes and leaving early do not change a finished retro", async ({
+  firstUser,
+  secondUser,
+}) => {
+  const { page } = firstUser;
+  const { teamName } = await createTeamWithMember(page, secondUser.page);
+  const retroId = await createRetro(page, teamName);
+  await joinRetro(secondUser.page, retroId);
+  // Was there, wrote nothing and left before the end.
+  await secondUser.page.goto("/");
+
+  const retro = new RetroActivePage(page);
+  await retro.createCard("Archived card", 1);
+  await retro.gotoStage("group");
+  await retro.gotoStage("vote");
+  await retro.gotoStage("discuss");
+  for (const text of ["Deleted later", "Edited later"]) {
+    const input = page.getByPlaceholder("Nowy action point...");
+    await input.fill(text);
+    await input.press("Enter");
+    await expect(page.getByText(text, { exact: true })).toBeVisible();
+  }
+  await retro.finishRetro();
+
+  const summary = new RetroSummaryPage(page);
+  await summary.backButtonLocator.click();
+  const board = new BoardPage(page);
+  await board.waitForLoaded();
+  await board.deleteTask("Deleted later");
+  await expect(board.card("Deleted later")).toHaveCount(0);
+  await board.editTask("Edited later", "Changed on the board");
+  await expect(board.card("Changed on the board")).toBeVisible();
+  await board.setOwner("Changed on the board", "E2E Second");
+  await expect(board.card("Changed on the board")).toContainText("E2E Second");
+
+  await page.goto(`/retro/${retroId}/summary`);
+  await expect(summary.peopleLocator).toHaveText([/E2E First/, /E2E Second/]);
+  await expect(summary.columnsLocator.nth(1)).toContainText("Archived card");
+  await expect(summary.actionPoint("Deleted later")).toContainText("E2E First");
+  await expect(summary.actionPoint("Edited later")).toContainText("E2E First");
+  await expect(page.getByText("Changed on the board")).toHaveCount(0);
 });
 
 test("member can open the archive", async ({ firstUser, secondUser }) => {
