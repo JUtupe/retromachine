@@ -261,7 +261,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
       try {
         await this.accessService.authorize(client);
       } catch {
-        room.removeUser(client.id, userQuery.id);
+        room.removeUser(client.id);
         this.doException(client, ErrorTypes.Unauthorized, "Team access denied");
         return;
       }
@@ -434,17 +434,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const room = this.retroRooms.get(roomId);
     const roomUser = room.connectedUsers.get(client.id);
 
-    const cardIndex = room.cards.findIndex(
-      (card) => card.id === cardId && card.authorId === roomUser.userId,
-    );
-
-    if (cardIndex === -1) {
-      return;
-    }
-
-    room.cards = room.cards.filter(
-      (card) => !(card.id === cardId && card.authorId === roomUser.userId),
-    );
+    if (!room.deleteCard(cardId, roomUser.userId)) return;
     await this.emitRoomSync(roomId, room);
   }
 
@@ -473,7 +463,10 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @SubscribeMessage("command_change_column_name")
-  handleChangeColumnName(client: Socket, payload: ChangeColumnNameCommand) {
+  async handleChangeColumnName(
+    client: Socket,
+    payload: ChangeColumnNameCommand,
+  ) {
     if (!this.getCommandContext(client)) return;
     const context = this.getColumnEditContext(client);
     if (!context) return;
@@ -487,11 +480,12 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
 
     const event: ColumnNameChangedEvent = { columnId: payload.columnId, name };
+    await this.roomPersistence.persist(context.room);
     this.server.to(context.roomId).emit("event_column_name_changed", event);
   }
 
   @SubscribeMessage("command_change_column_description")
-  handleChangeColumnDescription(
+  async handleChangeColumnDescription(
     client: Socket,
     payload: ChangeColumnDescriptionCommand,
   ) {
@@ -508,13 +502,14 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
       columnId: payload.columnId,
       description,
     };
+    await this.roomPersistence.persist(context.room);
     this.server
       .to(context.roomId)
       .emit("event_column_description_changed", event);
   }
 
   @SubscribeMessage("command_reorder_columns")
-  handleReorderColumns(client: Socket, payload: ReorderColumnsCommand) {
+  async handleReorderColumns(client: Socket, payload: ReorderColumnsCommand) {
     if (!this.getCommandContext(client)) return;
     const context = this.getColumnEditContext(client);
     if (!context) return;
@@ -527,6 +522,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const event: ColumnsReorderedEvent = {
       columnIds: context.room.retroColumns.map((column) => column.id),
     };
+    await this.roomPersistence.persist(context.room);
     this.server.to(context.roomId).emit("event_columns_reordered", event);
   }
 
@@ -808,7 +804,6 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!user) {
       return;
     }
-    const roomId = user.roomId;
     const room = this.retroRooms.get(user.roomId);
 
     this.users.delete(client.id);
@@ -816,9 +811,9 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!room) {
       return;
     }
-    room.removeUser(client.id, user.user.id);
+    room.removeUser(client.id);
 
-    this.server.to(roomId).emit("event_room_sync", room.getRoomSyncData());
+    this.server.to(room.id).emit("event_room_sync", room.getRoomSyncData());
   }
 
   private async emitRoomSync(roomId: string, room: RetroRoom) {

@@ -1,3 +1,4 @@
+import type { User as DBUser } from "generated/prisma/client";
 import type { Card, RetroColumn } from "shared/model/retro/retroRoom.interface";
 import { RetroRoom } from "./retroRoom.object";
 
@@ -118,6 +119,161 @@ describe("RetroRoom domain integrity", () => {
       { id: "theirs", description: "theirs", owner_id: null },
       { id: "other", description: "other", owner_id: "member" },
     ]);
+  });
+
+  describe("a user with a few connections", () => {
+    const ann = { id: "ann", avatar_link: "" } as DBUser;
+    const roomWithTwoTabs = () => {
+      const room = roomWith();
+      room.addUser("tab-1", ann, "USER");
+      room.addUser("tab-2", ann, "USER");
+      return room;
+    };
+
+    test("is in the room once, with the same state in every tab", () => {
+      const room = roomWithTwoTabs();
+      room.connectedUsers.get("tab-1").isReady = true;
+
+      const sync = room.getRoomSyncData();
+
+      expect(sync.users).toEqual([
+        expect.objectContaining({ userId: "ann", isReady: true }),
+      ]);
+      expect(sync.usersReady).toBe(1);
+      expect(room.connectedUsers.get("tab-2").isReady).toBe(true);
+    });
+
+    test("stays until the last connection closes", () => {
+      const room = roomWithTwoTabs();
+
+      room.removeUser("tab-1");
+      expect([...room.connectedUsers.keys()]).toEqual(["tab-2"]);
+
+      room.removeUser("tab-1");
+      expect(room.getUsers()).toHaveLength(1);
+
+      room.removeUser("tab-2");
+      expect(room.getUsers()).toEqual([]);
+    });
+
+    test("does not keep writing after the tab they wrote in is gone", () => {
+      const room = roomWithTwoTabs();
+      const user = room.connectedUsers.get("tab-1");
+      user.writingInColumns.add("one");
+      user.isCreatingTask = true;
+
+      room.removeUser("tab-1");
+
+      const sync = room.getRoomSyncData();
+      expect(sync.retroColumns[0].isWriting).toBe(false);
+      expect(sync.users[0].isCreatingTask).toBe(false);
+    });
+  });
+
+  describe("removing a card from a topic", () => {
+    const vote = (parentCardId: string) => ({ parentCardId, voterId: "ann" });
+    const roomWithTopic = () => {
+      const room = roomWith(
+        card("leader"),
+        card("second", "one", "leader"),
+        card("third", "one", "leader"),
+        card("other"),
+      );
+      room.votes = [vote("leader"), vote("third"), vote("other")];
+      room.tasks = [
+        { id: "task", parentCardId: "leader" } as (typeof room.tasks)[number],
+      ];
+      room.discussionCardId = "leader";
+      return room;
+    };
+
+    test("hands the topic over to the next card when the leading one goes", () => {
+      const room = roomWithTopic();
+
+      expect(room.deleteCard("leader", "author")).toBe(true);
+
+      expect(room.cards).toEqual([
+        card("second"),
+        card("third", "one", "second"),
+        card("other"),
+      ]);
+      expect(room.votes).toEqual([
+        vote("second"),
+        vote("third"),
+        vote("other"),
+      ]);
+      expect(room.tasks[0].parentCardId).toBe("second");
+      expect(room.discussionCardId).toBe("second");
+    });
+
+    test("keeps the votes of a grouped card in its topic", () => {
+      const room = roomWithTopic();
+
+      expect(room.deleteCard("third", "author")).toBe(true);
+
+      expect(room.cards).toEqual([
+        card("leader"),
+        card("second", "one", "leader"),
+        card("other"),
+      ]);
+      expect(room.votes).toEqual([
+        vote("leader"),
+        vote("leader"),
+        vote("other"),
+      ]);
+    });
+
+    test("gives back the votes when the whole topic is gone", () => {
+      const room = roomWithTopic();
+
+      expect(room.deleteCard("other", "author")).toBe(true);
+
+      expect(room.votes).toEqual([vote("leader"), vote("third")]);
+    });
+
+    test("is only for the author", () => {
+      const room = roomWithTopic();
+      const { cards, votes } = structuredClone(room);
+
+      expect(room.deleteCard("leader", "somebody-else")).toBe(false);
+      expect(room.deleteCard("missing", "author")).toBe(false);
+      expect(room).toMatchObject({ cards, votes });
+    });
+
+    test("keeps what others wrote when the author leaves the team", () => {
+      const room = roomWith(
+        card("leader"),
+        card("second", "one", "leader"),
+        { ...card("third", "one", "leader"), authorId: "ann" },
+        { ...card("fourth", "one", "leader"), authorId: "ann" },
+      );
+
+      room.onTeamUserRemoved("author");
+
+      expect(room.cards).toEqual([
+        { ...card("third"), authorId: "ann" },
+        { ...card("fourth", "one", "third"), authorId: "ann" },
+      ]);
+    });
+  });
+
+  test("takes back only the voter's own vote and only from the given topic", () => {
+    const room = roomWith(
+      card("leader"),
+      card("grouped", "one", "leader"),
+      card("other"),
+    );
+    const votes = [
+      { parentCardId: "other", voterId: "ann" },
+      { parentCardId: "leader", voterId: "bob" },
+    ];
+    room.votes = [...votes, { parentCardId: "grouped", voterId: "ann" }];
+
+    expect(room.removeVote("ann", "leader")).toBe(true);
+    expect(room.votes).toEqual(votes);
+    expect(room.removeVote("ann", "leader")).toBe(false);
+    expect(room.removeVote("ann", "missing")).toBe(false);
+    expect(room.votes).toEqual(votes);
   });
 
   test("initializes discussion safely when there are no cards", () => {

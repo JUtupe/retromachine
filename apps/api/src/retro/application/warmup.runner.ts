@@ -56,10 +56,7 @@ export class WarmupRunner {
 
   /** Everyone who is in the room now plays. */
   async startGame(room: RetroRoom) {
-    const userIds = Array.from(
-      room.connectedUsers.values(),
-      ({ userId }) => userId,
-    );
+    const userIds = room.getUsers().map(({ userId }) => userId);
     if (!room.warmup.startGame(userIds)) return;
     this.scheduleAdvance(room);
     await this.output.syncRoom(room);

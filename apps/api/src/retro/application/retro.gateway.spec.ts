@@ -294,12 +294,14 @@ describe("RetroGateway column editing", () => {
   let gateway: RetroGateway;
   let room: RetroRoom;
   let emit: jest.Mock;
+  let persist: jest.Mock;
 
   beforeEach(() => {
+    persist = jest.fn().mockResolvedValue(undefined);
     gateway = new RetroGateway(
       {} as never,
       {} as never,
-      {} as never,
+      { persist } as never,
       createAccessService() as any,
       new WarmupRunner(),
     );
@@ -329,10 +331,10 @@ describe("RetroGateway column editing", () => {
   it.each([
     "ADMIN",
     "OWNER",
-  ] as const)("changes a column name for %s and emits only its dedicated event", (role) => {
+  ] as const)("changes a column name for %s and emits only its dedicated event", async (role) => {
     connectAs(role);
 
-    gateway.handleChangeColumnName(socket, {
+    await gateway.handleChangeColumnName(socket, {
       columnId: "first",
       name: `  ${"x".repeat(40)}  `,
     });
@@ -346,10 +348,53 @@ describe("RetroGateway column editing", () => {
     expect(emit).not.toHaveBeenCalledWith("event_room_sync", expect.anything());
   });
 
-  it("changes and limits a column description", () => {
+  it.each([
+    ["name", "handleChangeColumnName", { columnId: "first", name: "New" }],
+    [
+      "description",
+      "handleChangeColumnDescription",
+      { columnId: "first", description: "New" },
+    ],
+    [
+      "order",
+      "handleReorderColumns",
+      { fromColumnId: "first", toColumnId: "second" },
+    ],
+  ] as const)("saves a changed %s before the others see it", async (_change, command, payload) => {
+    connectAs("ADMIN");
+    const change = () => gateway[command](socket, payload as never);
+    let saved: unknown;
+    persist.mockImplementationOnce(async () => {
+      expect(emit).not.toHaveBeenCalled();
+      saved = structuredClone(room.getSnapshot().retroColumns);
+    });
+    const before = structuredClone(room.getSnapshot().retroColumns);
+
+    await change();
+
+    expect(saved).toEqual(room.getSnapshot().retroColumns);
+    expect(saved).not.toEqual(before);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not announce a column change that could not be saved", async () => {
+    connectAs("ADMIN");
+    persist.mockRejectedValueOnce(new Error("Database unavailable"));
+
+    await expect(
+      gateway.handleChangeColumnName(socket, {
+        columnId: "first",
+        name: "New",
+      }),
+    ).rejects.toThrow("Database unavailable");
+
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it("changes and limits a column description", async () => {
     connectAs("ADMIN");
 
-    gateway.handleChangeColumnDescription(socket, {
+    await gateway.handleChangeColumnDescription(socket, {
       columnId: "first",
       description: `  ${"x".repeat(1100)}  `,
     });
@@ -361,10 +406,10 @@ describe("RetroGateway column editing", () => {
     );
   });
 
-  it("reorders columns and emits the authoritative order", () => {
+  it("reorders columns and emits the authoritative order", async () => {
     connectAs("OWNER");
 
-    gateway.handleReorderColumns(socket, {
+    await gateway.handleReorderColumns(socket, {
       fromColumnId: "first",
       toColumnId: "second",
     });
@@ -378,9 +423,9 @@ describe("RetroGateway column editing", () => {
     });
   });
 
-  it.each(["USER"] as const)("rejects column changes for %s", (role) => {
+  it.each(["USER"] as const)("rejects column changes for %s", async (role) => {
     connectAs(role);
-    gateway.handleChangeColumnName(socket, {
+    await gateway.handleChangeColumnName(socket, {
       columnId: "first",
       name: "changed",
     });
@@ -393,10 +438,10 @@ describe("RetroGateway column editing", () => {
     "group",
     "vote",
     "discuss",
-  ] as const)("rejects column changes during %s", (roomState) => {
+  ] as const)("rejects column changes during %s", async (roomState) => {
     connectAs("ADMIN");
     room.roomState = roomState;
-    gateway.handleChangeColumnDescription(socket, {
+    await gateway.handleChangeColumnDescription(socket, {
       columnId: "first",
       description: "changed",
     });
@@ -405,15 +450,18 @@ describe("RetroGateway column editing", () => {
     expect(emit).not.toHaveBeenCalled();
   });
 
-  it("rejects empty names and invalid column ids", () => {
+  it("rejects empty names and invalid column ids", async () => {
     connectAs("ADMIN");
 
-    gateway.handleChangeColumnName(socket, { columnId: "first", name: "   " });
-    gateway.handleChangeColumnDescription(socket, {
+    await gateway.handleChangeColumnName(socket, {
+      columnId: "first",
+      name: "   ",
+    });
+    await gateway.handleChangeColumnDescription(socket, {
       columnId: "missing",
       description: "changed",
     });
-    gateway.handleReorderColumns(socket, {
+    await gateway.handleReorderColumns(socket, {
       fromColumnId: "first",
       toColumnId: "missing",
     });

@@ -220,14 +220,14 @@ export class RetroRoom {
   }
 
   getRoomSyncData() {
-    const tempUsers = Array.from(this.connectedUsers.values());
+    const users = this.getUsers();
 
     const roomData: RoomSyncEvent = {
       id: this.id,
       teamId: this.teamId,
       createdDate: this.createdDate,
       maxVotes: this.maxVotes,
-      usersReady: tempUsers.filter((user) => user.isReady).length,
+      usersReady: users.filter((user) => user.isReady).length,
       roomState: this.roomState,
       timerEnds: this.timerEnds,
       cards: this.cards,
@@ -244,17 +244,15 @@ export class RetroRoom {
         };
       }),
       retroColumns: this.retroColumns.map((column) => {
-        column.cards = this.cards.filter((card) => {
-          return card.columnId === column.id;
-        });
-        column.isWriting =
-          tempUsers.filter((user) =>
-            Array.from(user.writingInColumns.values()).includes(column.id),
-          ).length > 0;
-        column.teamCardsAmount = column.cards.length;
-        return column;
+        const cards = this.cards.filter((card) => card.columnId === column.id);
+        return {
+          ...column,
+          cards,
+          isWriting: users.some((user) => user.writingInColumns.has(column.id)),
+          teamCardsAmount: cards.length,
+        };
       }),
-      users: tempUsers.map((user) => {
+      users: users.map((user) => {
         return {
           userId: user.userId,
           avatar_link: user.avatar_link,
@@ -319,7 +317,9 @@ export class RetroRoom {
     this.tasks = this.tasks.map((task) =>
       task.owner_id === userId ? { ...task, owner_id: null } : task,
     );
-    this.cards = this.cards.filter((card) => card.authorId !== userId);
+    for (const card of this.cards.filter((it) => it.authorId === userId)) {
+      this.removeCard(card);
+    }
 
     if (this.highlightedUserId === userId) {
       this.highlightedUserId = null;
@@ -327,25 +327,25 @@ export class RetroRoom {
   }
 
   addUser(socketId: string, user: DBUser, role: UserRole) {
-    const result = Array.from(this.connectedUsers.entries()).find(
-      ([_, localUser]) => {
-        return localUser.userId === user.id;
-      },
-    );
+    // Another tab, or a new connection made before the old one timed out.
+    const present = this.getUsers().find((it) => it.userId === user.id);
 
-    if (!result) {
-      this.connectedUsers.set(socketId, {
+    this.connectedUsers.set(
+      socketId,
+      present ?? {
         userId: user.id,
         avatar_link: user.avatar_link,
         role: role,
         isReady: false,
         isCreatingTask: false,
         writingInColumns: new Set<string>(),
-      });
-    } else {
-      this.connectedUsers.delete(result[0]);
-      this.connectedUsers.set(socketId, result[1]);
-    }
+      },
+    );
+  }
+
+  /** Everyone in the room, once each even with a few connections. */
+  getUsers(): User[] {
+    return Array.from(new Set(this.connectedUsers.values()));
   }
 
   /** Unlike `connectedUsers`, participants stay after they leave. */
@@ -353,17 +353,26 @@ export class RetroRoom {
     this.participantIds.add(userId);
   }
 
-  removeUser(socketId: string, userId: string) {
-    const result = Array.from(this.connectedUsers.entries()).find(
-      ([key, localUser]) => {
-        return localUser.userId === userId;
-      },
-    );
+  /** Closes one connection; the user stays while they have another one. */
+  removeUser(socketId: string) {
+    const user = this.connectedUsers.get(socketId);
+    if (!user) return;
 
-    if (result) {
-      this.connectedUsers.delete(result[0]);
-      this.lastDisconnectionDate = new Date();
-    }
+    this.connectedUsers.delete(socketId);
+    this.lastDisconnectionDate = new Date();
+    // The closed connection can no longer say that they stopped writing.
+    user.writingInColumns.clear();
+    user.isCreatingTask = false;
+  }
+
+  /** Only the author may delete a card. */
+  deleteCard(cardId: string, authorId: string): boolean {
+    const card = this.cards.find(
+      (it) => it.id === cardId && it.authorId === authorId,
+    );
+    if (!card) return false;
+    this.removeCard(card);
+    return true;
   }
 
   addCardToCard(parentCardId: string, cardId: string): boolean {
@@ -432,9 +441,15 @@ export class RetroRoom {
     this.tasks = this.tasks.filter((task) => task.id !== taskId);
   }
 
-  removeVote(userId: string, parentCardId: string): boolean {
+  /** Takes back a vote for the topic, whichever of its cards it was given to. */
+  removeVote(userId: string, cardId: string): boolean {
+    const topicId = this.getTopicId(cardId);
+    if (!topicId) return false;
+
     const voteIndex = this.votes.findIndex(
-      (vote) => vote.parentCardId === parentCardId && vote.voterId === userId,
+      (vote) =>
+        vote.voterId === userId &&
+        this.getTopicId(vote.parentCardId) === topicId,
     );
     if (voteIndex === -1) return false;
     this.votes.splice(voteIndex, 1);
@@ -485,6 +500,36 @@ export class RetroRoom {
     return card;
   }
 
+  /** The id of the card that leads the topic with this card. */
+  private getTopicId(cardId: string): string | undefined {
+    const card = this.cards.find((it) => it.id === cardId);
+    return card?.parentCardId ?? card?.id;
+  }
+
+  /** The rest of the topic stays together and keeps its votes and tasks. */
+  private removeCard(removed: Card) {
+    this.cards = this.cards.filter((card) => card !== removed);
+
+    const followers = this.cards.filter(
+      (card) => card.parentCardId === removed.id,
+    );
+    const leaderId = removed.parentCardId ?? followers[0]?.id;
+    if (!leaderId) {
+      this.votes = this.votes.filter(
+        (vote) => vote.parentCardId !== removed.id,
+      );
+      return;
+    }
+
+    for (const card of followers) {
+      card.parentCardId = card.id === leaderId ? null : leaderId;
+    }
+    for (const item of [...this.votes, ...this.tasks]) {
+      if (item.parentCardId === removed.id) item.parentCardId = leaderId;
+    }
+    if (this.discussionCardId === removed.id) this.discussionCardId = leaderId;
+  }
+
   private clearUsersReady() {
     for (const [, user] of this.connectedUsers) {
       user.isReady = false;
@@ -517,7 +562,7 @@ export class RetroRoom {
   drawMachine() {
     if (this.userIdsQueue.size === 0) {
       this.userIdsQueue = new Set<string>(
-        Array.from(this.connectedUsers.values())
+        this.getUsers()
           .filter((user) => {
             // return only user who have at least one card
             return this.cards.find((card) => card.authorId === user.userId);

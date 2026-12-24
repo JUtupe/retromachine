@@ -71,6 +71,20 @@ test.describe("reflection", () => {
     await expect(owner.cardsLocator).toHaveCount(0);
   });
 
+  test("first tab keeps working after a second one is opened and closed", async () => {
+    const secondTab = await owner.page.context().newPage();
+    await secondTab.goto(owner.page.url());
+    await expect(secondTab.getByTestId("card-input").first()).toBeVisible();
+
+    await owner.createCard("With two tabs");
+    await expect(
+      new ReflectionPage(secondTab).cardWithText("With two tabs"),
+    ).toBeVisible();
+
+    await secondTab.close();
+    await owner.createCard("With one tab again");
+  });
+
   test("other users do not see card text but see the team counter", async () => {
     await expect(member.teamCounter(0)).toHaveText(/^0 kartek zespołu$/);
     await owner.createCard("Secret card");

@@ -1,4 +1,5 @@
 import { Logger } from "@nestjs/common";
+import type { User as DBUser } from "generated/prisma/client";
 import type { User } from "shared/model/retro/retroRoom.interface";
 import { WARMUP_DRAW_MS } from "shared/model/warmup/warmup";
 import { RetroRoom } from "../domain/model/retroRoom.object";
@@ -87,6 +88,18 @@ describe("WarmupRunner", () => {
 
     await runner.startGame(room);
     expect(room.warmup.isPlaying).toBe(true);
+  });
+
+  it("gives one place in the game to a player with two tabs", async () => {
+    const ann = { id: "ann", avatar_link: "" } as DBUser;
+    room = new RetroRoom("room", "team", [], createWarmupState("pump"));
+    room.addUser("tab-1", ann, "USER");
+    room.addUser("tab-2", ann, "USER");
+
+    await runner.startGame(room);
+
+    const { players } = room.warmup.toState().round;
+    expect(players.map(({ userId }) => userId)).toEqual(["ann"]);
   });
 
   it("leaves a retro without a warmup alone", () => {

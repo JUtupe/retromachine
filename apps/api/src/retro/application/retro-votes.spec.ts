@@ -90,6 +90,21 @@ describe("retrospective votes", () => {
     expect(room.votes).toEqual([{ voterId: "user-b", parentCardId: "card" }]);
   });
 
+  it("takes back a vote given before its card was grouped", async () => {
+    const room = await setup();
+    room.cards.push({ ...room.cards[0], id: "last" });
+    room.changeState("vote");
+    await gateway.handleVoteOnCard(client, { parentCardId: "card" });
+    room.changeState("group");
+    room.addCardToCard("card", "last");
+    room.changeState("vote");
+
+    // The counter is on the last card of the group and sends its id.
+    await gateway.handleRemoveVoteOnCard(client, { parentCardId: "last" });
+
+    expect(room.votes).toEqual([]);
+  });
+
   it.each([
     "reflection",
     "group",

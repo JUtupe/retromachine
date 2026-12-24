@@ -127,7 +127,7 @@ describe("retro archive", () => {
     room.addParticipant("ola");
     room.addUser("socket-jan", users[1] as never, "USER");
     room.addParticipant("jan");
-    room.removeUser("socket-ola", "ola");
+    room.removeUser("socket-ola");
     room.onTeamUserRemoved("jan");
     await persistence.finish(room);
 

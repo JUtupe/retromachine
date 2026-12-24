@@ -250,6 +250,20 @@ describe("team authorization through real Socket.IO gateways", () => {
     });
   });
 
+  it("keeps a user in the room when only one of their two tabs closes", async () => {
+    const first = await connect("retro");
+    const second = await connect("retro");
+    await barrier(first);
+
+    first.disconnect();
+    while (room().connectedUsers.size > 1) await new Promise(setImmediate);
+
+    await barrier(second);
+    expect(room().getUsers()).toEqual([
+      expect.objectContaining({ userId: "user-a" }),
+    ]);
+  });
+
   it("does not count a rejected connection as a participant", async () => {
     app.get(AccessTokenService).assertSession = jest
       .fn()

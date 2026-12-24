@@ -71,6 +71,15 @@ export const VoteView = () => {
                       group,
                       ...cards.filter((c) => c.parentCardId === group.id),
                     ];
+                    const groupCardIds = new Set(
+                      groupCards.map((card) => card.id),
+                    );
+                    const userVotes = votes.filter(
+                      (vote) =>
+                        user?.id === vote.voterId &&
+                        groupCardIds.has(vote.parentCardId),
+                    ).length;
+
                     return (
                       <CardGroup
                         key={group.id}
@@ -81,12 +90,6 @@ export const VoteView = () => {
                           const author = teamUsers.find(
                             (user) => user.id === card.authorId,
                           );
-                          const userVotes = votes.filter(
-                            (vote) =>
-                              user?.id === vote.voterId &&
-                              (vote.parentCardId === card.id ||
-                                vote.parentCardId === card.parentCardId),
-                          ).length;
 
                           return (
                             <Card
