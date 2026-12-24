@@ -3,7 +3,7 @@ import { createWarmupState } from "./warmup.object";
 
 const saveAndRestore = (room: RetroRoom, changes: object = {}) => {
   const snapshot: RetroRoomSnapshotV1 = {
-    ...JSON.parse(JSON.stringify(room.getSnapshot())),
+    ...structuredClone(room.getSnapshot()),
     ...changes,
   };
   return RetroRoom.restore(room.id, room.teamId, snapshot);
