@@ -1,3 +1,4 @@
+import type { SocketErrorEvent } from "../socket";
 import type { WarmupPlayer, WarmupState } from "../warmup/warmup";
 import type {
   Card,
@@ -6,15 +7,17 @@ import type {
   User,
   Vote,
 } from "./retroRoom.interface";
+import type { RoomState } from "./stages";
 
-export type RoomState = "warmup" | "reflection" | "group" | "vote" | "discuss";
+export type { RoomState };
 
 export interface TimerChangedEvent {
   timerEnds: number | null; //timestamp
 }
 
 export interface SlotMachineDrawnEvent {
-  highlightedUserId: string;
+  /** Null when nobody in the room has a card. */
+  highlightedUserId: string | null;
   actorId: string;
 }
 
@@ -44,7 +47,7 @@ export interface RoomSyncEvent {
   cards: Card[];
 
   // timer
-  timerEnds: number;
+  timerEnds: number | null;
   serverTime: number;
 
   // group
@@ -65,4 +68,18 @@ export interface RoomSyncEvent {
 export interface WarmupProgressEvent {
   roundId: string;
   players: WarmupPlayer[];
+}
+
+/** Every event the `retro` socket sends, with its payload. */
+export interface RetroEvents {
+  error: SocketErrorEvent;
+  event_room_sync: RoomSyncEvent;
+  event_team_users_change: void;
+  event_close_room: void;
+  event_timer_change: TimerChangedEvent;
+  event_warmup_progress: WarmupProgressEvent;
+  event_column_name_changed: ColumnNameChangedEvent;
+  event_column_description_changed: ColumnDescriptionChangedEvent;
+  event_columns_reordered: ColumnsReorderedEvent;
+  event_slot_machine_drawn: SlotMachineDrawnEvent;
 }

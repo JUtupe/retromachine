@@ -9,7 +9,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
       database: process.env.DATABASE_NAME,
       host: process.env.DATABASE_HOST || "127.0.0.1",
       password: process.env.DATABASE_PASSWORD || "retro",
-      port: parseInt(process.env.DATABASE_PORT, 10) || 3307,
+      port: Number(process.env.DATABASE_PORT) || 3307,
       user: process.env.DATABASE_USER || "root",
     });
     super({ adapter: pool });

@@ -46,6 +46,7 @@ export function validateAccessClaims(value: unknown): AccessClaims {
   const claims = value as Partial<AccessClaims> | null;
   if (
     !claims ||
+    typeof claims.exp !== "number" ||
     !Number.isSafeInteger(claims.exp) ||
     claims.exp <= Date.now() / 1000 ||
     typeof claims.sid !== "string" ||

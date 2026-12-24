@@ -1,10 +1,10 @@
 import type React from "react";
-import { createContext, useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { RetroStartedEvent } from "shared/model/notification/notification.events";
 import { toast } from "sonner";
-import { addAuthTokenChangedListener } from "@/api/auth-session";
 import { useUser } from "@/context/user/UserContext.hook";
+import { useAuthToken } from "@/hooks/useAuthToken";
 
 const NotificationContext = createContext<null>(null);
 
@@ -33,17 +33,7 @@ export const NotificationContextProvider: React.FC<
   const navigate = useNavigate();
   const pathname = useRef(location.pathname);
   const navigateRef = useRef(navigate);
-  const [authToken, setAuthToken] = useState(() =>
-    localStorage.getItem("Bearer"),
-  );
-
-  useEffect(
-    () =>
-      addAuthTokenChangedListener(() =>
-        setAuthToken(localStorage.getItem("Bearer")),
-      ),
-    [],
-  );
+  const authToken = useAuthToken();
 
   useEffect(() => {
     pathname.current = location.pathname;

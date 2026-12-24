@@ -1,6 +1,7 @@
 import type { ExecutionContext, INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import * as request from "supertest";
+import { type PrismaArgs } from "../../test/helpers";
 import { AuthAbilityFactory } from "../auth/auth.ability";
 import { JwtGuard } from "../auth/jwt/jwt.guard";
 import { PrismaService } from "../prisma/prisma.service";
@@ -53,7 +54,9 @@ describe("team security HTTP boundary", () => {
     { id: "member", email: "member@example.com" },
   ];
   const matches = (card: Card, where: Partial<Card>) =>
-    Object.entries(where).every(([key, value]) => card[key] === value);
+    Object.entries(where).every(
+      ([key, value]) => card[key as keyof Card] === value,
+    );
   beforeEach(async () => {
     jest.clearAllMocks();
     cards = [
@@ -73,7 +76,7 @@ describe("team security HTTP boundary", () => {
     ]);
     const prisma = {
       team: {
-        findUniqueOrThrow: async ({ where }) => ({
+        findUniqueOrThrow: async ({ where }: PrismaArgs) => ({
           id: where.id,
           TeamUser: users.map((user) => ({
             user_id: user.id,
@@ -84,7 +87,7 @@ describe("team security HTTP boundary", () => {
         }),
       },
       user: {
-        findFirst: async ({ where }) => {
+        findFirst: async ({ where }: PrismaArgs) => {
           const user = users.find((user) => user.email === where.email);
           return user
             ? { ...user, TeamUsers: [{ role: roles.get(user.id) }] }
@@ -92,16 +95,16 @@ describe("team security HTTP boundary", () => {
         },
       },
       teamUsers: {
-        findUnique: async ({ where }) => {
+        findUnique: async ({ where }: PrismaArgs) => {
           const role = roles.get(where.team_id_user_id.user_id);
           return role ? { role } : null;
         },
-        update: async ({ where, data }) => {
+        update: async ({ where, data }: PrismaArgs) => {
           roles.set(where.team_id_user_id.user_id, data.role);
         },
       },
       reflectionCard: {
-        updateMany: async ({ where, data }) => {
+        updateMany: async ({ where, data }: PrismaArgs) => {
           let count = 0;
           for (const card of cards)
             if (matches(card, where)) {
@@ -110,9 +113,9 @@ describe("team security HTTP boundary", () => {
             }
           return { count };
         },
-        findFirstOrThrow: async ({ where }) =>
+        findFirstOrThrow: async ({ where }: PrismaArgs) =>
           cards.find((card) => matches(card, where)),
-        deleteMany: async ({ where }) => {
+        deleteMany: async ({ where }: PrismaArgs) => {
           const initial = cards.length;
           cards = cards.filter((card) => !matches(card, where));
           return { count: initial - cards.length };

@@ -5,6 +5,7 @@ import {
   type WarmupGameId,
   type WarmupPlayerState,
 } from "shared/model/warmup/warmup";
+import { present } from "../../../../test/helpers";
 import {
   COUNTDOWN_MS,
   createWarmupState,
@@ -33,7 +34,7 @@ const startedGame = (gameId: WarmupGameId, userIds: string[]) => {
       return warmup.recordProgress(
         userId,
         {
-          roundId: warmup.toState().round.id,
+          roundId: present(warmup.toState().round).id,
           seq,
           state,
           score,
@@ -45,7 +46,7 @@ const startedGame = (gameId: WarmupGameId, userIds: string[]) => {
       );
     },
     player: (userId: string) =>
-      warmup.toState().round.players.find((item) => item.userId === userId),
+      warmup.toState().round?.players.find((item) => item.userId === userId),
     status: () => warmup.toState().status,
   };
 };
@@ -147,7 +148,7 @@ describe("Warmup round", () => {
     game.send("b", START + 4000, "out", 5);
     expect(game.warmup.advance(START + 4000)).toBe(false);
 
-    const delay = game.warmup.getAdvanceDelay(START + 4000);
+    const delay = present(game.warmup.getAdvanceDelay(START + 4000));
     expect(delay).toBeLessThan(1000);
     expect(game.warmup.advance(START + 4000 + delay)).toBe(true);
     expect(game.status()).toBe("finished");
@@ -227,12 +228,12 @@ describe("Warmup round", () => {
 
   it("can be played again with a new seed", () => {
     const game = startedGame("moles", ["a"]);
-    const first = game.warmup.toState().round;
+    const first = present(game.warmup.toState().round);
     game.send("a", START + 16_000, "finished", 12);
     game.warmup.advance(START + 16_000);
 
     expect(game.warmup.startGame(["a", "b"], NOW + 60_000)).toBe(true);
-    const second = game.warmup.toState().round;
+    const second = present(game.warmup.toState().round);
     expect(second.id).not.toBe(first.id);
     expect(second.players).toEqual([
       { userId: "a", state: "playing", score: 0, x: 0, y: 0 },

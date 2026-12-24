@@ -1,9 +1,10 @@
 import { ForbiddenException } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { requireEnv } from "../../common/env";
 
 export const REFRESH_COOKIE = "rm_refresh";
 export const STATE_COOKIE = "rm_oauth_binding";
-export const webOrigin = () => new URL(process.env.CALLBACK_URL).origin;
+export const webOrigin = () => new URL(requireEnv("CALLBACK_URL")).origin;
 export const cookieOptions = (path: string) => ({
   httpOnly: true,
   secure: webOrigin().startsWith("https:"),

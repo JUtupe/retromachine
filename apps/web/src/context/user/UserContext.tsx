@@ -1,7 +1,7 @@
 import { AxiosError } from "axios";
 import type React from "react";
 import { createContext, useCallback, useEffect, useState } from "react";
-import type { AuthParams } from "shared/model/auth/Auth.interface";
+import type { AuthParams } from "shared/model/auth/auth.interface";
 import type { UserWithTeamsResponse } from "shared/model/user/user.response";
 import { AuthService } from "@/api/Auth.service";
 import {

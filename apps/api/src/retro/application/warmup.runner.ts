@@ -44,20 +44,20 @@ export class WarmupRunner {
   }
 
   async startDraw(room: RetroRoom) {
-    if (!room.warmup.startDraw()) return;
+    if (!room.warmup?.startDraw()) return;
     this.scheduleAdvance(room);
     await this.output.syncRoom(room);
   }
 
   async toggleSkip(room: RetroRoom, userId: string, gameId: WarmupGameId) {
-    if (!room.warmup.toggleSkip(userId, gameId)) return;
+    if (!room.warmup?.toggleSkip(userId, gameId)) return;
     await this.output.syncRoom(room);
   }
 
   /** Everyone who is in the room now plays. */
   async startGame(room: RetroRoom) {
     const userIds = room.getUsers().map(({ userId }) => userId);
-    if (!room.warmup.startGame(userIds)) return;
+    if (!room.warmup?.startGame(userIds)) return;
     this.scheduleAdvance(room);
     await this.output.syncRoom(room);
   }
@@ -67,13 +67,13 @@ export class WarmupRunner {
     userId: string,
     progress: WarmupProgressCommand,
   ) {
-    if (!room.warmup.recordProgress(userId, progress)) return;
+    if (!room.warmup?.recordProgress(userId, progress)) return;
     this.scheduleProgress(room);
     if (progress.state !== "playing") await this.advance(room);
   }
 
   private async advance(room: RetroRoom) {
-    const hasChanged = room.warmup.advance();
+    const hasChanged = room.warmup?.advance();
     this.scheduleAdvance(room);
     if (hasChanged) await this.output.syncRoom(room);
   }
@@ -103,8 +103,10 @@ export class WarmupRunner {
       room.id,
       setTimeout(() => {
         this.progressTimers.delete(room.id);
-        const { isPlaying, progress } = room.warmup;
-        if (isPlaying && progress) this.output.sendProgress(room, progress);
+        const { warmup } = room;
+        if (warmup?.isPlaying && warmup.progress) {
+          this.output.sendProgress(room, warmup.progress);
+        }
       }, PROGRESS_INTERVAL_MS),
     );
   }

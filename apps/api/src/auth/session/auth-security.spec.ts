@@ -1,5 +1,6 @@
 import { JwtService } from "@nestjs/jwt";
 import type { Request, Response } from "express";
+import { type PrismaArgs, present } from "../../../test/helpers";
 import { PrismaService } from "../../prisma/prisma.service";
 import { AuthController } from "../auth.controller";
 import { GoogleStrategy } from "../google/google.strategy";
@@ -44,11 +45,11 @@ const setup = () => {
   >();
   const prisma = {
     oAuthState: {
-      create: async ({ data }) => {
+      create: async ({ data }: PrismaArgs) => {
         states.set(data.hash, data);
         return data;
       },
-      deleteMany: async ({ where }) => {
+      deleteMany: async ({ where }: PrismaArgs) => {
         let count = 0;
         for (const [id, item] of states) {
           if (
@@ -67,7 +68,7 @@ const setup = () => {
       },
     },
     authSession: {
-      create: async ({ data }) => {
+      create: async ({ data }: PrismaArgs) => {
         const session = {
           id: String(sessions.size + 1),
           user_id: data.user_id,
@@ -81,7 +82,7 @@ const setup = () => {
         });
         return session;
       },
-      findFirst: async ({ where }) => {
+      findFirst: async ({ where }: PrismaArgs) => {
         const session = sessions.get(where.id);
         return session &&
           !session.revoked_at &&
@@ -91,7 +92,7 @@ const setup = () => {
           ? session
           : null;
       },
-      updateMany: async ({ where, data }) => {
+      updateMany: async ({ where, data }: PrismaArgs) => {
         const item = sessions.get(where.id);
         if (!item) return { count: 0 };
         Object.assign(item, data);
@@ -99,7 +100,7 @@ const setup = () => {
       },
     },
     authRefreshToken: {
-      findUnique: async ({ where }) => {
+      findUnique: async ({ where }: PrismaArgs) => {
         const token = tokens.get(where.hash);
         return token
           ? {
@@ -108,11 +109,12 @@ const setup = () => {
             }
           : null;
       },
-      updateMany: async ({ where, data }) => {
+      updateMany: async ({ where, data }: PrismaArgs) => {
         const token = tokens.get(where.hash);
         const session = token && sessions.get(token.session_id);
         if (
           !token ||
+          !session ||
           token.used_at ||
           session.revoked_at ||
           session.expires_at <= new Date()
@@ -121,12 +123,13 @@ const setup = () => {
         Object.assign(token, data);
         return { count: 1 };
       },
-      create: async ({ data }) => {
+      create: async ({ data }: PrismaArgs) => {
         tokens.set(data.hash, { ...data, used_at: null });
         return data;
       },
     },
-    $transaction: async (callback) => callback(prisma),
+    $transaction: async (callback: (client: unknown) => unknown) =>
+      callback(prisma),
   };
   return {
     user,
@@ -167,7 +170,7 @@ afterAll(() => {
 
 describe("OAuth state across instances", () => {
   const begin = async (states: OAuthStateService) => {
-    let binding: string;
+    let binding = "";
     const response = {
       cookie: (_name: string, value: string) => {
         binding = value;
@@ -191,7 +194,7 @@ describe("OAuth state across instances", () => {
     expect(results.sort()).toEqual([false, true]);
     expect(await a.consume(request(binding), state)).toBe(false);
     const expired = await begin(a);
-    store.states.get(hashSecret(expired.state)).expires_at = new Date(
+    present(store.states.get(hashSecret(expired.state))).expires_at = new Date(
       Date.now() - 1,
     );
     expect(await b.consume(request(expired.binding), expired.state)).toBe(
@@ -293,7 +296,9 @@ describe("bounded access and rotating refresh sessions", () => {
     const claims = new AccessTokenService(jwt, store.prisma).verify(
       expired.access_token,
     );
-    store.sessions.get(claims.sid).expires_at = new Date(Date.now() - 1);
+    present(store.sessions.get(claims.sid)).expires_at = new Date(
+      Date.now() - 1,
+    );
     await expect(sessions.refresh(expired.refresh_token)).rejects.toThrow();
   });
 });

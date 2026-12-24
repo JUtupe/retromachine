@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { getTopics } from "shared/model/retro/topics";
 import {
   Card,
   CardActions,
@@ -16,6 +18,7 @@ export const VoteView = () => {
   const { columns, cards, teamUsers, votes, maxVotes, addVote, removeVote } =
     useRetro();
   const { user } = useUser();
+  const topics = useMemo(() => getTopics(cards, votes), [cards, votes]);
 
   const votesLeft =
     maxVotes - votes.filter((vote) => user?.id === vote.voterId).length;
@@ -52,8 +55,6 @@ export const VoteView = () => {
       </div>
       <ColumnTabs columns={columns}>
         {columns?.map((column) => {
-          const columnCards = cards.filter((c) => c.columnId === column.id);
-
           return (
             <Column
               className={"pb-22"}
@@ -64,29 +65,20 @@ export const VoteView = () => {
               }}
             >
               <div className="flex flex-col gap-2">
-                {columnCards
-                  .filter((c) => c.parentCardId === null)
-                  .map((group) => {
-                    const groupCards = [
-                      group,
-                      ...cards.filter((c) => c.parentCardId === group.id),
-                    ];
-                    const groupCardIds = new Set(
-                      groupCards.map((card) => card.id),
-                    );
-                    const userVotes = votes.filter(
-                      (vote) =>
-                        user?.id === vote.voterId &&
-                        groupCardIds.has(vote.parentCardId),
+                {topics
+                  .filter((topic) => topic.cards[0].columnId === column.id)
+                  .map((topic) => {
+                    const userVotes = topic.votes.filter(
+                      (vote) => user?.id === vote.voterId,
                     ).length;
 
                     return (
                       <CardGroup
-                        key={group.id}
+                        key={topic.id}
                         columnId={column.id}
-                        parentCardId={group.id}
+                        parentCardId={topic.id}
                       >
-                        {groupCards.map((card, index) => {
+                        {topic.cards.map((card, index) => {
                           const author = teamUsers.find(
                             (user) => user.id === card.authorId,
                           );
@@ -105,7 +97,7 @@ export const VoteView = () => {
                                   id: card.authorId,
                                 }}
                               />
-                              {groupCards.length === index + 1 && (
+                              {topic.cards.length === index + 1 && (
                                 <CardActions>
                                   <CardVotesCounter
                                     className={"h-full"}

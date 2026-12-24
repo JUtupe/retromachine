@@ -2,15 +2,16 @@ import { Injectable } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
 import { Strategy, type VerifyCallback } from "passport-google-oauth20";
 import type { StateStore } from "passport-oauth2";
+import { requireEnv } from "../../common/env";
 import { OAuthStateService } from "../session/oauth-state.service";
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy) {
   constructor(states: OAuthStateService) {
     super({
-      clientID: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_SECRET,
-      callbackURL: process.env.CALLBACK_URL,
+      clientID: requireEnv("GOOGLE_CLIENT_ID"),
+      clientSecret: requireEnv("GOOGLE_SECRET"),
+      callbackURL: requireEnv("CALLBACK_URL"),
       // Structurally compatible; only verify() is used (see OAuthStateService).
       store: states as unknown as StateStore,
       scope: ["email", "profile"],

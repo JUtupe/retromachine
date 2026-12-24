@@ -1,13 +1,9 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {
-  ClearPokerTableCommand,
-  RevealPokerCardsCommand,
-  SelectPokerCardCommand,
-  SelectPokerDeckCommand,
-} from "shared/model/poker/poker.commands";
+import type { PokerCommands } from "shared/model/poker/poker.commands";
 import type {
   ActivePokerUser,
+  PokerEvents,
   PokerSyncEvent,
 } from "shared/model/poker/poker.events";
 import type {
@@ -15,9 +11,7 @@ import type {
   PokerDeck,
   PokerDeckId,
 } from "shared/model/poker/poker.types";
-import io, { type Socket } from "socket.io-client";
-import { toast } from "sonner";
-import { addAuthTokenChangedListener } from "@/api/auth-session";
+import { type AppSocket, connectSocket } from "@/api/socket";
 import readySingleSound from "@/assets/sounds/ready-single.wav";
 import {
   INITIAL_POKER_DECK,
@@ -26,6 +20,7 @@ import {
 } from "@/context/poker/PokerContext.context";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useAudio } from "@/hooks/useAudio";
+import { useAuthToken } from "@/hooks/useAuthToken";
 
 type PokerContextParams = {
   teamId: string;
@@ -40,36 +35,19 @@ export const PokerContextProvider: React.FC<
   useEffect(() => {
     playAudioRef.current = playAudio;
   }, [playAudio]);
-  const socket = useRef<Socket>(undefined);
+  const socket = useRef<AppSocket<PokerEvents, PokerCommands>>(undefined);
   const [deck, setDeck] = useState<PokerDeck>(INITIAL_POKER_DECK);
   const [cardsRevealed, setCardsRevealed] = useState(false);
   const [selectedCard, setSelectedCard] = useState<PokerCard>();
   const [activeUsers, setActiveUsers] = useState<ActivePokerUser[]>([]);
-  const [authToken, setAuthToken] = useState(() =>
-    localStorage.getItem("Bearer"),
-  );
-
-  useEffect(
-    () =>
-      addAuthTokenChangedListener(() =>
-        setAuthToken(localStorage.getItem("Bearer")),
-      ),
-    [],
-  );
+  const authToken = useAuthToken();
 
   useEffect(() => {
-    const createdSocket = io(`${process.env.RETRO_WEB_SOCKET_URL}/poker`, {
-      query: { team_id: teamId },
-      extraHeaders: {
-        // @ts-expect-error Socket.IO accepts the nullable localStorage result.
-        Authorization: authToken,
-      },
-      reconnection: true,
-      reconnectionAttempts: Number.POSITIVE_INFINITY,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 8000,
-      randomizationFactor: 0.5,
-    });
+    const createdSocket = connectSocket<PokerEvents, PokerCommands>(
+      "poker",
+      { team_id: teamId },
+      authToken,
+    );
     socket.current = createdSocket;
 
     let hasSynced = false;
@@ -114,41 +92,29 @@ export const PokerContextProvider: React.FC<
       );
     };
 
-    const handleSocketError = (error: unknown) => {
-      console.error(error);
-      toast.error("Wystąpił błąd");
-    };
-
     createdSocket.on("event_poker_sync", handlePokerSync);
     createdSocket.on("event_poker_table_cleared", handleTableCleared);
-    createdSocket.on("error", handleSocketError);
 
     return () => {
-      createdSocket.off("event_poker_sync", handlePokerSync);
-      createdSocket.off("event_poker_table_cleared", handleTableCleared);
-      createdSocket.off("error", handleSocketError);
+      createdSocket.off();
       createdSocket.disconnect();
     };
   }, [teamId, authToken, user?.id]);
 
   const selectDeck = useCallback((nextDeckId: PokerDeckId) => {
-    const command: SelectPokerDeckCommand = { deckId: nextDeckId };
-    socket.current?.emit("command_select_deck", command);
+    socket.current?.emit("command_select_deck", { deckId: nextDeckId });
   }, []);
 
   const selectCard = useCallback((card: PokerCard | null) => {
-    const command: SelectPokerCardCommand = { card };
-    socket.current?.emit("command_select_card", command);
+    socket.current?.emit("command_select_card", { card });
   }, []);
 
   const revealCards = useCallback(() => {
-    const command: RevealPokerCardsCommand = {};
-    socket.current?.emit("command_reveal_cards", command);
+    socket.current?.emit("command_reveal_cards", {});
   }, []);
 
   const clearTable = useCallback(() => {
-    const command: ClearPokerTableCommand = {};
-    socket.current?.emit("command_clear_table", command);
+    socket.current?.emit("command_clear_table", {});
   }, []);
 
   const contextValue = useMemo<PokerContextValue>(

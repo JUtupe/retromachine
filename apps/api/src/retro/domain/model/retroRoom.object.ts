@@ -7,11 +7,12 @@ import {
   User,
   Vote,
 } from "shared/model/retro/retroRoom.interface";
+import { getTopics, rankTopics } from "shared/model/retro/topics";
 import { UserRole } from "shared/model/user/user.role";
 import { isWarmupGameId, type WarmupState } from "shared/model/warmup/warmup";
 import { createWarmupState, Warmup } from "./warmup.object";
 
-type RetroTask = Task & { parentCardId: string };
+type RetroTask = Task & { parentCardId: string | null };
 type SerializedRetroTask = Omit<RetroTask, "created_at" | "updated_at"> & {
   created_at: string;
   updated_at: string;
@@ -86,7 +87,7 @@ export class RetroRoom {
   people?: RetroPerson[];
 
   roomState: RoomState = "reflection";
-  timerEnds?: number = null;
+  timerEnds: number | null = null;
   cards: Card[] = [];
 
   createdDate: Date = new Date();
@@ -96,13 +97,13 @@ export class RetroRoom {
   slotMachineVisible = false;
   userIdsQueue: Set<string> = new Set();
   highlightedUserId: string | null = null;
-  maxVotes?: number = 3;
+  maxVotes = 3;
 
   // vote
   votes: Vote[] = [];
 
   // discuss
-  discussionCardId = null;
+  discussionCardId: string | null = null;
   tasks: RetroTask[] = [];
 
   readonly warmup: Warmup | null;
@@ -115,6 +116,10 @@ export class RetroRoom {
   ) {
     this.warmup = warmup && new Warmup(warmup);
     this.roomState = warmup ? "warmup" : "reflection";
+  }
+
+  hasColumn(columnId: string): boolean {
+    return this.retroColumns.some((column) => column.id === columnId);
   }
 
   changeColumnName(columnId: string, name: string) {
@@ -271,32 +276,19 @@ export class RetroRoom {
     return roomData;
   }
 
+  /** When there is not enough room for all votes of a user, the oldest stay. */
   setVoteAmount(value: number) {
     this.maxVotes = value;
 
-    const userVotes = {};
-
-    const votesCopy = [...this.votes];
-    votesCopy.reverse();
-
-    const filteredVotes = votesCopy.filter((vote) => {
-      let voter = userVotes[vote.voterId];
-
-      if (!voter) {
-        userVotes[vote.voterId] = { amount: 0 };
-        voter = userVotes[vote.voterId];
-      }
-
-      if (voter.amount < this.maxVotes) {
-        userVotes[vote.voterId].amount++;
-        return true;
-      }
-
-      return false;
-    });
-
-    filteredVotes.reverse();
-    this.votes = filteredVotes;
+    const keptVotes = new Map<string, number>();
+    this.votes = this.votes
+      .toReversed()
+      .filter(({ voterId }) => {
+        const kept = keptVotes.get(voterId) ?? 0;
+        keptVotes.set(voterId, kept + 1);
+        return kept < value;
+      })
+      .toReversed();
   }
 
   onTeamUserAdded(userId: string) {
@@ -383,7 +375,7 @@ export class RetroRoom {
     if (
       !card ||
       !parentCard ||
-      !this.retroColumns.some((column) => column.id === parentCard.columnId) ||
+      !this.hasColumn(parentCard.columnId) ||
       card.id === parentCardId ||
       card.parentCardId === parentCardId ||
       parentCard.parentCardId !== null
@@ -404,11 +396,17 @@ export class RetroRoom {
     return true;
   }
 
-  addVote(userId: string, parentCardId: string) {
-    this.votes.unshift({
-      parentCardId,
-      voterId: userId,
-    });
+  /** False when the user has no votes left or the card is gone. */
+  addVote(userId: string, parentCardId: string): boolean {
+    const givenVotes = this.votes.filter((vote) => vote.voterId === userId);
+    if (
+      givenVotes.length >= this.maxVotes ||
+      !this.cards.some((card) => card.id === parentCardId)
+    ) {
+      return false;
+    }
+    this.votes.unshift({ parentCardId, voterId: userId });
+    return true;
   }
 
   addTask(task: RetroTask) {
@@ -418,7 +416,7 @@ export class RetroRoom {
   moveCardToColumn(cardId: string, columnId: string): boolean {
     if (
       !this.cards.some((card) => card.id === cardId) ||
-      !this.retroColumns.some((column) => column.id === columnId)
+      !this.hasColumn(columnId)
     ) {
       return false;
     }
@@ -445,16 +443,12 @@ export class RetroRoom {
 
   /** Takes back a vote for the topic, whichever of its cards it was given to. */
   removeVote(userId: string, cardId: string): boolean {
-    const topicId = this.getTopicId(cardId);
-    if (!topicId) return false;
-
-    const voteIndex = this.votes.findIndex(
-      (vote) =>
-        vote.voterId === userId &&
-        this.getTopicId(vote.parentCardId) === topicId,
+    const topic = getTopics(this.cards, this.votes).find(({ cards }) =>
+      cards.some((card) => card.id === cardId),
     );
-    if (voteIndex === -1) return false;
-    this.votes.splice(voteIndex, 1);
+    const removed = topic?.votes.find((vote) => vote.voterId === userId);
+    if (!removed) return false;
+    this.votes = this.votes.filter((vote) => vote !== removed);
     return true;
   }
 
@@ -480,14 +474,8 @@ export class RetroRoom {
   }
 
   changeDiscussionCard(cardId: string): boolean {
-    const card = this.cards.find((item) => item.id === cardId);
-    if (
-      !card ||
-      card.parentCardId !== null ||
-      cardId === this.discussionCardId
-    ) {
-      return false;
-    }
+    const isTopic = getTopics(this.cards).some((topic) => topic.id === cardId);
+    if (!isTopic || cardId === this.discussionCardId) return false;
     this.discussionCardId = cardId;
     this.clearUsersReady();
     return true;
@@ -500,12 +488,6 @@ export class RetroRoom {
     this.cards.push(card);
 
     return card;
-  }
-
-  /** The id of the card that leads the topic with this card. */
-  private getTopicId(cardId: string): string | undefined {
-    const card = this.cards.find((it) => it.id === cardId);
-    return card?.parentCardId ?? card?.id;
   }
 
   /** The rest of the topic stays together and keeps its votes and tasks. */
@@ -539,26 +521,8 @@ export class RetroRoom {
   }
 
   private initDiscussionCard() {
-    const sortedCards = this.cards
-      .filter((c) => c.parentCardId === null)
-      .map((parent) => {
-        const groupCards = [
-          parent,
-          ...this.cards.filter((c) => c.parentCardId === parent.id),
-        ];
-        const count = groupCards
-          .map((c) => this.votes.filter((v) => v.parentCardId === c.id).length)
-          .reduce((a, c) => a + c, 0);
-
-        return {
-          parentCardId: parent.id,
-          cards: groupCards,
-          votes: count,
-        };
-      })
-      .sort((a, b) => b.votes - a.votes);
-
-    this.discussionCardId = sortedCards[0]?.parentCardId ?? null;
+    const [first] = rankTopics(getTopics(this.cards, this.votes));
+    this.discussionCardId = first?.id ?? null;
   }
 
   drawMachine() {
@@ -577,7 +541,7 @@ export class RetroRoom {
     const randomUserId =
       userIdsArray[Math.floor(Math.random() * userIdsArray.length)];
 
-    this.highlightedUserId = randomUserId;
+    this.highlightedUserId = randomUserId ?? null;
     this.userIdsQueue.delete(randomUserId);
   }
 

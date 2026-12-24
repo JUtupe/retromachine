@@ -5,7 +5,13 @@ import { BoardCreatorColumn } from "./BoardCreatorColumn";
 const meta = {
   title: "molecules/BoardCreatorColumn",
   component: BoardCreatorColumn,
-  args: { id: "went-well", onChange: () => {}, onDelete: () => {} },
+  args: {
+    id: "went-well",
+    name: "",
+    desc: "",
+    onChange: () => {},
+    onDelete: () => {},
+  },
 } satisfies Meta<typeof BoardCreatorColumn>;
 
 export default meta;

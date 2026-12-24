@@ -1,9 +1,9 @@
 import { CircleHelpIcon } from "lucide-react";
 import type React from "react";
 import { useId, useState } from "react";
-import type { RoomState } from "shared/model/retro/retro.events";
+import type { RoomState } from "shared/model/retro/stages";
 import { cn } from "@/lib/utils";
-import { RETRO_STAGES } from "./stages";
+import { STAGE_INFO } from "./stages";
 
 interface StageHelpProps {
   roomState: RoomState;
@@ -22,9 +22,7 @@ export const StageHelp: React.FC<StageHelpProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const stage = RETRO_STAGES.find((s) => s.state === roomState);
-
-  if (!stage) return null;
+  const stage = STAGE_INFO[roomState];
 
   return (
     <div

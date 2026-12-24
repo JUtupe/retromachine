@@ -2,7 +2,7 @@ import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import type { WarmupProgressCommand } from "shared/model/retro/retro.commands";
 import type { WarmupGameId, WarmupRound } from "shared/model/warmup/warmup";
-import type { WarmupProgressListener } from "@/context/retro/RetroContext";
+import type { WarmupProgressListener } from "@/context/retro/RetroContext.context";
 import { createStage, type Stage, type StagePerson } from "./stage/createStage";
 import { WARMUP_CHANNELS } from "./warmupChannels";
 

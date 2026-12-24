@@ -113,6 +113,7 @@ export class Warmup {
     const player = round?.players.find((item) => item.userId === userId);
     const lastSeq = this.lastMessages.get(userId)?.seq ?? -1;
     if (
+      !round ||
       !player ||
       !isPlaying(player) ||
       progress.roundId !== round.id ||
@@ -132,7 +133,7 @@ export class Warmup {
   /** Does what is due by `now`; true when it changed the state. */
   advance(now = Date.now()): boolean {
     if (this.state.status === "drawing") {
-      if (now < this.state.drawEndsAt) return false;
+      if (now < (this.state.drawEndsAt ?? now)) return false;
       this.reveal();
       return true;
     }
@@ -149,7 +150,7 @@ export class Warmup {
   /** How long to wait before the next `advance`; null when nothing is pending. */
   getAdvanceDelay(now = Date.now()): number | null {
     if (this.state.status === "drawing") {
-      return Math.max(1, this.state.drawEndsAt - now);
+      return Math.max(1, (this.state.drawEndsAt ?? now) - now);
     }
     if (!this.isPlaying) return null;
     if (this.lastStandingSince === null) return CHECK_INTERVAL_MS;
@@ -208,6 +209,8 @@ export class Warmup {
   }
 
   private currentGame(): WarmupGame {
-    return WARMUP_GAMES.find(({ id }) => id === this.state.gameId);
+    const game = WARMUP_GAMES.find(({ id }) => id === this.state.gameId);
+    if (!game) throw new Error("The warmup has no game");
+    return game;
   }
 }

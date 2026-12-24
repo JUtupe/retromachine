@@ -8,6 +8,7 @@
     "dev": "vite --host",
     "build": "dotenvx run -f ../../.env -- vite build && dotenvx run -f ../../.env -- vite build --ssr entry-prerender.tsx --outDir ../.prerender --emptyOutDir && node scripts/prerender.mjs",
     "start": "vite preview --port 8080",
+    "typecheck": "tsc --noEmit",
     "test": "dotenvx run -f ../../.env -- npx playwright test",
     "test:cleanup": "dotenvx run -f ../../.env --env E2E_CLEANUP=1 -- npx playwright test --project=cleanup",
     "test:ui": "dotenvx run -f ../../.env -- npm run test -- --ui",

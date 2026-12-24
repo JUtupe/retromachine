@@ -9,13 +9,15 @@ import { MESSAGE_METADATA } from "@nestjs/websockets/constants";
 import {
   MAX_VOTES_PER_USER,
   MAX_WARMUP_SCORE,
+  type RetroCommands,
 } from "shared/model/retro/retro.commands";
+import { isRoomState } from "shared/model/retro/stages";
 import { isWarmupGameId } from "shared/model/warmup/warmup";
-import { validate as isRoomState } from "./roomstate.validator";
 
 const MAX_DATE_TIMESTAMP = 8_640_000_000_000_000;
 
 type RecordValue = Record<string, unknown>;
+type Check = (value: unknown) => boolean;
 
 function isPlainObject(value: unknown): value is RecordValue {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -40,113 +42,111 @@ function safeCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
+const isBoolean: Check = (value) => typeof value === "boolean";
+
+const isOwnerId: Check = (value) => value === null || nonemptyString(value);
+
+const isTimestamp: Check = (value) =>
+  value === null || (safeCount(value) && value <= MAX_DATE_TIMESTAMP);
+
+const isVotesAmount: Check = (value) =>
+  safeCount(value) && value <= MAX_VOTES_PER_USER;
+
 const isBetween =
-  (min: number, max: number) =>
-  (value: unknown): boolean =>
+  (min: number, max: number): Check =>
+  (value) =>
     typeof value === "number" && value >= min && value <= max;
 
-const isWarmupPlayerState = (value: unknown) =>
+const isWarmupPlayerState: Check = (value) =>
   value === "playing" || value === "out" || value === "finished";
 
-type Validator = (data: unknown) => boolean;
-const hasFields =
-  (fields: Record<string, (value: unknown) => boolean>): Validator =>
-  (data) =>
-    isPlainObject(data) &&
-    Object.entries(fields).every(([field, validate]) => validate(data[field]));
+/** What every field of a command has to be. */
+const COMMAND_FIELDS: {
+  [Name in keyof RetroCommands]: {
+    [Field in keyof RetroCommands[Name]]-?: Check;
+  };
+} = {
+  command_ready: { readyState: isBoolean },
+  command_room_state: { roomState: isRoomState },
+  command_timer_change: { timestamp: isTimestamp },
+  command_close_room: {},
 
-const stringField = (field: string) => ({ [field]: nonemptyString });
-const booleanField = (field: string) => ({
-  [field]: (value: unknown) => typeof value === "boolean",
-});
-const marker: Validator = (data) =>
-  data === undefined || data === null || isPlainObject(data);
-
-const COMMAND_VALIDATORS: Record<string, Validator> = {
-  command_ready: hasFields(booleanField("readyState")),
-  command_start_warmup_draw: marker,
-  command_toggle_warmup_skip: hasFields({ gameId: isWarmupGameId }),
-  command_start_warmup_game: marker,
-  command_warmup_progress: hasFields({
-    ...stringField("roundId"),
+  command_start_warmup_draw: {},
+  command_start_warmup_game: {},
+  command_toggle_warmup_skip: { gameId: isWarmupGameId },
+  command_warmup_progress: {
+    roundId: nonemptyString,
     seq: safeCount,
     state: isWarmupPlayerState,
     score: isBetween(0, MAX_WARMUP_SCORE),
     x: isBetween(0, 1),
     y: isBetween(0, 1),
-  }),
-  command_change_slot_machine_visibility: hasFields(booleanField("isVisible")),
-  command_draw_slot_machine: marker,
-  command_creating_task_state: hasFields(booleanField("creatingTaskState")),
-  command_create_card: hasFields({
-    ...stringField("id"),
-    ...stringField("text"),
-    ...stringField("columnId"),
-  }),
-  command_update_card: hasFields({
-    ...stringField("cardId"),
-    ...stringField("text"),
-  }),
-  command_delete_card: hasFields(stringField("cardId")),
-  command_write_state: hasFields({
-    ...booleanField("writeState"),
-    ...stringField("columnId"),
-  }),
-  command_change_column_name: hasFields({
-    ...stringField("columnId"),
-    ...stringField("name"),
-  }),
-  command_change_column_description: hasFields({
-    ...stringField("columnId"),
+  },
+
+  command_create_card: {
+    id: nonemptyString,
+    text: nonemptyString,
+    columnId: nonemptyString,
+  },
+  command_update_card: { cardId: nonemptyString, text: nonemptyString },
+  command_delete_card: { cardId: nonemptyString },
+  command_write_state: { writeState: isBoolean, columnId: nonemptyString },
+  command_change_column_name: {
+    columnId: nonemptyString,
+    name: nonemptyString,
+  },
+  command_change_column_description: {
+    columnId: nonemptyString,
     description: boundedString,
-  }),
-  command_reorder_columns: hasFields({
-    ...stringField("fromColumnId"),
-    ...stringField("toColumnId"),
-  }),
-  command_room_state: hasFields({
-    roomState: isRoomState,
-  }),
-  command_timer_change: hasFields({
-    timestamp: (value: unknown) =>
-      value === null ||
-      (typeof value === "number" &&
-        Number.isSafeInteger(value) &&
-        value >= 0 &&
-        value <= MAX_DATE_TIMESTAMP),
-  }),
-  command_vote_on_card: hasFields(stringField("parentCardId")),
-  command_remove_vote_on_card: hasFields(stringField("parentCardId")),
-  command_change_vote_amount: hasFields({
-    votesAmount: (value: unknown) =>
-      safeCount(value) && value <= MAX_VOTES_PER_USER,
-  }),
-  command_card_add_to_card: hasFields({
-    ...stringField("parentCardId"),
-    ...stringField("cardId"),
-  }),
-  command_move_card_to_column: hasFields({
-    ...stringField("columnId"),
-    ...stringField("cardId"),
-  }),
-  command_close_room: marker,
-  command_create_action_point: hasFields({
+  },
+  command_reorder_columns: {
+    fromColumnId: nonemptyString,
+    toColumnId: nonemptyString,
+  },
+
+  command_card_add_to_card: {
+    parentCardId: nonemptyString,
+    cardId: nonemptyString,
+  },
+  command_move_card_to_column: {
+    columnId: nonemptyString,
+    cardId: nonemptyString,
+  },
+  command_change_slot_machine_visibility: { isVisible: isBoolean },
+  command_draw_slot_machine: {},
+
+  command_vote_on_card: { parentCardId: nonemptyString },
+  command_remove_vote_on_card: { parentCardId: nonemptyString },
+  command_change_vote_amount: { votesAmount: isVotesAmount },
+
+  command_change_discussion_card: { cardId: nonemptyString },
+  command_creating_task_state: { creatingTaskState: isBoolean },
+  command_create_action_point: {
     description: nonemptyString,
-    ownerId: (value: unknown) => value === null || nonemptyString(value),
-  }),
-  command_delete_action_point: hasFields(stringField("taskId")),
-  command_update_action_point: hasFields({
-    ...stringField("taskId"),
+    ownerId: isOwnerId,
+  },
+  command_update_action_point: {
+    taskId: nonemptyString,
     description: boundedString,
-    ownerId: (value: unknown) => value === null || nonemptyString(value),
-  }),
-  command_change_discussion_card: hasFields(stringField("cardId")),
+    ownerId: isOwnerId,
+  },
+  command_delete_action_point: { taskId: nonemptyString },
 };
 
-const validators = new Map(Object.entries(COMMAND_VALIDATORS));
+const fieldsByCommand = new Map<string, Record<string, Check>>(
+  Object.entries(COMMAND_FIELDS),
+);
 
 export function validateRetroCommand(message: string, data: unknown): boolean {
-  return validators.get(message)?.(data) ?? false;
+  const fields = fieldsByCommand.get(message);
+  if (!fields) return false;
+
+  const checks = Object.entries(fields);
+  // A command without fields may come without a payload.
+  if (data === undefined || data === null) return checks.length === 0;
+  return (
+    isPlainObject(data) && checks.every(([field, check]) => check(data[field]))
+  );
 }
 
 @Injectable()

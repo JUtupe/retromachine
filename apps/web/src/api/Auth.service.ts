@@ -1,7 +1,7 @@
 import type {
   AuthParams,
   AuthResponse,
-} from "shared/model/auth/Auth.interface";
+} from "shared/model/auth/auth.interface";
 import { axiosInstance } from "@/api/AxiosInstance";
 
 const loginRequests = new Map<string, Promise<AuthResponse>>();

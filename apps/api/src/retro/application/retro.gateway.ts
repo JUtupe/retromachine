@@ -4,7 +4,6 @@ import { JwtService } from "@nestjs/jwt";
 import {
   type OnGatewayConnection,
   type OnGatewayDisconnect,
-  SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
 } from "@nestjs/websockets";
@@ -33,6 +32,7 @@ import {
   MoveCardToColumnCommand,
   RemoveCardVoteCommand,
   ReorderColumnsCommand,
+  RetroCommands,
   StartWarmupDrawCommand,
   StartWarmupGameCommand,
   ToggleWarmupSkipCommand,
@@ -45,33 +45,49 @@ import {
   WarmupProgressCommand,
 } from "shared/model/retro/retro.commands";
 import {
-  ColumnDescriptionChangedEvent,
-  ColumnNameChangedEvent,
-  ColumnsReorderedEvent,
+  RetroEvents,
   RoomSyncEvent,
   SlotMachineDrawnEvent,
-  TimerChangedEvent,
 } from "shared/model/retro/retro.events";
-import {
-  Card,
-  RetroColumn,
-  User as SocketUser,
-} from "shared/model/retro/retroRoom.interface";
+import { RetroColumn } from "shared/model/retro/retroRoom.interface";
+import type { MessageHandlers } from "shared/model/socket";
 import type { WarmupState } from "shared/model/warmup/warmup";
 import { type Namespace, Socket } from "socket.io";
-import { verifyAccessToken } from "../../auth/session/access-token.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { gatewayCors } from "../../security/gateway-cors";
+import { createCommandDecorator } from "../../security/socket-command";
+import {
+  authenticateSocket,
+  findTeamMember,
+  getHandshakeId,
+  HandshakeError,
+  refuseConnection,
+} from "../../security/socket-handshake";
 import { TeamSocketGuard } from "../../security/team-socket.guard";
 import { TeamSocketAccessService } from "../../security/team-socket-access.service";
+import {
+  canOwnTask,
+  rejectTaskCommand,
+} from "../../task/application/task-command";
 import { areCardsSecret, RetroRoom } from "../domain/model/retroRoom.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
+import {
+  type Access,
+  anyone,
+  type CommandContext,
+  during,
+  facilitator,
+} from "./retro-access";
 import { RetroCommandGuard } from "./retro-command.guard";
 import { RetroWsExceptionFilter } from "./retro-ws-exception.filter";
 import { canTransition } from "./roomstate.validator";
 import { WarmupRunner } from "./warmup.runner";
 
 type SocketId = string;
+
+const RetroCommand = createCommandDecorator<RetroCommands>();
+
+const columnEditor = during("reflection", facilitator);
 
 /** The socket room with all connections of one user to one retro. */
 const getUserRoomId = (retroId: string, userId: string) =>
@@ -83,7 +99,10 @@ const getUserRoomId = (retroId: string, userId: string) =>
 @WebSocketGateway(3001, { cors: gatewayCors, namespace: "retro" })
 export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
-  server: Namespace;
+  server: Namespace<
+    MessageHandlers<RetroCommands>,
+    MessageHandlers<RetroEvents>
+  >;
 
   private users = new Map<
     SocketId,
@@ -99,7 +118,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private warmupRunner: WarmupRunner,
   ) {
     warmupRunner.connect({
-      syncRoom: (room) => this.emitRoomSync(room.id, room),
+      syncRoom: (room) => this.emitRoomSync(room),
       sendProgress: (room, progress) =>
         this.server.to(room.id).emit("event_warmup_progress", progress),
     });
@@ -125,30 +144,18 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   async handleTeamUserAdded(teamId: string, userId: string) {
-    const teamRooms = Array.from(this.retroRooms.values()).filter(
-      (room) => room.teamId === teamId,
-    );
-
-    for (const room of teamRooms) {
+    for (const room of this.getTeamRooms(teamId)) {
       room.onTeamUserAdded(userId);
-
       this.server.to(room.id).emit("event_team_users_change");
-
-      await this.emitRoomSync(room.id, room);
+      await this.emitRoomSync(room);
     }
   }
 
   async handleTeamUserRemoved(teamId: string, userId: string) {
-    const teamRooms = Array.from(this.retroRooms.values()).filter(
-      (room) => room.teamId === teamId,
-    );
-
-    for (const room of teamRooms) {
+    for (const room of this.getTeamRooms(teamId)) {
       room.onTeamUserRemoved(userId);
-
       this.server.to(room.id).emit("event_team_users_change");
-
-      await this.emitRoomSync(room.id, room);
+      await this.emitRoomSync(room);
     }
 
     // Disconnect all user sessions from the team
@@ -166,13 +173,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   async handleTeamDeleted(teamId: string) {
-    const teamRooms = Array.from(this.retroRooms.values()).filter(
-      (room) => room.teamId === teamId,
-    );
-
-    for (const room of teamRooms) {
-      await this.closeRoom(room);
-    }
+    for (const room of this.getTeamRooms(teamId)) await this.closeRoom(room);
   }
 
   async closeStaleRooms(): Promise<number> {
@@ -203,633 +204,441 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   async handleConnection(client: Socket) {
-    const retroId = client.handshake.query.retro_id;
-    if (typeof retroId !== "string" || retroId.trim().length === 0) {
-      this.doException(
-        client,
-        ErrorTypes.Unauthorized,
-        "Invalid retrospective",
-      );
-      return;
-    }
-    const user = this.getUserFromJWT(client);
-    if (
-      typeof user?.google_id !== "string" ||
-      user.google_id.trim().length === 0
-    ) {
-      this.doException(client, ErrorTypes.JwtError, "Invalid token user");
-      return;
-    }
-    const room = this.retroRooms.get(retroId);
-
-    if (!room) {
-      this.doException(
-        client,
-        ErrorTypes.RetrospectiveNotFound,
-        `Retrospective (${retroId}) not found`,
-      );
-      return;
-    }
-
     try {
-      const userQuery = await this.prismaService.user.findFirst({
-        where: {
-          google_id: user.google_id,
-        },
-        include: {
-          TeamUsers: {
-            where: {
-              team_id: room.teamId,
-            },
-          },
-        },
-      });
-
-      if (!userQuery || userQuery.TeamUsers.length === 0) {
-        this.doException(
-          client,
-          ErrorTypes.UserNotFound,
-          `User (${user.google_id}) not found or is not a member of the retrospective team`,
+      const retroId = getHandshakeId(client, "retro_id");
+      const { id: userId } = authenticateSocket(client, this.jwtService);
+      const room = this.retroRooms.get(retroId);
+      if (!room) {
+        throw new HandshakeError(
+          ErrorTypes.RetrospectiveNotFound,
+          `Retrospective (${retroId}) not found`,
         );
-        return;
       }
+      const { user, role } = await findTeamMember(
+        this.prismaService,
+        room.teamId,
+        userId,
+      );
 
-      const userRole = userQuery.TeamUsers.at(0).role;
-
-      room.addUser(client.id, userQuery, userRole);
-
+      room.addUser(client.id, user, role);
       this.users.set(client.id, {
-        user: userQuery,
+        user,
         teamId: room.teamId,
         roomId: room.id,
       });
-
-      this.accessService.register(client, room.teamId, userQuery.id, (role) => {
+      this.accessService.register(client, room.teamId, user.id, (role) => {
         const roomUser = room.connectedUsers.get(client.id);
         if (roomUser) roomUser.role = role;
       });
-      try {
-        await this.accessService.authorize(client);
-      } catch {
-        room.removeUser(client.id);
-        this.doException(client, ErrorTypes.Unauthorized, "Team access denied");
-        return;
-      }
+      await this.accessService.authorize(client);
 
-      client.join([retroId, getUserRoomId(retroId, userQuery.id)]);
-
-      room.addParticipant(userQuery.id);
-      await this.emitRoomSync(room.id, room);
-    } catch {
+      client.join([room.id, getUserRoomId(room.id, user.id)]);
+      room.addParticipant(user.id);
+      await this.emitRoomSync(room);
+    } catch (reason) {
       this.handleDisconnect(client);
-      this.doException(client, ErrorTypes.Unauthorized, "Connection rejected");
+      refuseConnection(client, reason);
     }
   }
 
-  @SubscribeMessage("command_ready")
+  handleDisconnect(client: Socket) {
+    this.accessService.unregister(client);
+    const entry = this.users.get(client.id);
+    if (!entry) return;
+
+    this.users.delete(client.id);
+    const room = this.retroRooms.get(entry.roomId);
+    if (!room) return;
+
+    room.removeUser(client.id);
+    this.sendRoomSync(room.getRoomSyncData());
+  }
+
+  @RetroCommand("command_ready")
   async handleReady(client: Socket, { readyState }: UpdateReadyStateCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (roomUser.isReady !== readyState) {
-      roomUser.isReady = readyState;
-
-      await this.emitRoomSync(roomId, room);
-    }
+    await this.changeRoom(client, anyone, ({ user }) => {
+      if (user.isReady === readyState) return false;
+      user.isReady = readyState;
+      return true;
+    });
   }
 
-  @SubscribeMessage("command_start_warmup_draw")
+  @RetroCommand("command_room_state")
+  async handleRoomState(client: Socket, { roomState }: UpdateRoomStateCommand) {
+    await this.changeRoom(client, facilitator, ({ room }) => {
+      if (!canTransition(room, roomState)) return false;
+      room.changeState(roomState);
+      return true;
+    });
+  }
+
+  @RetroCommand("command_timer_change")
+  async handleChangeTimer(client: Socket, { timestamp }: ChangeTimerCommand) {
+    await this.run(client, facilitator, async ({ room }) => {
+      if (room.timerEnds === timestamp) return;
+      room.timerEnds = timestamp;
+
+      await this.roomPersistence.persist(room);
+      this.server
+        .to(room.id)
+        .emit("event_timer_change", { timerEnds: timestamp });
+    });
+  }
+
+  @RetroCommand("command_close_room")
+  async handleCloseRoom(client: Socket) {
+    await this.run(client, facilitator, ({ room }) => this.closeRoom(room));
+  }
+
+  // warmup
+
+  @RetroCommand("command_start_warmup_draw")
   async handleStartWarmupDraw(client: Socket, _: StartWarmupDrawCommand) {
-    const room = this.getWarmupRoom(client);
-    if (!room || !this.isRoomAdmin(client, room)) return;
-    await this.warmupRunner.startDraw(room);
+    await this.run(client, during("warmup", facilitator), ({ room }) =>
+      this.warmupRunner.startDraw(room),
+    );
   }
 
-  @SubscribeMessage("command_toggle_warmup_skip")
+  @RetroCommand("command_start_warmup_game")
+  async handleStartWarmupGame(client: Socket, _: StartWarmupGameCommand) {
+    await this.run(client, during("warmup", facilitator), ({ room }) =>
+      this.warmupRunner.startGame(room),
+    );
+  }
+
+  @RetroCommand("command_toggle_warmup_skip")
   async handleToggleWarmupSkip(
     client: Socket,
     { gameId }: ToggleWarmupSkipCommand,
   ) {
-    const room = this.getWarmupRoom(client);
-    if (!room) return;
-    const { userId } = room.connectedUsers.get(client.id);
-    await this.warmupRunner.toggleSkip(room, userId, gameId);
+    await this.run(client, during("warmup", anyone), ({ room, user }) =>
+      this.warmupRunner.toggleSkip(room, user.userId, gameId),
+    );
   }
 
-  @SubscribeMessage("command_start_warmup_game")
-  async handleStartWarmupGame(client: Socket, _: StartWarmupGameCommand) {
-    const room = this.getWarmupRoom(client);
-    if (!room || !this.isRoomAdmin(client, room)) return;
-    await this.warmupRunner.startGame(room);
-  }
-
-  @SubscribeMessage("command_warmup_progress")
+  @RetroCommand("command_warmup_progress")
   async handleWarmupProgress(client: Socket, progress: WarmupProgressCommand) {
-    const room = this.getWarmupRoom(client);
-    if (!room) return;
-    const { userId } = room.connectedUsers.get(client.id);
-    await this.warmupRunner.recordProgress(room, userId, progress);
+    await this.run(client, during("warmup", anyone), ({ room, user }) =>
+      this.warmupRunner.recordProgress(room, user.userId, progress),
+    );
   }
 
-  @SubscribeMessage("command_change_slot_machine_visibility")
+  // reflection
+
+  @RetroCommand("command_create_card")
+  async handleNewCard(client: Socket, { text, columnId }: CreateCardCommand) {
+    await this.changeRoom(client, anyone, ({ room, user }) => {
+      if (text.trim().length === 0 || !room.hasColumn(columnId)) return false;
+      room.cards.unshift({
+        id: uuid(),
+        text: text.slice(0, MAX_CARD_TEXT_LENGTH),
+        columnId,
+        authorId: user.userId,
+        parentCardId: null,
+      });
+      return true;
+    });
+  }
+
+  @RetroCommand("command_update_card")
+  async handleUpdateCard(client: Socket, { cardId, text }: UpdateCardCommand) {
+    await this.changeRoom(client, anyone, ({ room, user }) => {
+      const card = room.cards.find(
+        ({ id, authorId }) => id === cardId && authorId === user.userId,
+      );
+      if (!card || text.trim().length === 0) return false;
+      card.text = text.slice(0, MAX_CARD_TEXT_LENGTH);
+      return true;
+    });
+  }
+
+  @RetroCommand("command_delete_card")
+  async handleDeleteCard(client: Socket, { cardId }: DeleteCardCommand) {
+    await this.changeRoom(client, anyone, ({ room, user }) =>
+      room.deleteCard(cardId, user.userId),
+    );
+  }
+
+  @RetroCommand("command_write_state")
+  async handleWriteState(
+    client: Socket,
+    { columnId, writeState }: UpdateWriteStateCommand,
+  ) {
+    await this.changeRoom(client, anyone, ({ room, user }) => {
+      if (!room.hasColumn(columnId)) return false;
+      if (writeState) user.writingInColumns.add(columnId);
+      else user.writingInColumns.delete(columnId);
+      return true;
+    });
+  }
+
+  @RetroCommand("command_change_column_name")
+  async handleChangeColumnName(
+    client: Socket,
+    { columnId, name: requestedName }: ChangeColumnNameCommand,
+  ) {
+    await this.run(client, columnEditor, async ({ room }) => {
+      const name = requestedName.trim().slice(0, MAX_COLUMN_NAME_LENGTH);
+      if (name.length === 0 || !room.changeColumnName(columnId, name)) return;
+
+      await this.roomPersistence.persist(room);
+      this.server
+        .to(room.id)
+        .emit("event_column_name_changed", { columnId, name });
+    });
+  }
+
+  @RetroCommand("command_change_column_description")
+  async handleChangeColumnDescription(
+    client: Socket,
+    { columnId, description: requested }: ChangeColumnDescriptionCommand,
+  ) {
+    await this.run(client, columnEditor, async ({ room }) => {
+      const description = requested
+        .trim()
+        .slice(0, MAX_COLUMN_DESCRIPTION_LENGTH);
+      if (!room.changeColumnDescription(columnId, description)) return;
+
+      await this.roomPersistence.persist(room);
+      this.server
+        .to(room.id)
+        .emit("event_column_description_changed", { columnId, description });
+    });
+  }
+
+  @RetroCommand("command_reorder_columns")
+  async handleReorderColumns(
+    client: Socket,
+    { fromColumnId, toColumnId }: ReorderColumnsCommand,
+  ) {
+    await this.run(client, columnEditor, async ({ room }) => {
+      if (!room.reorderColumns(fromColumnId, toColumnId)) return;
+      const columnIds = room.retroColumns.map((column) => column.id);
+
+      await this.roomPersistence.persist(room);
+      this.server.to(room.id).emit("event_columns_reordered", { columnIds });
+    });
+  }
+
+  // group
+
+  @RetroCommand("command_card_add_to_card")
+  async handleCardAddToCard(
+    client: Socket,
+    { parentCardId, cardId }: AddCardToCardCommand,
+  ) {
+    await this.changeRoom(client, anyone, ({ room }) =>
+      room.addCardToCard(parentCardId, cardId),
+    );
+  }
+
+  @RetroCommand("command_move_card_to_column")
+  async handleMoveCardToColumn(
+    client: Socket,
+    { cardId, columnId }: MoveCardToColumnCommand,
+  ) {
+    await this.changeRoom(client, anyone, ({ room }) =>
+      room.moveCardToColumn(cardId, columnId),
+    );
+  }
+
+  @RetroCommand("command_change_slot_machine_visibility")
   async handleChangeSlotMachineVisibility(
     client: Socket,
     { isVisible }: ChangeSlotMachineVisibilityCommand,
   ) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (!this.hasAdminPrivileges(roomUser)) {
-      return;
-    }
-
-    room.setSlotMachineVisibility(isVisible);
-
-    await this.emitRoomSync(roomId, room);
+    await this.changeRoom(client, facilitator, ({ room }) => {
+      room.setSlotMachineVisibility(isVisible);
+      return true;
+    });
   }
 
-  @SubscribeMessage("command_draw_slot_machine")
+  @RetroCommand("command_draw_slot_machine")
   async handleDrawSlotMachine(client: Socket, _: DrawMachineCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
+    await this.run(client, anyone, async ({ room, user }) => {
+      room.drawMachine();
+      const event: SlotMachineDrawnEvent = {
+        highlightedUserId: room.highlightedUserId,
+        actorId: user.userId,
+      };
 
-    room.drawMachine();
-
-    const event: SlotMachineDrawnEvent = {
-      highlightedUserId: room.highlightedUserId,
-      actorId: this.users.get(client.id).user.id,
-    };
-
-    await this.roomPersistence.persist(room);
-    this.server.to(roomId).emit("event_slot_machine_drawn", event);
+      await this.roomPersistence.persist(room);
+      this.server.to(room.id).emit("event_slot_machine_drawn", event);
+    });
   }
 
-  @SubscribeMessage("command_creating_task_state")
+  // vote
+
+  @RetroCommand("command_vote_on_card")
+  async handleVoteOnCard(client: Socket, { parentCardId }: AddCardVoteCommand) {
+    await this.changeRoom(client, during("vote", anyone), ({ room, user }) =>
+      room.addVote(user.userId, parentCardId),
+    );
+  }
+
+  @RetroCommand("command_remove_vote_on_card")
+  async handleRemoveVoteOnCard(
+    client: Socket,
+    { parentCardId }: RemoveCardVoteCommand,
+  ) {
+    await this.changeRoom(client, during("vote", anyone), ({ room, user }) =>
+      room.removeVote(user.userId, parentCardId),
+    );
+  }
+
+  @RetroCommand("command_change_vote_amount")
+  async handleChangeVoteAmount(
+    client: Socket,
+    { votesAmount }: ChangeVoteAmountCommand,
+  ) {
+    await this.changeRoom(client, facilitator, ({ room }) => {
+      room.setVoteAmount(votesAmount);
+      return true;
+    });
+  }
+
+  // discuss
+
+  @RetroCommand("command_change_discussion_card")
+  async handleChangeDiscussionCard(
+    client: Socket,
+    { cardId }: ChangeCurrentDiscussCardCommand,
+  ) {
+    await this.changeRoom(client, anyone, ({ room }) =>
+      room.changeDiscussionCard(cardId),
+    );
+  }
+
+  @RetroCommand("command_creating_task_state")
   async handleCreatingTaskState(
     client: Socket,
     { creatingTaskState }: UpdateCreatingTaskStateCommand,
   ) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (roomUser.isCreatingTask !== creatingTaskState) {
-      roomUser.isCreatingTask = creatingTaskState;
-
-      await this.emitRoomSync(roomId, room);
-    }
-  }
-
-  @SubscribeMessage("command_create_card")
-  async handleNewCard(client: Socket, payload: CreateCardCommand) {
-    if (!this.getCommandContext(client)) return;
-    if (payload.text.trim().length === 0) return;
-
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    const card: Card = {
-      id: uuid(),
-      text: payload.text.slice(0, MAX_CARD_TEXT_LENGTH),
-      columnId: payload.columnId,
-      authorId: roomUser.userId,
-      parentCardId: null,
-    };
-
-    const column = room.retroColumns.find(
-      (column) => column.id === card.columnId,
-    );
-    if (!column) {
-      return;
-    }
-    room.cards.unshift(card);
-
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_update_card")
-  async handleUpdateCard(client: Socket, payload: UpdateCardCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (payload.text.trim().length === 0) return;
-
-    const cardIndex = room.cards.findIndex(
-      (card) => card.id === payload.cardId && card.authorId === roomUser.userId,
-    );
-    if (cardIndex === -1) {
-      return;
-    }
-
-    room.cards[cardIndex].text = payload.text.slice(0, MAX_CARD_TEXT_LENGTH);
-
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_delete_card")
-  async handleDeleteCard(client: Socket, { cardId }: DeleteCardCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (!room.deleteCard(cardId, roomUser.userId)) return;
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_write_state")
-  async handleWriteState(client: Socket, payload: UpdateWriteStateCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    const column = room.retroColumns.find((column) => {
-      return column.id === payload.columnId;
+    await this.changeRoom(client, anyone, ({ user }) => {
+      if (user.isCreatingTask === creatingTaskState) return false;
+      user.isCreatingTask = creatingTaskState;
+      return true;
     });
-
-    if (!column) {
-      return;
-    }
-
-    if (payload.writeState) {
-      roomUser.writingInColumns.add(column.id);
-    } else {
-      roomUser.writingInColumns.delete(column.id);
-    }
-
-    await this.emitRoomSync(roomId, room);
   }
 
-  @SubscribeMessage("command_change_column_name")
-  async handleChangeColumnName(
+  @RetroCommand("command_create_action_point")
+  async handleAddTask(
     client: Socket,
-    payload: ChangeColumnNameCommand,
+    { description, ownerId }: CreateTaskCommand,
   ) {
-    if (!this.getCommandContext(client)) return;
-    const context = this.getColumnEditContext(client);
-    if (!context) return;
+    await this.run(client, anyone, async ({ room }) => {
+      if (!(await canOwnTask(this.prismaService, room.teamId, ownerId))) {
+        rejectTaskCommand(client);
+        return;
+      }
 
-    const name = payload.name.trim().slice(0, MAX_COLUMN_NAME_LENGTH);
-    if (
-      name.length === 0 ||
-      !context.room.changeColumnName(payload.columnId, name)
-    ) {
-      return;
-    }
-
-    const event: ColumnNameChangedEvent = { columnId: payload.columnId, name };
-    await this.roomPersistence.persist(context.room);
-    this.server.to(context.roomId).emit("event_column_name_changed", event);
-  }
-
-  @SubscribeMessage("command_change_column_description")
-  async handleChangeColumnDescription(
-    client: Socket,
-    payload: ChangeColumnDescriptionCommand,
-  ) {
-    if (!this.getCommandContext(client)) return;
-    const context = this.getColumnEditContext(client);
-    if (!context) return;
-
-    const description = payload.description
-      .trim()
-      .slice(0, MAX_COLUMN_DESCRIPTION_LENGTH);
-    if (!context.room.changeColumnDescription(payload.columnId, description)) {
-      return;
-    }
-
-    const event: ColumnDescriptionChangedEvent = {
-      columnId: payload.columnId,
-      description,
-    };
-    await this.roomPersistence.persist(context.room);
-    this.server
-      .to(context.roomId)
-      .emit("event_column_description_changed", event);
-  }
-
-  @SubscribeMessage("command_reorder_columns")
-  async handleReorderColumns(client: Socket, payload: ReorderColumnsCommand) {
-    if (!this.getCommandContext(client)) return;
-    const context = this.getColumnEditContext(client);
-    if (!context) return;
-    if (
-      !context.room.reorderColumns(payload.fromColumnId, payload.toColumnId)
-    ) {
-      return;
-    }
-
-    const event: ColumnsReorderedEvent = {
-      columnIds: context.room.retroColumns.map((column) => column.id),
-    };
-    await this.roomPersistence.persist(context.room);
-    this.server.to(context.roomId).emit("event_columns_reordered", event);
-  }
-
-  @SubscribeMessage("command_room_state")
-  async handleRoomState(client: Socket, payload: UpdateRoomStateCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-
-    const roomUser = room.connectedUsers.get(client.id);
-    if (
-      !this.hasAdminPrivileges(roomUser) ||
-      !canTransition(room, payload.roomState)
-    )
-      return;
-
-    room.changeState(payload.roomState);
-
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_timer_change")
-  async handleChangeTimer(client: Socket, payload: ChangeTimerCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-
-    if (!this.hasAdminPrivileges(room.connectedUsers.get(client.id))) return;
-    if (room.timerEnds === payload.timestamp) return;
-    room.timerEnds = payload.timestamp;
-
-    const event: TimerChangedEvent = {
-      timerEnds: room.timerEnds,
-    };
-
-    await this.roomPersistence.persist(room);
-    this.server.to(roomId).emit("event_timer_change", event);
-  }
-
-  @SubscribeMessage("command_vote_on_card")
-  async handleVoteOnCard(client: Socket, payload: AddCardVoteCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (room.roomState !== "vote") {
-      return;
-    }
-
-    const userVotes = room.votes.filter(
-      (vote) => vote.voterId === roomUser.userId,
-    ).length;
-
-    if (userVotes >= room.maxVotes) {
-      return;
-    }
-
-    const card = room.cards.find((card) => card.id === payload.parentCardId);
-    if (!card) {
-      return;
-    }
-
-    room.addVote(roomUser.userId, payload.parentCardId);
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_remove_vote_on_card")
-  async handleRemoveVoteOnCard(client: Socket, payload: RemoveCardVoteCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (room.roomState !== "vote") {
-      return;
-    }
-
-    if (!room.removeVote(roomUser.userId, payload.parentCardId)) {
-      return;
-    }
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_change_vote_amount")
-  async handleChangeVoteAmount(
-    client: Socket,
-    payload: ChangeVoteAmountCommand,
-  ) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (!this.hasAdminPrivileges(roomUser)) {
-      return;
-    }
-
-    room.setVoteAmount(payload.votesAmount);
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_card_add_to_card")
-  async handleCardAddToCard(client: Socket, payload: AddCardToCardCommand) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-
-    if (!room.addCardToCard(payload.parentCardId, payload.cardId)) return;
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_move_card_to_column")
-  async handleMoveCardToColumn(
-    client: Socket,
-    payload: MoveCardToColumnCommand,
-  ) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-
-    if (!room.moveCardToColumn(payload.cardId, payload.columnId)) return;
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_close_room")
-  async handleCloseRoom(client: Socket) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
-    const roomUser = room.connectedUsers.get(client.id);
-
-    if (!this.hasAdminPrivileges(roomUser)) {
-      return;
-    }
-
-    await this.closeRoom(room);
-  }
-
-  @SubscribeMessage("command_create_action_point")
-  async handleAddTask(client: Socket, payload: CreateTaskCommand) {
-    if (!this.getCommandContext(client)) return;
-    if (
-      typeof payload?.description !== "string" ||
-      payload.description.trim().length === 0
-    ) {
-      return;
-    }
-
-    const userEntry = this.users.get(client.id);
-    if (
-      !userEntry ||
-      (payload?.ownerId !== null &&
-        (typeof payload?.ownerId !== "string" ||
-          payload.ownerId.trim().length === 0))
-    ) {
-      this.rejectTaskCommand(client);
-      return;
-    }
-    const roomId = userEntry.roomId;
-    const room = this.retroRooms.get(roomId);
-    if (
-      !room ||
-      (payload?.ownerId !== null &&
-        !(await this.isTeamMember(room.teamId, payload.ownerId)))
-    ) {
-      this.rejectTaskCommand(client);
-      return;
-    }
-
-    const board = await this.prismaService.board.findUnique({
-      where: {
-        team_id: room.teamId,
-      },
-    });
-    if (!board) return;
-    const task = await this.prismaService.task.create({
-      data: {
-        description: payload.description,
-        owner_id: payload.ownerId,
-        retro_id: room.id,
-        team_id: room.teamId,
-        column_id: board.default_column_id,
-      },
-    });
-
-    room.addTask({ ...task, parentCardId: room.discussionCardId });
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_delete_action_point")
-  async handleDeleteTask(client: Socket, payload: DeleteTaskCommand) {
-    if (!this.getCommandContext(client)) return;
-    const userEntry = this.users.get(client.id);
-    if (
-      !userEntry ||
-      typeof payload?.taskId !== "string" ||
-      payload.taskId.trim().length === 0
-    ) {
-      this.rejectTaskCommand(client);
-      return;
-    }
-    const roomId = userEntry.roomId;
-    const room = this.retroRooms.get(roomId);
-    if (!room) return;
-    try {
-      await this.prismaService.task.delete({
-        where: { id: payload.taskId, team_id: room.teamId, retro_id: room.id },
+      const board = await this.prismaService.board.findUnique({
+        where: { team_id: room.teamId },
       });
-    } catch {
-      this.rejectTaskCommand(client);
-      return;
-    }
-
-    room.deleteTask(payload.taskId);
-    await this.emitRoomSync(roomId, room);
-  }
-
-  @SubscribeMessage("command_update_action_point")
-  async handleUpdateTask(client: Socket, payload: UpdateTaskCommand) {
-    if (!this.getCommandContext(client)) return;
-    const userEntry = this.users.get(client.id);
-    if (
-      !userEntry ||
-      typeof payload?.taskId !== "string" ||
-      payload.taskId.trim().length === 0 ||
-      typeof payload?.description !== "string" ||
-      (payload?.ownerId !== null &&
-        (typeof payload?.ownerId !== "string" ||
-          payload.ownerId.trim().length === 0))
-    ) {
-      this.rejectTaskCommand(client);
-      return;
-    }
-    const roomId = userEntry.roomId;
-    const room = this.retroRooms.get(roomId);
-    if (
-      !room ||
-      (payload?.ownerId !== null &&
-        !(await this.isTeamMember(room.teamId, payload.ownerId)))
-    ) {
-      this.rejectTaskCommand(client);
-      return;
-    }
-    let task: Task;
-    try {
-      task = await this.prismaService.task.update({
+      if (!board) return;
+      const task = await this.prismaService.task.create({
         data: {
-          description: payload.description,
-          owner_id: payload.ownerId,
+          description,
+          owner_id: ownerId,
+          retro_id: room.id,
+          team_id: room.teamId,
+          column_id: board.default_column_id,
         },
-        where: { id: payload.taskId, team_id: room.teamId, retro_id: room.id },
       });
-    } catch {
-      this.rejectTaskCommand(client);
-      return;
-    }
 
-    room.updateTask(task);
-    await this.emitRoomSync(roomId, room);
+      room.addTask({ ...task, parentCardId: room.discussionCardId });
+      await this.emitRoomSync(room);
+    });
   }
 
-  @SubscribeMessage("command_change_discussion_card")
-  async handleChangeDiscussionCard(
+  @RetroCommand("command_update_action_point")
+  async handleUpdateTask(
     client: Socket,
-    payload: ChangeCurrentDiscussCardCommand,
+    { taskId, description, ownerId }: UpdateTaskCommand,
   ) {
-    if (!this.getCommandContext(client)) return;
-    const roomId = this.users.get(client.id).roomId;
-    const room = this.retroRooms.get(roomId);
+    await this.run(client, anyone, async ({ room }) => {
+      if (!(await canOwnTask(this.prismaService, room.teamId, ownerId))) {
+        rejectTaskCommand(client);
+        return;
+      }
 
-    if (!room.changeDiscussionCard(payload.cardId)) return;
-    await this.emitRoomSync(roomId, room);
+      let task: Task;
+      try {
+        task = await this.prismaService.task.update({
+          data: { description, owner_id: ownerId },
+          where: { id: taskId, team_id: room.teamId, retro_id: room.id },
+        });
+      } catch {
+        rejectTaskCommand(client);
+        return;
+      }
+
+      room.updateTask(task);
+      await this.emitRoomSync(room);
+    });
   }
 
-  async handleDisconnect(client: Socket) {
-    this.accessService.unregister(client);
-    const user = this.users.get(client.id);
-    if (!user) {
-      return;
-    }
-    const room = this.retroRooms.get(user.roomId);
+  @RetroCommand("command_delete_action_point")
+  async handleDeleteTask(client: Socket, { taskId }: DeleteTaskCommand) {
+    await this.run(client, anyone, async ({ room }) => {
+      try {
+        await this.prismaService.task.delete({
+          where: { id: taskId, team_id: room.teamId, retro_id: room.id },
+        });
+      } catch {
+        rejectTaskCommand(client);
+        return;
+      }
 
-    this.users.delete(client.id);
-
-    if (!room) {
-      return;
-    }
-    room.removeUser(client.id);
-
-    this.sendRoomSync(room.getRoomSyncData());
+      room.deleteTask(taskId);
+      await this.emitRoomSync(room);
+    });
   }
 
-  private async emitRoomSync(roomId: string, room: RetroRoom) {
-    const data = room.getRoomSyncData();
+  /**
+   * The one way in for commands: finds the room of the client and runs the
+   * command only for those who may use it now. RetroCommandGuard has already
+   * checked the payload.
+   */
+  private async run(
+    client: Socket,
+    access: Access,
+    command: (context: CommandContext) => Promise<void>,
+  ) {
+    const context = this.getCommandContext(client);
+    if (context && access(context)) await command(context);
+  }
+
+  /** Runs a command and sends the room to everyone if it returned true. */
+  private async changeRoom(
+    client: Socket,
+    access: Access,
+    change: (context: CommandContext) => boolean,
+  ) {
+    await this.run(client, access, async (context) => {
+      if (change(context)) await this.emitRoomSync(context.room);
+    });
+  }
+
+  /** Null for a client who has left or whose room is already closed. */
+  private getCommandContext(client: Socket): CommandContext | null {
+    const entry = this.users.get(client.id);
+    const room = entry && this.retroRooms.get(entry.roomId);
+    const user = room?.connectedUsers.get(client.id);
+    return room && user ? { room, user } : null;
+  }
+
+  private getTeamRooms(teamId: string): RetroRoom[] {
+    return Array.from(this.retroRooms.values()).filter(
+      (room) => room.teamId === teamId,
+    );
+  }
+
+  private async emitRoomSync(room: RetroRoom) {
     // Detach the emitted state from subsequent concurrent commands.
-    const snapshot = JSON.parse(JSON.stringify(data));
+    const snapshot: RoomSyncEvent = JSON.parse(
+      JSON.stringify(room.getRoomSyncData()),
+    );
     await this.roomPersistence.persist(room);
     this.sendRoomSync(snapshot);
   }
@@ -844,90 +653,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.server.to(getUserRoomId(sync.id, userId)).emit("event_room_sync", {
         ...sync,
         cards: sync.cards.filter((card) => card.authorId === userId),
-      } satisfies RoomSyncEvent);
+      });
     }
-  }
-
-  private getCommandContext(client: Socket) {
-    const entry = this.users.get(client.id);
-    if (!entry) return null;
-    const room = this.retroRooms.get(entry.roomId);
-    const roomUser = room?.connectedUsers.get(client.id);
-    if (!room || !roomUser) return null;
-    return { entry, room, roomUser };
-  }
-
-  /** The room of the client while its warmup is on. */
-  private getWarmupRoom(client: Socket): RetroRoom | null {
-    const room = this.getCommandContext(client)?.room;
-    return room?.warmup && room.roomState === "warmup" ? room : null;
-  }
-
-  private isRoomAdmin(client: Socket, room: RetroRoom): boolean {
-    return this.hasAdminPrivileges(room.connectedUsers.get(client.id));
-  }
-
-  private getColumnEditContext(client: Socket) {
-    const userEntry = this.users.get(client.id);
-    if (!userEntry) return null;
-    const room = this.retroRooms.get(userEntry.roomId);
-    const roomUser = room?.connectedUsers.get(client.id);
-    if (
-      !room ||
-      !roomUser ||
-      room.roomState !== "reflection" ||
-      !this.hasAdminPrivileges(roomUser)
-    ) {
-      return null;
-    }
-    return { roomId: userEntry.roomId, room };
-  }
-
-  private doException(client: Socket, type: ErrorTypes, message: string) {
-    this.accessService.unregister(client);
-    this.users.delete(client.id);
-
-    client.emit("error", {
-      type,
-      message,
-    });
-    client.disconnect();
-  }
-
-  private getUserFromJWT(client: Socket) {
-    try {
-      const claims = verifyAccessToken(
-        this.jwtService,
-        client.handshake.headers.authorization,
-      );
-      client.data ??= {};
-      client.data.authClaims = claims;
-      return claims.user;
-    } catch {
-      this.doException(client, ErrorTypes.JwtError, "JWT must be provided!");
-      return null;
-    }
-  }
-
-  private async isTeamMember(teamId: string, userId: string) {
-    try {
-      return !!(await this.prismaService.teamUsers.findFirst({
-        where: { team_id: teamId, user_id: userId },
-        select: { user_id: true },
-      }));
-    } catch {
-      return false;
-    }
-  }
-
-  private rejectTaskCommand(client: Socket) {
-    client.emit("error", {
-      type: ErrorTypes.Unauthorized,
-      message: "Task command rejected",
-    });
-  }
-
-  private hasAdminPrivileges(user: SocketUser): boolean {
-    return user.role === "ADMIN" || user.role === "OWNER";
   }
 }

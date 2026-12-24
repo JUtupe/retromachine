@@ -1,3 +1,4 @@
+import { present } from "../../../../test/helpers";
 import { RetroRoom, type RetroRoomSnapshotV1 } from "./retroRoom.object";
 import { createWarmupState } from "./warmup.object";
 
@@ -20,12 +21,14 @@ describe("RetroRoom warmup", () => {
 
   test("restores the drawn game and the last result", () => {
     const room = createRoom();
-    room.warmup.toggleSkip("user", "pump");
-    room.warmup.startGame(["user"]);
+    present(room.warmup).toggleSkip("user", "pump");
+    present(room.warmup).startGame(["user"]);
 
     const restored = saveAndRestore(room);
 
-    expect(restored.warmup.toState()).toEqual(room.warmup.toState());
+    expect(present(restored.warmup).toState()).toEqual(
+      present(room.warmup).toState(),
+    );
     expect(restored.roomState).toBe("warmup");
   });
 
@@ -49,7 +52,7 @@ describe("RetroRoom warmup", () => {
       },
     });
 
-    expect(restored.warmup.toState()).toEqual(createWarmupState());
+    expect(present(restored.warmup).toState()).toEqual(createWarmupState());
     expect(restored.roomState).toBe("warmup");
   });
 
@@ -58,7 +61,7 @@ describe("RetroRoom warmup", () => {
       warmupGame: { ...createWarmupState(), status: "revealed", gameId: "x" },
     });
 
-    expect(restored.warmup.toState()).toEqual(createWarmupState());
+    expect(present(restored.warmup).toState()).toEqual(createWarmupState());
   });
 
   test("saves a warmup that the previous version can leave", () => {
@@ -71,11 +74,11 @@ describe("RetroRoom warmup", () => {
 
   test("abandons a running game when the team moves on", () => {
     const room = createRoom();
-    room.warmup.startGame(["user"]);
+    present(room.warmup).startGame(["user"]);
 
     room.changeState("reflection");
 
-    expect(room.warmup.toState()).toMatchObject({
+    expect(present(room.warmup).toState()).toMatchObject({
       status: "revealed",
       gameId: "moles",
       round: null,

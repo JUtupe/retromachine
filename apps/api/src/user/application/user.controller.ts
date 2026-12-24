@@ -4,6 +4,7 @@ import {
   Get,
   NotFoundException,
   Query,
+  UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -41,15 +42,15 @@ export class UserController {
       },
     });
 
-    const teams = userWithTeams.TeamUsers.map(async (teamUser) => {
-      const team = await toTeamResponse(teamUser.Team, {
-        includeInviteKey:
-          teamUser.role === "OWNER" || teamUser.role === "ADMIN",
+    if (!userWithTeams) throw new UnauthorizedException();
+
+    const teams = userWithTeams.TeamUsers.flatMap(({ Team, role }) =>
+      Team ? { Team, role } : [],
+    ).map(async ({ Team, role }) => {
+      const team = await toTeamResponse(Team, {
+        includeInviteKey: role === "OWNER" || role === "ADMIN",
       });
-      return {
-        ...team,
-        role: teamUser.role,
-      };
+      return { ...team, role };
     });
 
     return {
@@ -83,8 +84,8 @@ export class UserController {
 
     ForbiddenError.from(ability).throwUnlessCan("read", subject("Team", team));
 
-    return team.TeamUser.map((teamUser) =>
-      toUserInTeamResponse(teamUser.User, teamUser.role),
+    return team.TeamUser.flatMap((teamUser) =>
+      teamUser.User ? toUserInTeamResponse(teamUser.User, teamUser.role) : [],
     );
   }
 }

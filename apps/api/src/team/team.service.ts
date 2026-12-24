@@ -182,7 +182,7 @@ export class TeamService {
       },
     });
 
-    const users = team.TeamUser.map((tu) => tu.User);
+    const users = team.TeamUser.flatMap((tu) => tu.User ?? []);
     const invites = team.Invite;
 
     const memberToRemove = users.find((u) => u.email === email);

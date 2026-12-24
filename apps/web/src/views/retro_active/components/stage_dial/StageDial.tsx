@@ -1,7 +1,7 @@
 import type React from "react";
-import type { RoomState } from "shared/model/retro/retro.events";
+import { ROOM_STATES, type RoomState } from "shared/model/retro/stages";
 import { cn } from "@/lib/utils";
-import { RETRO_STAGES } from "./stages";
+import { STAGE_INFO } from "./stages";
 
 /** Width of one stage on the scale; the needle always sits in the middle. */
 const STAGE_WIDTH = 128;
@@ -23,13 +23,8 @@ export const StageDial: React.FC<StageDialProps> = ({
   hasWarmup,
   className,
 }) => {
-  const stages = RETRO_STAGES.filter(
-    (stage) => hasWarmup || stage.state !== "warmup",
-  );
-  const index = Math.max(
-    0,
-    stages.findIndex((stage) => stage.state === roomState),
-  );
+  const stages = ROOM_STATES.filter((stage) => hasWarmup || stage !== "warmup");
+  const index = Math.max(0, stages.indexOf(roomState));
 
   return (
     <div
@@ -52,7 +47,7 @@ export const StageDial: React.FC<StageDialProps> = ({
         >
           {stages.map((stage, i) => (
             <li
-              key={stage.state}
+              key={stage}
               aria-current={i === index ? "step" : undefined}
               className={cn(
                 "relative flex shrink-0 justify-center pt-2 text-sm whitespace-nowrap after:absolute after:bottom-0 after:left-1/2 after:h-3 after:w-0.5 after:bg-[#cdb898aa]",
@@ -63,7 +58,7 @@ export const StageDial: React.FC<StageDialProps> = ({
               style={{ width: STAGE_WIDTH }}
             >
               {i < index && <span aria-hidden>✓&nbsp;</span>}
-              {stage.name}
+              {STAGE_INFO[stage].name}
             </li>
           ))}
         </ol>

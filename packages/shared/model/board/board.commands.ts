@@ -15,3 +15,10 @@ export interface TaskUpdateCommand {
 export interface TaskDeleteCommand {
   taskId: string;
 }
+
+/** Every command of the `board` socket with its payload. */
+export interface BoardCommands {
+  command_create_task: TaskCreateCommand;
+  command_update_task: TaskUpdateCommand;
+  command_delete_task: TaskDeleteCommand;
+}

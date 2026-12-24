@@ -7,6 +7,7 @@ const meta = {
   title: "atoms/EditableText",
   component: EditableText,
   tags: ["autodocs"],
+  args: { text: "", onSave: () => {} },
   decorators: [
     (Story) => (
       <CardContextProvider>
@@ -57,6 +58,7 @@ export const AutoFocus: Story = {
       <CardContextProvider>
         <EditableText
           text="Auto focus me"
+          onSave={() => {}}
           autoFocus
           onEditingChange={(v) => setIsEditing(v)}
         />

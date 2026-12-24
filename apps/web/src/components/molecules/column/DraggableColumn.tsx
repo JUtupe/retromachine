@@ -13,10 +13,10 @@ import { cn } from "@/lib/utils";
 
 const columnDragKey = "active-retro-column";
 
-interface ColumnDragData {
+type ColumnDragData = {
   type: typeof columnDragKey;
   columnId: string;
-}
+};
 
 const isColumnDragData = (
   value: Record<string | symbol, unknown>,

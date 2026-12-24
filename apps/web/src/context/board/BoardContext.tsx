@@ -1,26 +1,18 @@
 import type React from "react";
 import { createContext, useEffect, useRef, useState } from "react";
-import type {
-  TaskCreateCommand,
-  TaskDeleteCommand,
-  TaskUpdateCommand,
-} from "shared/model/board/board.commands";
+import type { BoardCommands } from "shared/model/board/board.commands";
 import type {
   ActiveBoardUser,
-  BoardSyncEvent,
-  TaskCreatedEvent,
-  TaskDeletedEvent,
-  TaskUpdatedEvent,
+  BoardEvents,
 } from "shared/model/board/board.events";
 import type { BoardResponse } from "shared/model/board/board.response";
 import type { TeamResponse } from "shared/model/team/team.response";
 import type { UserResponse } from "shared/model/user/user.response";
-import io, { type Socket } from "socket.io-client";
-import { toast } from "sonner";
-import { addAuthTokenChangedListener } from "@/api/auth-session";
 import { BoardService } from "@/api/Board.service";
+import { type AppSocket, connectSocket } from "@/api/socket";
 import { TeamService } from "@/api/Team.service";
 import { UserService } from "@/api/User.service";
+import { useAuthToken } from "@/hooks/useAuthToken";
 
 interface BoardContextParams {
   teamId: string;
@@ -68,22 +60,12 @@ export const BoardContext = createContext<BoardContext>({
 export const BoardContextProvider: React.FC<
   React.PropsWithChildren<BoardContextParams>
 > = ({ children, teamId }) => {
-  const socket = useRef<Socket>(undefined);
+  const socket = useRef<AppSocket<BoardEvents, BoardCommands>>(undefined);
   const [board, setBoard] = useState<BoardResponse | null>(null);
   const [team, setTeam] = useState<TeamResponse | null>(null);
   const [teamUsers, setTeamUsers] = useState<UserResponse[]>([]);
   const [activeUsers, setActiveUsers] = useState<ActiveBoardUser[]>([]);
-  const [authToken, setAuthToken] = useState(() =>
-    localStorage.getItem("Bearer"),
-  );
-
-  useEffect(
-    () =>
-      addAuthTokenChangedListener(() =>
-        setAuthToken(localStorage.getItem("Bearer")),
-      ),
-    [],
-  );
+  const authToken = useAuthToken();
 
   const [filters, setFilters] = useState<BoardFilters>({
     showOnlyMyTasks: false,
@@ -100,23 +82,14 @@ export const BoardContextProvider: React.FC<
   }, [teamId]);
 
   useEffect(() => {
-    const createdSocket = io(`${process.env.RETRO_WEB_SOCKET_URL}/board`, {
-      query: {
-        team_id: teamId,
-      },
-      extraHeaders: {
-        //@ts-expect-error
-        Authorization: authToken,
-      },
-      reconnection: true,
-      reconnectionAttempts: Number.POSITIVE_INFINITY,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 8000,
-      randomizationFactor: 0.5,
-    });
+    const createdSocket = connectSocket<BoardEvents, BoardCommands>(
+      "board",
+      { team_id: teamId },
+      authToken,
+    );
     socket.current = createdSocket;
 
-    createdSocket.on("task_created_event", (event: TaskCreatedEvent) => {
+    createdSocket.on("task_created_event", (event) => {
       setBoard((board) =>
         board
           ? {
@@ -137,7 +110,7 @@ export const BoardContextProvider: React.FC<
       );
     });
 
-    createdSocket.on("task_updated_event", (event: TaskUpdatedEvent) => {
+    createdSocket.on("task_updated_event", (event) => {
       setBoard((board) =>
         board
           ? {
@@ -158,7 +131,7 @@ export const BoardContextProvider: React.FC<
       );
     });
 
-    createdSocket.on("task_deleted_event", (event: TaskDeletedEvent) => {
+    createdSocket.on("task_deleted_event", (event) => {
       setBoard((board) =>
         board
           ? {
@@ -169,13 +142,8 @@ export const BoardContextProvider: React.FC<
       );
     });
 
-    createdSocket.on("event_board_sync", (event: BoardSyncEvent) => {
+    createdSocket.on("event_board_sync", (event) => {
       setActiveUsers(event.users);
-    });
-
-    createdSocket.on("error", (e) => {
-      console.log(e);
-      toast.error("Wystąpił błąd");
     });
 
     return () => {
@@ -185,12 +153,10 @@ export const BoardContextProvider: React.FC<
   }, [teamId, authToken]);
 
   const moveTask = (taskId: string, targetColumnId: string) => {
-    const command: TaskUpdateCommand = {
+    socket.current?.emit("command_update_task", {
       taskId: taskId,
       columnId: targetColumnId,
-    };
-
-    socket.current?.emit("command_update_task", command);
+    });
   };
 
   const createTask = (
@@ -199,14 +165,12 @@ export const BoardContextProvider: React.FC<
     ownerId: string | null,
     columnId: string,
   ) => {
-    const command: TaskCreateCommand = {
+    socket.current?.emit("command_create_task", {
       taskId: taskId,
       ownerId: ownerId,
       text: text,
       columnId: columnId,
-    };
-
-    socket.current?.emit("command_create_task", command);
+    });
   };
 
   const updateTask = (
@@ -214,27 +178,23 @@ export const BoardContextProvider: React.FC<
     newOwnerId: string | null,
     text: string,
   ) => {
-    const command: TaskUpdateCommand = {
-      taskId: taskId,
-      ownerId: newOwnerId,
-      text: text,
-    };
-
     const task = board?.tasks.find((task) => task.id === taskId);
     if (task) {
       task.ownerId = newOwnerId;
       task.text = text;
     }
 
-    socket.current?.emit("command_update_task", command);
+    socket.current?.emit("command_update_task", {
+      taskId: taskId,
+      ownerId: newOwnerId,
+      text: text,
+    });
   };
 
   const deleteTask = (taskId: string) => {
-    const command: TaskDeleteCommand = {
+    socket.current?.emit("command_delete_task", {
       taskId: taskId,
-    };
-
-    socket.current?.emit("command_delete_task", command);
+    });
   };
 
   return (

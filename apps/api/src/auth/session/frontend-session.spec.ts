@@ -148,7 +148,7 @@ describe("browser session lifecycle", () => {
   it("never restores a session from a refresh response arriving after logout", async () => {
     const { session, axios, storage } = browserSession();
     session.setSession(token("initial"));
-    let finish: (value: unknown) => void;
+    let finish: (value: unknown) => void = () => {};
     axios.post.mockImplementationOnce(
       () =>
         new Promise((resolve) => {

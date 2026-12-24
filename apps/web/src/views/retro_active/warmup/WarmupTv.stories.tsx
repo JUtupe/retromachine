@@ -7,7 +7,7 @@ import {
   type WarmupPlayer,
   type WarmupState,
 } from "shared/model/warmup/warmup";
-import type { WarmupProgressListener } from "@/context/retro/RetroContext";
+import type { WarmupProgressListener } from "@/context/retro/RetroContext.context";
 import { WarmupGuide } from "./WarmupGuide";
 import { WarmupTv } from "./WarmupTv";
 

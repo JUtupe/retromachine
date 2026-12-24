@@ -3,6 +3,7 @@ import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { JWTUser, Token } from "src/auth/jwt/JWTUser";
 import { PrismaService } from "src/prisma/prisma.service";
+import { requireEnv } from "../../common/env";
 import {
   AccessTokenService,
   JWT_AUDIENCE,
@@ -21,7 +22,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       algorithms: ["HS256"],
       issuer: JWT_ISSUER,
       audience: JWT_AUDIENCE,
-      secretOrKey: process.env.JWT_SECRET,
+      secretOrKey: requireEnv("JWT_SECRET"),
     });
   }
 
