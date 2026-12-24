@@ -250,6 +250,31 @@ test.describe
       await expect(secondUserPoker.resultLocator).toContainText("Zgoda 4");
     });
 
+    test("summarizes votes in a deck without numbers", async ({
+      firstUser,
+      secondUser,
+    }) => {
+      const firstUserPoker = new PokerPage(firstUser.page);
+      const secondUserPoker = new PokerPage(secondUser.page);
+
+      await firstUserPoker.goto(sharedTeam.id);
+      await secondUserPoker.goto(sharedTeam.id);
+      await firstUserPoker.switchDeck("Talia koszulkowa");
+
+      await firstUserPoker.selectCard("XL");
+      await secondUserPoker.selectCard("M");
+      await firstUserPoker.revealCards();
+
+      // Ordered like the deck, not alphabetically or by who voted first.
+      await expect(secondUserPoker.resultLocator).toContainText(
+        "Najczęściej M i XL",
+      );
+      await expect(secondUserPoker.resultLocator).toContainText("Rozrzut M–XL");
+      await expect(secondUserPoker.resultLocator).not.toContainText("Średnia");
+
+      await firstUserPoker.switchDeck("Talia zwykła");
+    });
+
     test("switches deck for everyone in the room", async ({
       firstUser,
       secondUser,

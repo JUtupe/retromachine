@@ -1,6 +1,7 @@
 import { EyeIcon, RotateCcwIcon } from "lucide-react";
 import type React from "react";
 import type { ActivePokerUser } from "shared/model/poker/poker.events";
+import type { PokerCard } from "shared/model/poker/poker.types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PokerPlayer } from "@/views/poker/components/PokerPlayer";
@@ -12,6 +13,7 @@ import { summarizeVotes } from "@/views/poker/components/summarizeVotes";
 
 type PokerTableProps = {
   users: ActivePokerUser[];
+  deckCards: PokerCard[];
   currentUserId?: string;
   cardsRevealed: boolean;
   onRevealCards: () => void;
@@ -31,6 +33,7 @@ const secondaryKeyClassName =
 
 export const PokerTable: React.FC<PokerTableProps> = ({
   users,
+  deckCards,
   currentUserId,
   cardsRevealed,
   onRevealCards,
@@ -44,6 +47,7 @@ export const PokerTable: React.FC<PokerTableProps> = ({
         users.flatMap((user) =>
           user.revealedCard === null ? [] : [user.revealedCard],
         ),
+        deckCards,
       )
     : null;
 

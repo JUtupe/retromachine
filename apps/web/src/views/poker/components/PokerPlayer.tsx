@@ -77,6 +77,9 @@ export const PokerPlayer: React.FC<PokerPlayerProps> = ({
                   cardClassName,
                   "border-2 border-border bg-note text-note-foreground shadow-md",
                   isOutlier && "border-3 border-accent",
+                  // Four characters, the longest label, need a smaller font.
+                  Array.from(user.revealedCard ?? "").length > 3 &&
+                    "text-[length:calc(var(--poker-card-height)*0.21)]",
                 )}
                 initial={{ opacity: 0, rotateY: -90 }}
                 animate={{ opacity: 1, rotateY: 0 }}

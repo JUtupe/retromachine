@@ -1,4 +1,5 @@
 import type React from "react";
+import { cn } from "@/lib/utils";
 import type { VoteSummary } from "@/views/poker/components/summarizeVotes";
 
 const displayClassName =
@@ -26,16 +27,21 @@ export const PokerResult: React.FC<{ summary: VoteSummary | null }> = ({
     <output
       aria-live="polite"
       data-testid="poker-result"
-      className={`${displayClassName} flex flex-col gap-1 px-4 py-3 @xl:flex-row @xl:gap-0 @xl:divide-x @xl:divide-display-foreground/20 @xl:px-0 @xl:py-4`}
+      className={`${displayClassName} flex flex-col gap-1 px-3 py-3 @xl:flex-row @xl:gap-0 @xl:divide-x @xl:divide-display-foreground/20 @xl:px-0 @xl:py-4`}
     >
       {summary ? (
         cells.map(({ label, value }) => (
           <span
             key={label}
-            className="flex items-baseline justify-between gap-4 @xl:min-w-28 @xl:flex-col @xl:items-center @xl:gap-1 @xl:px-4 @4xl:min-w-36"
+            className={cn(
+              "flex items-baseline justify-between gap-2",
+              // Decks without numbers have fewer results but longer cards.
+              summary.average === null && "flex-col items-center gap-0",
+              "@xl:min-w-28 @xl:flex-col @xl:items-center @xl:gap-1 @xl:px-4 @4xl:min-w-36",
+            )}
           >
             <span className="text-xs opacity-80 @xl:text-sm">{label}</span>{" "}
-            <span className="text-lg leading-tight font-semibold @xl:text-3xl">
+            <span className="text-lg leading-tight font-semibold @xl:text-2xl @4xl:text-3xl">
               {value}
             </span>
           </span>
