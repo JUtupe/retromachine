@@ -8,6 +8,7 @@ import { BoardGateway } from "../board/application/board.gateway";
 import { PokerGateway } from "../poker/application/poker.gateway";
 import { PrismaService } from "../prisma/prisma.service";
 import { RetroGateway } from "../retro/application/retro.gateway";
+import { WarmupRunner } from "../retro/application/warmup.runner";
 import { RetroRoomPersistence } from "../retro/domain/retro-room.persistence";
 import { SecurityModule } from "./security.module";
 import { TeamSocketAccessService } from "./team-socket-access.service";
@@ -107,6 +108,7 @@ describe("team authorization through real Socket.IO gateways", () => {
       imports: [SecurityModule],
       providers: [
         ...gateways,
+        WarmupRunner,
         {
           provide: AccessTokenService,
           useValue: {

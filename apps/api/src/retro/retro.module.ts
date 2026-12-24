@@ -8,6 +8,7 @@ import { RetroGateway } from "./application/retro.gateway";
 import { RetroSchedules } from "./application/retro.schedules";
 import { RetroCommandGuard } from "./application/retro-command.guard";
 import { RetroWsExceptionFilter } from "./application/retro-ws-exception.filter";
+import { WarmupRunner } from "./application/warmup.runner";
 import { RetroService } from "./domain/retro.service";
 import { RetroRoomPersistence } from "./domain/retro-room.persistence";
 
@@ -16,6 +17,7 @@ import { RetroRoomPersistence } from "./domain/retro-room.persistence";
   providers: [
     RetroService,
     RetroGateway,
+    WarmupRunner,
     RetroCommandGuard,
     RetroWsExceptionFilter,
     RetroSchedules,

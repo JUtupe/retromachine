@@ -1,6 +1,7 @@
 import type { RetroColumn } from "shared/model/retro/retroRoom.interface";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { RetroGateway } from "./retro.gateway";
+import { WarmupRunner } from "./warmup.runner";
 
 jest.mock("../../prisma/prisma.service", () => ({ PrismaService: class {} }));
 jest.mock("shared/model/retro/ErrorTypes", () => ({ ErrorTypes: {} }), {
@@ -36,6 +37,7 @@ describe("retrospective votes", () => {
         unregister: jest.fn(),
         flushBroadcasts: jest.fn().mockResolvedValue(undefined),
       } as any,
+      new WarmupRunner(),
     );
     emit = jest.fn();
     gateway.server = { to: () => ({ emit }) } as any;

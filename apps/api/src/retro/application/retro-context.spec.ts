@@ -5,6 +5,7 @@ import type { TeamSocketAccessService } from "../../security/team-socket-access.
 import { RetroRoom } from "../domain/model/retroRoom.object";
 import type { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { RetroGateway } from "./retro.gateway";
+import { WarmupRunner } from "./warmup.runner";
 
 jest.mock("../../prisma/prisma.service", () => ({ PrismaService: class {} }));
 
@@ -20,6 +21,7 @@ describe("RetroGateway stale connection context", () => {
       {} as JwtService,
       { persist } as unknown as RetroRoomPersistence,
       {} as TeamSocketAccessService,
+      new WarmupRunner(),
     );
     const client = { id: "socket" } as Socket;
     const room = new RetroRoom("room", "team", []);
