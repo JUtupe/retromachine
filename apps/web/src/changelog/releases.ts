@@ -7,6 +7,17 @@ export interface Release {
 // Newest first. Use stable major.minor.patch versions; see docs/changelog.md.
 export const releases: Release[] = [
   {
+    version: "1.33.0",
+    title: "Kasety w archiwum i nowy stół do Pokera",
+    changes: [
+      "Archiwum wygląda teraz jak kolekcja kaset — na każdej zobaczysz datę retro oraz liczbę kart, tematów i głosów",
+      "Podsumowanie retro zachowuje karty i action pointy z chwili zakończenia, więc późniejsze zmiany na tablicy już go nie zmienią",
+      "W podsumowaniu nowych retrospektyw sprawdzisz też, kto na nich był",
+      "W Pokerze siedzicie wokół stołu, a po odkryciu kart od razu widać najczęstszy wybór i rozrzut głosów, a w taliach liczbowych także średnią",
+      "Wróciło animowane tło",
+    ],
+  },
+  {
     version: "1.30.0",
     title: "Własne talie w Pokerze",
     changes: [
