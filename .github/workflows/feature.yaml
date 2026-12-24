@@ -19,7 +19,7 @@ jobs:
         run: biome ci . --diagnostic-level=error
 
   api-tests:
-    name: Backend tests
+    name: Types and backend tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -40,6 +40,12 @@ jobs:
         run: npm run generate --workspace=api
         env:
           DATABASE_URL: mysql://root:retro@localhost:3306/retro
+
+      - name: Check API types
+        run: npm run typecheck --workspace=api
+
+      - name: Check web types
+        run: npm run typecheck --workspace=web
 
       - name: Run backend tests
         run: npm test --workspace=api
