@@ -231,6 +231,7 @@ export class TeamController {
         team_id: teamId,
         user_id: user.id,
       },
+      orderBy: { id: "asc" },
     });
 
     return reflectionCards.map(toReflectionCardResponse);
