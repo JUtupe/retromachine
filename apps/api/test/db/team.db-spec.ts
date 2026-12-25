@@ -21,7 +21,11 @@ describe("a team in PostgreSQL", () => {
     prisma = await connect();
     teams = new TeamService(
       prisma,
-      { handleTeamUserAdded: jest.fn(), handleTeamDeleted: jest.fn() } as never,
+      {
+        handleTeamUserAdded: jest.fn(),
+        handleTeamUserRemoved: jest.fn(),
+        handleTeamDeleted: jest.fn(),
+      } as never,
       { revokeUser: jest.fn(), revokeTeam: jest.fn() } as never,
     );
     const user = await createUser(prisma, "owner");
@@ -100,6 +104,50 @@ describe("a team in PostgreSQL", () => {
       prisma.teamUsers.findMany({ where: { user_id: user.id } }),
     ).resolves.toEqual([{ team_id: teamId, user_id: user.id, role: "ADMIN" }]);
     await expect(prisma.invite.count({ where: { email } })).resolves.toBe(0);
+  });
+
+  it("does not open a second account for the same address", async () => {
+    const user = await createUser(prisma, "existing");
+    userIds.push(user.id);
+    const sessions = { create: jest.fn() };
+
+    await expect(
+      new AuthService(sessions as never, prisma).googleAuth({
+        id: `other-google-${teamId}`,
+        email: user.email.toUpperCase(),
+        emailVerified: true,
+        firstName: "Jan",
+        lastName: "",
+        picture: "",
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+
+    expect(sessions.create).not.toHaveBeenCalled();
+    await expect(
+      prisma.user.count({
+        where: { email: { equals: user.email, mode: "insensitive" } },
+      }),
+    ).resolves.toBe(1);
+  });
+
+  it("removes a member and an invite whatever the letter case", async () => {
+    const user = await createUser(prisma, "removed");
+    userIds.push(user.id);
+    const invited = "pending@retromachina.test";
+    for (const email of [user.email, invited]) {
+      await teams.putTeamMember(owner, teamId, { email, role: "USER" });
+    }
+
+    for (const email of [user.email, invited]) {
+      await teams.deleteTeamMember(owner, teamId, email.toUpperCase());
+    }
+
+    await expect(
+      prisma.teamUsers.findMany({ where: { team_id: teamId } }),
+    ).resolves.toEqual([{ team_id: teamId, user_id: owner.id, role: "OWNER" }]);
+    await expect(
+      prisma.invite.count({ where: { team_id: teamId } }),
+    ).resolves.toBe(0);
   });
 
   it("refuses an address that was not normalized", async () => {

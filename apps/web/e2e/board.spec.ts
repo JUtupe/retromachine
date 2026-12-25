@@ -50,6 +50,28 @@ test("can create, edit and delete a task", async ({ firstUser }) => {
   await expect(board.cards).toHaveCount(0);
 });
 
+test("an edited task keeps its place after reload", async ({ firstUser }) => {
+  const { teamName } = await createTeam(firstUser.page);
+  await new HomePage(firstUser.page).gotoTaskList(teamName);
+  const board = new BoardPage(firstUser.page);
+  await board.waitForLoaded();
+  const [first, second, third, edited] = Array.from({ length: 4 }, uuid);
+  for (const text of [first, second, third]) {
+    await board.addTask(0, text);
+    await expect(board.card(text)).toBeVisible();
+  }
+
+  await board.editTask(first, edited);
+  await expect(board.card(edited)).toBeVisible();
+  await board.setOwner(edited, "Nieprzypisany");
+  await expect(
+    board.card(edited).getByTestId("card-author").last(),
+  ).toContainText("Nieprzypisany");
+
+  await firstUser.page.reload();
+  await expect(board.cards).toContainText([edited, second, third]);
+});
+
 test("can change the owner of a task and unassign it", async ({
   firstUser,
   secondUser,
