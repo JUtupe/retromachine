@@ -13,6 +13,7 @@ import { JWTUser } from "../../auth/jwt/JWTUser";
 import { User } from "../../auth/jwt/jwtuser.decorator";
 import { PrismaService } from "../../prisma/prisma.service";
 import { toTaskResponse } from "./task.converter";
+import { TASK_ORDER } from "./task.order";
 
 @Controller("tasks")
 export class TaskController {
@@ -59,6 +60,7 @@ export class TaskController {
       where: {
         retro_id: retroId,
       },
+      orderBy: TASK_ORDER,
     });
 
     return tasks.map(toTaskResponse);
@@ -80,6 +82,7 @@ export class TaskController {
       where: {
         team_id: teamId,
       },
+      orderBy: TASK_ORDER,
     });
 
     return tasks.map(toTaskResponse);

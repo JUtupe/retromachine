@@ -31,7 +31,7 @@ export async function getEffectivePokerDecks(
 ): Promise<PokerDeckResponse[]> {
   const decks = await prisma.pokerDeck.findMany({
     where: { team_id: teamId },
-    orderBy: { created_at: "asc" },
+    orderBy: [{ created_at: "asc" }, { id: "asc" }],
   });
   return [...DEFAULT_POKER_DECKS, ...decks.map(toTeamPokerDeckResponse)];
 }

@@ -6,6 +6,7 @@ import { PrismaService } from "src/prisma/prisma.service";
 import { RetroGateway } from "../application/retro.gateway";
 import { RetroRoom } from "./model/retroRoom.object";
 import { createWarmupState } from "./model/warmup.object";
+import { toRoomState } from "./retro-room.persistence";
 
 const toWarmupState = (selection?: WarmupSelection): WarmupState | null => {
   if (!selection || selection.mode === "none") return null;
@@ -42,7 +43,7 @@ export class RetroService implements OnModuleInit {
         date: room.createdDate,
         is_running: true,
         team_id: request.teamId,
-        room_state: JSON.parse(JSON.stringify(room.getSnapshot())),
+        room_state: toRoomState(room),
       },
     });
 

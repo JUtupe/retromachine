@@ -368,4 +368,44 @@ describe("TeamService authorization and reflection cards", () => {
       socketAccess.revokeTeam.mock.invocationCallOrder[0],
     );
   });
+
+  it("finds the member and the invite to remove whatever the letter case", async () => {
+    const { service, prisma } = manager(Role.OWNER);
+    prisma.team.findUniqueOrThrow.mockResolvedValue({
+      id: TEAM_ID,
+      TeamUser: [
+        {
+          user_id: "member-1",
+          role: Role.USER,
+          User: { id: "member-1", email: "jan@example.com" },
+        },
+      ],
+      Invite: [{ id: "invite-1", email: "jan@example.com", role: Role.USER }],
+    });
+
+    await service.deleteTeamMember(OWNER, TEAM_ID, "Jan@Example.com");
+
+    expect(prisma.teamUsers.delete).toHaveBeenCalledWith({
+      where: { team_id_user_id: { team_id: TEAM_ID, user_id: "member-1" } },
+    });
+    expect(prisma.invite.delete).toHaveBeenCalledWith({
+      where: { id: "invite-1" },
+    });
+  });
+
+  it.each([
+    undefined,
+    7,
+    "  ",
+  ])("rejects %p as a member's email", async (email) => {
+    const { service, prisma } = manager(Role.OWNER);
+
+    await expect(
+      service.putTeamMember(OWNER, TEAM_ID, {
+        email: email as string,
+        role: Role.USER,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+  });
 });

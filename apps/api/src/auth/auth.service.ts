@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { normalizeEmail } from "shared/model/user/email";
 import { PrismaService } from "src/prisma/prisma.service";
 import { GoogleUser } from "./google/GoogleUser";
 import { AuthSessionService } from "./session/auth-session.service";
@@ -19,10 +20,11 @@ export class AuthService {
     });
 
     if (!queryUser) {
+      const email = normalizeEmail(user.email);
       queryUser = await this.prismaService.user.create({
         data: {
           nick,
-          email: user.email,
+          email,
           avatar_link: user.picture,
           google_id: user.id,
         },
@@ -32,7 +34,7 @@ export class AuthService {
       const invites = user.emailVerified
         ? await this.prismaService.invite.findMany({
             where: {
-              email: user.email,
+              email,
             },
           })
         : [];
