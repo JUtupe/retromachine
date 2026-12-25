@@ -145,8 +145,8 @@ The old `retro-db` container and volume are left alone. To keep the data from th
 ```
 docker start retro-db
 cd tools/mariadb-to-postgres && npm ci
-export SOURCE_DATABASE_URL=mysql://root:retro@localhost:3307/retro
-export TARGET_DATABASE_URL=postgresql://retro:retro@localhost:5433/retro
+export SOURCE_DATABASE_URL=mysql://root:retro@127.0.0.1:3307/retro
+export TARGET_DATABASE_URL=postgresql://retro:retro@127.0.0.1:5433/retro
 npm run transfer
 ```
 

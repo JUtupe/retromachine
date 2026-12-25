@@ -17,6 +17,12 @@ services:
       POSTGRES_DB: retro
     ports:
       - "5433:5432"
+    healthcheck:
+      # Over TCP: while the image initializes, only the socket answers.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=retro", "--dbname=retro"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
 volumes:
   retro-postgres:

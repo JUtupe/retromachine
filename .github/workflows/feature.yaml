@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      DATABASE_URL: postgresql://retro:retro@localhost:5432/retro
+      DATABASE_URL: postgresql://retro:retro@127.0.0.1:5432/retro
 
     services:
       postgres:
