@@ -13,6 +13,7 @@ import {
   TeamRequest,
   TeamUserRequest,
 } from "shared/model/team/team.request";
+import { normalizeEmail } from "shared/model/user/email";
 import { JWTUser } from "src/auth/jwt/JWTUser";
 import { PrismaService } from "src/prisma/prisma.service";
 import { RetroGateway } from "../retro/application/retro.gateway";
@@ -70,10 +71,11 @@ export class TeamService {
   ): Promise<void> {
     const callerMembership = await this.getAuthorizedManager(caller, teamId);
     this.validateRole(requestUser.role);
+    const email = this.parseEmail(requestUser.email);
 
     const user = await this.prismaService.user.findFirst({
       where: {
-        email: requestUser.email,
+        email,
       },
       include: {
         TeamUsers: {
@@ -126,7 +128,7 @@ export class TeamService {
 
     const invitation = await this.prismaService.invite.findFirst({
       where: {
-        email: requestUser.email,
+        email,
         team_id: teamId,
       },
     });
@@ -154,7 +156,7 @@ export class TeamService {
     // create new invitation
     await this.prismaService.invite.create({
       data: {
-        email: requestUser.email,
+        email,
         team_id: teamId,
         from: caller.id,
         role: requestUser.role,
@@ -165,8 +167,9 @@ export class TeamService {
   async deleteTeamMember(
     caller: JWTUser,
     teamId: string,
-    email: string,
+    requestedEmail: string,
   ): Promise<void> {
+    const email = this.parseEmail(requestedEmail);
     const callerMembership = await this.getAuthorizedManager(caller, teamId);
     const team = await this.prismaService.team.findUniqueOrThrow({
       where: {
@@ -355,6 +358,14 @@ export class TeamService {
     if (!Object.values(Role).includes(role as Role)) {
       throw new BadRequestException("Invalid team member role");
     }
+  }
+
+  private parseEmail(email: unknown): string {
+    const normalized = typeof email === "string" ? normalizeEmail(email) : "";
+    if (normalized.length === 0) {
+      throw new BadRequestException("Invalid team member email");
+    }
+    return normalized;
   }
 
   private assertCanGrantRole(callerRole: Role, targetRole: Role) {
