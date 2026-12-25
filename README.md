@@ -35,8 +35,12 @@ cp .env.template .env
 
 To start the database:
 ```
-docker compose -f .docker/docker-compose.local.yaml up retro-db -d
+docker compose -f .docker/docker-compose.local.yaml up retro-postgres -d
 ```
+
+If you worked with the MariaDB database before, see
+[docs/postgresql-migration.md](docs/postgresql-migration.md#a-development-database)
+for how to keep its data.
 
 To install all dependencies:
 ```
@@ -60,10 +64,23 @@ npm exec --workspace=web -- playwright install chromium
 npm test --workspace=web
 ```
 
-The setup refuses to run against a non-local `DATABASE_HOST`. Leftover test
+The setup refuses to run against a non-local host in `DATABASE_URL`. Leftover test
 teams can be removed with `npm run test:cleanup --workspace=web`.
 
 ## Production
 
+### Moving to PostgreSQL
+The first release on PostgreSQL needs the data moved before it is deployed. Follow
+[docs/postgresql-migration.md](docs/postgresql-migration.md).
+
 ### Backups
-https://offen.github.io/docker-volume-backup/how-tos/
+Once a day the `backup` container runs `pg_dump` in `retro-postgres` and sends an archive
+with the dump to S3 ([docs](https://offen.github.io/docker-volume-backup/how-tos/)). To make
+one now, run `docker exec retro-backup backup`.
+
+To restore a dump into a new database, unpack `backup/retromachina/retro.dump` from the
+archive and run:
+```
+docker exec retro-postgres createdb -U retro restored
+docker exec -i retro-postgres pg_restore -U retro --exit-on-error -d restored < retro.dump
+```

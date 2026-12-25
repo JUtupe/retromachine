@@ -17,11 +17,12 @@ Keep feature code in its owning workspace; put cross-app contracts in `packages/
 Use Node 26+ (see `.nvmrc`) and npm 11. Copy `.env.template` to `.env` before local development.
 
 - `npm ci`: install lockfile-defined dependencies.
-- `docker compose -f .docker/docker-compose.local.yaml up retro-db -d`: start MariaDB locally.
+- `docker compose -f .docker/docker-compose.local.yaml up retro-postgres -d`: start PostgreSQL locally.
 - `npm run dev`: run all services; the web app uses `http://localhost:8080`.
 - `npm run build`: generate Prisma artifacts and build all workspaces.
 - `npm test`: run workspace test tasks, including Playwright end-to-end tests.
 - `npm test --workspace=api`: run backend unit tests (wraps Jest with `--experimental-vm-modules`, needed for the ESM-only NestJS 12 packages).
+- `npm run test:db --workspace=api`: run backend tests against the migrated local database.
 - `npm run typecheck --workspace=api` (or `web`): check types, with backend specs and stories included. Rebuild `packages/shared` first if it changed.
 - `npm run format`: apply Biome formatting, import organization, and lint fixes.
 - `npm run storybook --workspace=web`: launch the component catalog on port 6006.
@@ -33,7 +34,7 @@ Write TypeScript with two-space indentation and let Biome enforce formatting and
 
 ## Testing Guidelines
 
-Backend Jest tests live beside source as `*.spec.ts`. Playwright tests use `apps/web/e2e/*.spec.ts`; reusable interactions belong in page objects or helpers. Add regression coverage for changed behavior, including relevant failure cases. No numeric coverage threshold is enforced. Playwright needs only the local database (migrated with `npm run migrate:deploy --workspace=api`) and `.env` with `JWT_SECRET`: `e2e/auth.setup.ts` creates two test users (`e2e-first@retromachina.test`, `e2e-second@retromachina.test`) and their sessions directly in a local database, so no Google sign-in is involved. Run the suite with `npm test --workspace=web` (it starts the dev servers with API rate limiting disabled) and remove leftover UUID-named test teams with `npm run test:cleanup --workspace=web`.
+Backend Jest tests live beside source as `*.spec.ts` and use no database. What only PostgreSQL can check (constraints, transactions, row order) goes to `apps/api/test/db/*.db-spec.ts`. Playwright tests use `apps/web/e2e/*.spec.ts`; reusable interactions belong in page objects or helpers. Add regression coverage for changed behavior, including relevant failure cases. No numeric coverage threshold is enforced. Playwright needs only the local database (migrated with `npm run migrate:deploy --workspace=api`) and `.env` with `JWT_SECRET`: `e2e/auth.setup.ts` creates two test users (`e2e-first@retromachina.test`, `e2e-second@retromachina.test`) and their sessions directly in a local database, so no Google sign-in is involved. Run the suite with `npm test --workspace=web` (it starts the dev servers with API rate limiting disabled) and remove leftover UUID-named test teams with `npm run test:cleanup --workspace=web`.
 
 ## Commit & Pull Request Guidelines
 

@@ -3,18 +3,20 @@ version: '3.4'
 name: "retromachina-monorepo"
 
 services:
-  retro-db:
-    image: mariadb:10.11
+  # Not called retro-db: that container and volume may still hold the MariaDB
+  # database from before the move, see docs/postgresql-migration.md.
+  retro-postgres:
+    image: postgres:18-trixie
     restart: unless-stopped
-    container_name: retro-db
+    container_name: retro-postgres
     volumes:
-      - retro-db:/var/lib/mysql
+      - retro-postgres:/var/lib/postgresql
     environment:
-      MARIADB_AUTO_UPGRADE: 1
-      MYSQL_ROOT_PASSWORD: retro
-      MYSQL_DATABASE: retro
+      POSTGRES_USER: retro
+      POSTGRES_PASSWORD: retro
+      POSTGRES_DB: retro
     ports:
-      - "3307:3306"
+      - "5433:5432"
 
 volumes:
-  retro-db:
+  retro-postgres:

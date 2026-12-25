@@ -12,15 +12,20 @@ jobs:
     # Playwright 1.58 cannot install browsers on ubuntu-latest (26.04).
     runs-on: ubuntu-24.04
 
+    # Takes precedence over the .env made from the DOTENV secret below.
+    env:
+      DATABASE_URL: postgresql://retro:retro@localhost:5432/retro
+
     services:
-      mariadb:
-        image: mariadb:10.11
+      postgres:
+        image: postgres:18-trixie
         ports:
-          - 3306:3306
+          - 5432:5432
         env:
-          MYSQL_ROOT_PASSWORD: retro
-          MYSQL_DATABASE: retro
-        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=3
+          POSTGRES_USER: retro
+          POSTGRES_PASSWORD: retro
+          POSTGRES_DB: retro
+        options: --health-cmd="pg_isready --host=127.0.0.1 --username=retro --dbname=retro" --health-interval=5s --health-timeout=5s --health-retries=10
 
     steps:
     - uses: actions/checkout@v4
