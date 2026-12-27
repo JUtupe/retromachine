@@ -6,6 +6,7 @@ import { present } from "../../../test/helpers";
 import { RetroRoom } from "../domain/model/retroRoom.object";
 import { COUNTDOWN_MS, createWarmupState } from "../domain/model/warmup.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
+import { ReactionRelay } from "./reaction.relay";
 import { RetroGateway } from "./retro.gateway";
 import { WarmupRunner } from "./warmup.runner";
 
@@ -74,6 +75,7 @@ describe("retrospective restart recovery", () => {
       persistence,
       createAccessService() as any,
       new WarmupRunner(),
+      new ReactionRelay(),
     );
     emit = jest.fn();
     gateway.server = { to: () => ({ emit }) } as any;
@@ -124,6 +126,7 @@ describe("retrospective restart recovery", () => {
       new RetroRoomPersistence(database),
       createAccessService() as any,
       new WarmupRunner(),
+      new ReactionRelay(),
     );
     await restarted.restoreRooms();
     const restored = present(restarted["retroRooms"].get("retro"));
@@ -306,6 +309,7 @@ describe("RetroGateway column editing", () => {
       { persist } as never,
       createAccessService() as any,
       new WarmupRunner(),
+      new ReactionRelay(),
     );
     room = new RetroRoom("retro-id", "team-id", [
       createColumn("first"),
@@ -518,6 +522,7 @@ describe("RetroGateway action point authorization", () => {
       { persist, recoverRunningRooms: jest.fn() } as any,
       createAccessService() as any,
       new WarmupRunner(),
+      new ReactionRelay(),
     );
     room = new RetroRoom("retro-id", "team-id", [createColumn("column-id")]);
     room.connectedUsers.set(client.id, {
@@ -621,6 +626,7 @@ describe("RetroGateway warmup", () => {
       { persist: jest.fn().mockResolvedValue(undefined) } as never,
       createAccessService() as never,
       new WarmupRunner(),
+      new ReactionRelay(),
     );
     emit = jest.fn();
     gateway.server = { to: () => ({ emit }) } as never;

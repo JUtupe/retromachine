@@ -1,4 +1,5 @@
 import type { WarmupGameId, WarmupPlayerState } from "../warmup/warmup";
+import type { Reaction } from "./reactions";
 import type { RoomState } from "./stages";
 
 export interface UpdateReadyStateCommand {
@@ -125,6 +126,10 @@ export interface WarmupProgressCommand {
   y: number;
 }
 
+export interface ReactCommand {
+  reaction: Reaction;
+}
+
 /** Every command of the `retro` socket with its payload. */
 export interface RetroCommands {
   command_ready: UpdateReadyStateCommand;
@@ -159,4 +164,6 @@ export interface RetroCommands {
   command_create_action_point: CreateTaskCommand;
   command_update_action_point: UpdateTaskCommand;
   command_delete_action_point: DeleteTaskCommand;
+
+  command_react: ReactCommand;
 }

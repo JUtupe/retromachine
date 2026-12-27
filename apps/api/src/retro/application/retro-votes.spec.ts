@@ -1,5 +1,6 @@
 import type { RetroColumn } from "shared/model/retro/retroRoom.interface";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
+import { ReactionRelay } from "./reaction.relay";
 import { RetroGateway } from "./retro.gateway";
 import { WarmupRunner } from "./warmup.runner";
 
@@ -37,6 +38,7 @@ describe("retrospective votes", () => {
         flushBroadcasts: jest.fn().mockResolvedValue(undefined),
       } as any,
       new WarmupRunner(),
+      new ReactionRelay(),
     );
     emit = jest.fn();
     gateway.server = { to: () => ({ emit }) } as any;

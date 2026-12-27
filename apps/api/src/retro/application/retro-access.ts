@@ -1,3 +1,4 @@
+import { canReactDuring } from "shared/model/retro/reactions";
 import type { User } from "shared/model/retro/retroRoom.interface";
 import type { RoomState } from "shared/model/retro/stages";
 import type { RetroRoom } from "../domain/model/retroRoom.object";
@@ -21,3 +22,6 @@ export const during =
   (stage: RoomState, access: Access): Access =>
   (context) =>
     context.room.roomState === stage && access(context);
+
+/** Everyone, in the stages in which the team talks. */
+export const reacting: Access = ({ room }) => canReactDuring(room.roomState);

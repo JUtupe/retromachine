@@ -1,7 +1,10 @@
+import { ROOM_STATES } from "shared/model/retro/stages";
 import type { Socket } from "socket.io";
 import { RetroRoom } from "../domain/model/retroRoom.object";
 import { createWarmupState } from "../domain/model/warmup.object";
+import { ReactionRelay } from "./reaction.relay";
 import { RetroGateway } from "./retro.gateway";
+import { type CommandContext, reacting } from "./retro-access";
 import { WarmupRunner } from "./warmup.runner";
 
 jest.mock("../../prisma/prisma.service", () => ({ PrismaService: class {} }));
@@ -52,6 +55,13 @@ const warmupCommands: [string, Command][] = [
   ["start", (it) => it.handleStartWarmupGame(client, {})],
 ];
 
+it("lets the team react only in the stages in which it talks", () => {
+  const canReact = ROOM_STATES.filter((roomState) =>
+    reacting({ room: { roomState } } as CommandContext),
+  );
+  expect(canReact).toEqual(["group", "discuss"]);
+});
+
 describe("access to retro commands", () => {
   const setup = (role: "USER" | "ADMIN" | "OWNER", isWarmup: boolean) => {
     const persistence = {
@@ -64,6 +74,7 @@ describe("access to retro commands", () => {
       persistence as never,
       { flushBroadcasts: jest.fn() } as never,
       new WarmupRunner(),
+      new ReactionRelay(),
     );
     gateway.server = {
       to: () => ({ emit: jest.fn(), disconnectSockets: jest.fn() }),

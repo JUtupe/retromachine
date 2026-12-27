@@ -30,6 +30,7 @@ import {
   DeleteTaskCommand,
   DrawMachineCommand,
   MoveCardToColumnCommand,
+  ReactCommand,
   RemoveCardVoteCommand,
   ReorderColumnsCommand,
   RetroCommands,
@@ -71,12 +72,14 @@ import {
 } from "../../task/application/task-command";
 import { areCardsSecret, RetroRoom } from "../domain/model/retroRoom.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
+import { ReactionRelay } from "./reaction.relay";
 import {
   type Access,
   anyone,
   type CommandContext,
   during,
   facilitator,
+  reacting,
 } from "./retro-access";
 import { RetroCommandGuard } from "./retro-command.guard";
 import { RetroWsExceptionFilter } from "./retro-ws-exception.filter";
@@ -116,7 +119,11 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private roomPersistence: RetroRoomPersistence,
     private accessService: TeamSocketAccessService,
     private warmupRunner: WarmupRunner,
+    private reactionRelay: ReactionRelay,
   ) {
+    reactionRelay.connect((room, event) =>
+      this.server.to(room.id).emit("event_reactions", event),
+    );
     warmupRunner.connect({
       syncRoom: (room) => this.emitRoomSync(room),
       sendProgress: (room, progress) =>
@@ -198,6 +205,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     this.retroRooms.delete(room.id);
     this.warmupRunner.stop(room);
+    this.reactionRelay.stop(room);
     this.server.to(room.id).emit("event_close_room");
     await this.accessService.flushBroadcasts(this.server.adapter);
     this.server.to(room.id).disconnectSockets(true);
@@ -593,6 +601,15 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
       room.deleteTask(taskId);
       await this.emitRoomSync(room);
     });
+  }
+
+  // reactions
+
+  @RetroCommand("command_react")
+  async handleReact(client: Socket, { reaction }: ReactCommand) {
+    await this.run(client, reacting, async ({ room, user }) =>
+      this.reactionRelay.add(room, user, reaction),
+    );
   }
 
   /**
