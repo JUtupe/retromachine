@@ -67,6 +67,10 @@ jobs:
       - name: Run Biome
         run: npx biome ci . --diagnostic-level=error
 
+      - name: Wait for PostgreSQL
+        if: ${{ !cancelled() }}
+        run: .github/scripts/wait-for-postgres.sh
+
       # Turborepo runs them at once and knows what each of them needs first, see
       # the turbo.json files. `--continue` shows all failures, not only the first.
       - name: Check types and run unit and database tests
@@ -104,6 +108,9 @@ jobs:
           npm exec --workspace=web -- playwright install --only-shell chromium &
           npm run build
           wait $!
+
+      - name: Wait for PostgreSQL
+        run: .github/scripts/wait-for-postgres.sh
 
       # Test users are created by the fixtures, and `npm start` of the API runs
       # the migrations.

@@ -2,7 +2,9 @@ name: Setup
 description: Install Node.js and the dependencies, and start PostgreSQL when it is needed.
 inputs:
   database:
-    description: Set to "true" to start PostgreSQL and set DATABASE_URL for the next steps.
+    description: >-
+      Set to "true" to start PostgreSQL and set DATABASE_URL for the next steps.
+      Run .github/scripts/wait-for-postgres.sh before the first step that uses it.
     default: "false"
   save-cache:
     description: Set to "true" in one job of a workflow. The others would only compress the same cache for nothing.
@@ -10,7 +12,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # It takes about as long as the dependencies, so they are prepared at once.
+    # It takes up to 20 s, in which the job can install and build other things.
     # DATABASE_URL takes precedence over the one in .env.
     - name: Start PostgreSQL in the background
       if: inputs.database == 'true'
@@ -60,15 +62,3 @@ runs:
       with:
         path: ${{ steps.cache.outputs.path }}
         key: ${{ steps.cache.outputs.key }}
-
-    - name: Wait for PostgreSQL
-      if: inputs.database == 'true'
-      shell: bash
-      run: |
-        for _ in {1..180}; do
-          if [ "$(docker inspect --format '{{.State.Health.Status}}' retro-postgres 2>/dev/null)" = healthy ]; then exit 0; fi
-          sleep 0.5
-        done
-        cat "$RUNNER_TEMP/postgres.log"
-        docker logs retro-postgres
-        exit 1
