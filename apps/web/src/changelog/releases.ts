@@ -11,6 +11,35 @@ export interface Release {
 // Newest first. Use stable major.minor.patch versions; see docs/changelog.md.
 export const releases: Release[] = [
   {
+    version: "1.35.0",
+    title: {
+      pl: "Reakcje i angielska wersja",
+      en: "Reactions and an English version",
+    },
+    changes: [
+      {
+        pl: "Podczas grupowania i dyskusji możesz reagować na żywo — pomidorem, różą, +1, oklaskami, konfetti albo zaciętą płytą, gdy rozmowa kręci się w kółko",
+        en: "You can now react live during grouping and the discussion — with a tomato, a rose, +1, applause, confetti or a stuck record when the talk goes round in circles",
+      },
+      {
+        pl: "Pomidorem i różą trafisz w konkretną kartę albo osobę — przeciągnij i rzuć lub wyceluj klawiszem R",
+        en: "Tomatoes and roses can hit a specific card or person — drag and throw them, or aim with the R key",
+      },
+      {
+        pl: "Gdy cały zespół w kilka sekund wybierze tę samą reakcję, efekt zajmie cały ekran",
+        en: "When the whole team picks the same reaction within a few seconds, it takes over the whole screen",
+      },
+      {
+        pl: "Reakcje możesz ukryć w ustawieniach",
+        en: "You can hide the reactions in the settings",
+      },
+      {
+        pl: "Aplikacja jest teraz dostępna także po angielsku — domyślnie używa języka przeglądarki, a zmienisz go w ustawieniach",
+        en: "The app is now available in English too — it follows the language of your browser, and you can change it in the settings",
+      },
+    ],
+  },
+  {
     version: "1.34.0",
     title: { pl: "Rozgrzewki na telewizorze", en: "Warm-ups on TV" },
     changes: [
