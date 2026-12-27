@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import { drawClock, drawHead, fitHead, spread } from "../characters";
 import { COLORS, type Painter } from "../painter";
 import {
@@ -164,7 +165,8 @@ export const createPancakes: GameFactory = ({ me, others, random }) => {
     else if (player.state === "playing") drawPan(painter);
 
     if (praiseFor > 0) {
-      painter.text("Idealnie!", PLATE.x, getTowerTop() + camera - 8, {
+      const praise = i18n.t("warmup:stage.perfect");
+      painter.text(praise, PLATE.x, getTowerTop() + camera - 8, {
         size: 18,
         color: COLORS.tangerine,
         weight: 800,

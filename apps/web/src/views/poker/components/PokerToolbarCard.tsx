@@ -1,4 +1,5 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import type { PokerCard } from "shared/model/poker/poker.types";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -16,16 +17,19 @@ export const PokerToolbarCard: React.FC<PokerToolbarCardProps> = ({
   voteCount,
   onSelect,
 }) => {
-  const cardActionLabel = isSelected
-    ? `Odznacz kartę ${card}`
-    : `Wybierz kartę ${card}`;
+  const { t } = useTranslation("poker");
+  const action = isSelected ? "deselect" : "select";
 
   return (
     <button
       type="button"
       data-testid={`poker-card-${card}`}
       aria-pressed={isSelected}
-      aria-label={`${cardActionLabel}${voteCount > 0 ? `, liczba głosów: ${voteCount}` : ""}`}
+      aria-label={
+        voteCount > 0
+          ? t(`toolbar.${action}WithVotes`, { card, votes: voteCount })
+          : t(`toolbar.${action}`, { card })
+      }
       className={cn(
         "relative flex aspect-[2/3] w-16 shrink-0 select-none items-center justify-center rounded-xl border-2 border-border bg-note font-mono font-semibold text-note-foreground text-xl shadow-[0_4px_0_var(--walnut-deep)] outline-none transition-all duration-200 hover:-translate-y-1 hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-w-7 max-md:shrink max-md:text-base",
         isSelected &&

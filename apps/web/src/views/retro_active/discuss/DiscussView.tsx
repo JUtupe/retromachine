@@ -1,5 +1,6 @@
 import { TrashIcon } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { Card as RetroCard } from "shared/model/retro/retroRoom.interface";
 import { getTopics, rankTopics, type Topic } from "shared/model/retro/topics";
 import {
@@ -23,7 +24,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
-import { pluralText } from "@/lib/pluralText";
 
 export const DiscussView = () => {
   const { cards, votes, discussionCardId } = useRetro();
@@ -56,6 +56,7 @@ export const DiscussView = () => {
 const InAMomentSection: React.FC<{ upcoming: Topic<RetroCard>[] }> = ({
   upcoming,
 }) => {
+  const { t } = useTranslation("retro");
   const { teamUsers } = useRetro();
 
   return (
@@ -66,7 +67,7 @@ const InAMomentSection: React.FC<{ upcoming: Topic<RetroCard>[] }> = ({
     >
       <SidebarHeader>
         <span className={"text-xl overflow-hidden line-clamp-1"}>
-          Następne tematy
+          {t("discuss.upcoming")}
         </span>
       </SidebarHeader>
 
@@ -79,7 +80,7 @@ const InAMomentSection: React.FC<{ upcoming: Topic<RetroCard>[] }> = ({
                 "m-0 rounded-xl border-2 border-dashed border-border p-4 text-center text-sm text-muted-foreground"
               }
             >
-              To ostatni temat. Po nim zostaje już tylko podsumowanie retro.
+              {t("discuss.upcomingEmpty")}
             </p>
           )}
           {upcoming.map((topic) => {
@@ -134,6 +135,7 @@ const CurrentlyDiscussedTopicSection: React.FC<{
   topicNumber: number;
   topicCount: number;
 }> = ({ topic, topicNumber, topicCount }) => {
+  const { t } = useTranslation(["retro", "common"]);
   const { teamUsers } = useRetro();
   const { user } = useUser();
 
@@ -154,13 +156,13 @@ const CurrentlyDiscussedTopicSection: React.FC<{
             "text-sm font-semibold uppercase tracking-wide text-muted-foreground"
           }
         >
-          Teraz omawiamy
+          {t("discuss.current")}
         </span>
         <span
           className={"ml-auto font-mono text-sm text-muted-foreground"}
           data-testid="topic-number"
         >
-          Temat {topicNumber}/{topicCount}
+          {t("discuss.topicNumber", { number: topicNumber, total: topicCount })}
         </span>
       </div>
 
@@ -203,16 +205,11 @@ const CurrentlyDiscussedTopicSection: React.FC<{
             "flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-2 sm:px-5"
           }
         >
-          {hasVotedOnTopic && <Badge>zagłosowałeś/aś na ten temat</Badge>}
+          {hasVotedOnTopic && <Badge>{t("discuss.voted")}</Badge>}
           <span
             className={"font-mono text-sm font-semibold text-muted-foreground"}
           >
-            {topic.votes.length}{" "}
-            {pluralText(topic.votes.length, {
-              one: "głos",
-              few: "głosy",
-              other: "głosów",
-            })}
+            {t("common:votes", { count: topic.votes.length })}
           </span>
         </div>
       </div>
@@ -223,6 +220,7 @@ const CurrentlyDiscussedTopicSection: React.FC<{
 };
 
 const ActionPointsSection: React.FC = () => {
+  const { t } = useTranslation("retro");
   const {
     teamUsers,
     activeUsers,
@@ -273,7 +271,7 @@ const ActionPointsSection: React.FC = () => {
     >
       <div className={"flex items-center gap-2"}>
         <h2 id={"action-points-title"} className={"m-0 text-xl font-semibold"}>
-          Action pointy
+          {t("discuss.actionPoints")}
         </h2>
         <div className={"flex min-h-6 gap-1 px-1"} aria-live="polite">
           {usersWritingTasks.slice(0, 8).map((user) => (
@@ -292,8 +290,8 @@ const ActionPointsSection: React.FC = () => {
         value={value}
         className={"resize-none min-h-20"}
         onChange={(event) => setValue(event.target.value)}
-        placeholder={"Nowy action point..."}
-        aria-label={"Nowy action point, Enter zapisuje"}
+        placeholder={t("discuss.newActionPoint")}
+        aria-label={t("discuss.newActionPointLabel")}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !!user) {
             e.preventDefault();
@@ -350,7 +348,7 @@ const ActionPointsSection: React.FC = () => {
                   <Button
                     size={"icon"}
                     variant={"destructive"}
-                    aria-label={"Usuń action point"}
+                    aria-label={t("discuss.deleteActionPoint")}
                     data-testid="card-delete"
                     onClick={() => deleteTask(actionPoint.id)}
                   >

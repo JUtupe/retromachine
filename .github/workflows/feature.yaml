@@ -60,6 +60,9 @@ jobs:
       - name: Check web types
         run: npm run typecheck --workspace=web
 
+      - name: Run web unit tests
+        run: npm run test:unit --workspace=web
+
       - name: Run backend tests
         run: npm test --workspace=api
 

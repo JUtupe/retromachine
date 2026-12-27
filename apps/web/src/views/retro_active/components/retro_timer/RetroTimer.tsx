@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import { CheckIcon, XIcon } from "lucide-react";
 import React, { createRef, useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import timerEndSound from "@/assets/sounds/timer-end.wav";
 import { Timer } from "@/components/molecules/timer/Timer";
 import { NavbarAction } from "@/components/organisms/navbar/NavbarAction";
@@ -13,6 +14,7 @@ import { useTeamRole } from "@/hooks/useTeamRole";
 const SERVER_TIMER_DELAY_SECONDS = 1;
 
 export const RetroTimer: React.FC = () => {
+  const { t } = useTranslation("retro");
   const [isTimerDialogOpen, setDialogTimerOpen] = useState(false);
 
   const closeTimer = useCallback(() => setDialogTimerOpen(false), []);
@@ -59,7 +61,7 @@ export const RetroTimer: React.FC = () => {
         <Button
           onClick={onQuickAddTime}
           size={"icon"}
-          aria-label={"Dodaj 30 sekund"}
+          aria-label={t("timer.add")}
           data-testid="timer-add-30"
         >
           +30
@@ -79,7 +81,7 @@ export const RetroTimer: React.FC = () => {
           }}
           size={"icon"}
           variant={"destructive"}
-          aria-label={"Wyczyść timer"}
+          aria-label={t("timer.clear")}
           data-testid="timer-clear"
         >
           <XIcon className={"size-4"} />
@@ -99,6 +101,7 @@ const TimerSetModal: React.FC<{
   onDismiss: () => void;
   onTimeSet: (time: number | null) => void;
 }> = ({ onDismiss, onTimeSet }) => {
+  const { t } = useTranslation("retro");
   const minInputRef = createRef<HTMLInputElement>();
   const secInputRef = createRef<HTMLInputElement>();
 
@@ -175,7 +178,7 @@ const TimerSetModal: React.FC<{
           </span>
           <input
             ref={minInputRef}
-            aria-label="Minuty"
+            aria-label={t("timer.minutes")}
             data-testid="timer-minutes"
             maxLength={2}
             className={
@@ -209,7 +212,7 @@ const TimerSetModal: React.FC<{
           </span>
           <input
             ref={secInputRef}
-            aria-label="Sekundy"
+            aria-label={t("timer.seconds")}
             data-testid="timer-seconds"
             maxLength={2}
             className={
@@ -239,7 +242,7 @@ const TimerSetModal: React.FC<{
         size="sm"
         onClick={onSaveTimerClick}
         className={"w-full"}
-        aria-label="Ustaw timer"
+        aria-label={t("timer.set")}
         data-testid="timer-save"
       >
         <CheckIcon className={"size-6"} />

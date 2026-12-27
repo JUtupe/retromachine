@@ -1,6 +1,7 @@
 import { computePosition, flip } from "@floating-ui/dom";
 import { PencilIcon } from "lucide-react";
 import React, { createRef, useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { TeamUserPicker } from "@/components/molecules/card/user_picker/TeamUserPicker";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 import useClickOutside from "@/hooks/useClickOutside";
@@ -26,6 +27,7 @@ export const CardAuthor: React.FC<CardAuthorProps> = ({
   editable = false,
   onUserChange,
 }) => {
+  const { t } = useTranslation("common");
   const { setIsUsersPickerOpen, isUsersPickerOpen } = useCardContext();
 
   const userPickerButtonRef = createRef<HTMLDivElement>();
@@ -108,7 +110,7 @@ export const CardAuthor: React.FC<CardAuthorProps> = ({
         />
 
         <span className={"text-sm"}>
-          {author ? author.name : "Nieprzypisany"}
+          {author ? author.name : t("unassigned")}
         </span>
         {editable && <PencilIcon className={"size-3"} />}
       </div>

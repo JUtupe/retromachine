@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import lineSvg from "@/assets/images/line.svg?inline";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
@@ -30,6 +31,7 @@ const Navbar: React.FC<NavbarProps> = ({
   centerContent,
   avatarProps,
 }) => {
+  const { t } = useTranslation("menu");
   const navigate = useNavigate();
   const { user } = useUser();
   const [preferencesOpen, setPreferencesOpen] = useState(false);
@@ -46,7 +48,7 @@ const Navbar: React.FC<NavbarProps> = ({
       >
         <button
           type="button"
-          aria-label="Przejdź do strony głównej"
+          aria-label={t("goHome")}
           onClick={() => navigate("/")}
           className={
             "font-harlow-solid-italic text-2xl sm:text-3xl text-secondary-foreground cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -84,7 +86,7 @@ const Navbar: React.FC<NavbarProps> = ({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label="Otwórz menu konta"
+                aria-label={t("open")}
                 data-testid="user-menu-trigger"
                 className="z-20 flex size-9 cursor-pointer items-center justify-center rounded-full bg-background outline-none transition-transform duration-150 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50"
               >

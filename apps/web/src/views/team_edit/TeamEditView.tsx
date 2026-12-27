@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router";
 import type { TeamRequest } from "shared/model/team/team.request";
 import { TeamResponse } from "shared/model/team/team.response";
@@ -15,6 +16,7 @@ import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamData } from "@/hooks/useTeamData";
 
 export const TeamEditView: React.FC = () => {
+  const { t } = useTranslation(["team", "common"]);
   const { teamId } = useParams<{ teamId: string }>();
   const { user, refreshUser } = useUser();
   const navigate = useNavigate();
@@ -39,18 +41,18 @@ export const TeamEditView: React.FC = () => {
         });
       })
       .then(() => {
-        toast.success("Zmiany zapisano");
+        toast.success(t("toasts.saved"));
       })
       .catch((e) => {
         console.log(e);
-        toast.error("Wystąpił błąd");
+        toast.error(t("common:error"));
       });
   };
 
   const onDeleteTeamPress = () => {
     showConfirm({
-      title: "Usunięcie zespołu",
-      content: `Czy na pewno chcesz usunąć zespół ${team?.name ?? ""}?`,
+      title: t("deletion.title"),
+      content: t("deletion.question", { name: team?.name ?? "" }),
       onConfirmed: () => {
         TeamService.deleteTeam(teamId)
           .then(() => {
@@ -59,11 +61,11 @@ export const TeamEditView: React.FC = () => {
             });
           })
           .then(() => {
-            toast.success("Zespół usunięto");
+            toast.success(t("toasts.deleted"));
           })
           .catch((e) => {
             console.log(e);
-            toast.error("Wystąpił błąd");
+            toast.error(t("common:error"));
           });
       },
     });

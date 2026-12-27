@@ -1,4 +1,5 @@
 import type React from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
 import { AnimatedBackground } from "@/components/organisms/animated_background/AnimatedBackground";
 import { buttonVariants } from "@/components/ui/button";
@@ -27,6 +28,7 @@ const GoogleIcon = () => (
 );
 
 export const SignInView: React.FC = () => {
+  const { t } = useTranslation("auth");
   const href = `${process.env.RETRO_WEB_API_URL}google/redirect`;
   const { user } = useUser();
 
@@ -57,9 +59,9 @@ export const SignInView: React.FC = () => {
         <div
           className={"flex flex-col items-center gap-5 px-6 py-8 text-center"}
         >
-          <h1 className={"m-0 text-2xl font-semibold"}>Zaloguj się</h1>
+          <h1 className={"m-0 text-2xl font-semibold"}>{t("signIn.title")}</h1>
           <p className={"m-0 text-muted-foreground"}>
-            Wystarczy konto Google. Zespół zaprosisz potem jednym linkiem.
+            {t("signIn.description")}
           </p>
 
           <a
@@ -70,15 +72,17 @@ export const SignInView: React.FC = () => {
             )}
           >
             <GoogleIcon />
-            Zaloguj się przez Google
+            {t("signIn.google")}
           </a>
 
           <span className={"text-sm text-muted-foreground"}>
-            Logując się, akceptujesz{" "}
-            <Link to={"/privacy"} className={"underline"}>
-              politykę prywatności
-            </Link>
-            .
+            <Trans
+              t={t}
+              i18nKey="signIn.terms"
+              components={{
+                privacy: <Link to={"/privacy"} className={"underline"} />,
+              }}
+            />
           </span>
         </div>
       </main>

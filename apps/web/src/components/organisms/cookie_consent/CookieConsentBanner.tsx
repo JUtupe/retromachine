@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { isAnalyticsAvailable } from "@/analytics/analytics";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export const CookieConsentBanner = () => {
 };
 
 export const CookieConsentBannerContent = () => {
+  const { t } = useTranslation("cookies");
   const setConsent = useAnalyticsConsentStore((state) => state.setConsent);
   const ref = useRef<HTMLElement>(null);
 
@@ -45,18 +47,19 @@ export const CookieConsentBannerContent = () => {
       />
       <section
         ref={ref}
-        aria-label="Zgoda na pliki cookies"
+        aria-label={t("consent.label")}
         data-testid="cookie-consent"
         className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-card px-4 py-3 text-card-foreground"
       >
         <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <p className="m-0 text-sm">
-            Czy możemy używać plików cookies Google Analytics, żeby sprawdzać,
-            jak używana jest aplikacja? Nie wysyłamy treści retrospektyw, nazw
-            zespołów ani adresów e-mail. Zgodę możesz wycofać w każdej chwili.{" "}
-            <Link to="/privacy" className="text-link underline">
-              Polityka prywatności
-            </Link>
+            <Trans
+              t={t}
+              i18nKey="consent.text"
+              components={{
+                privacy: <Link to="/privacy" className="text-link underline" />,
+              }}
+            />
           </p>
           <div className="flex shrink-0 gap-3">
             <Button
@@ -65,7 +68,7 @@ export const CookieConsentBannerContent = () => {
               className="flex-1 sm:flex-none"
               onClick={() => setConsent("denied")}
             >
-              Odrzucam
+              {t("consent.decline")}
             </Button>
             <Button
               variant="outline"
@@ -73,7 +76,7 @@ export const CookieConsentBannerContent = () => {
               className="flex-1 sm:flex-none"
               onClick={() => setConsent("granted")}
             >
-              Akceptuję
+              {t("consent.accept")}
             </Button>
           </div>
         </div>

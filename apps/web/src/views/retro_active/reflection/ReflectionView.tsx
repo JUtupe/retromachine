@@ -2,6 +2,7 @@ import { reorder } from "@atlaskit/pragmatic-drag-and-drop/reorder";
 import { TrashIcon } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MAX_CARD_TEXT_LENGTH } from "shared/model/limits";
 import {
   Card,
@@ -22,6 +23,7 @@ import { useTeamRole } from "@/hooks/useTeamRole";
 import { useReflectionCardStore } from "@/store/useReflectionCardStore";
 
 export const ReflectionView: React.FC = () => {
+  const { t } = useTranslation("retro");
   const { user } = useUser();
   const {
     teamUsers,
@@ -189,7 +191,7 @@ export const ReflectionView: React.FC = () => {
                                 className={
                                   "transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-focus-within/card:opacity-100"
                                 }
-                                aria-label={"Usuń kartę"}
+                                aria-label={t("reflection.deleteCard")}
                                 data-testid="card-delete"
                                 onClick={() => deleteCard(card.id)}
                               >

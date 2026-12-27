@@ -6,6 +6,7 @@ import { trackEvent } from "@/analytics/analytics";
 import { Loader } from "@/components/organisms/loader/Loader";
 import { useUser } from "@/context/user/UserContext.hook";
 import { getRedirectPath, setRedirectPath } from "@/hooks/useRedirect";
+import { i18n } from "@/i18n";
 
 export const LoadingView = () => {
   const { login } = useUser();
@@ -32,7 +33,7 @@ export const LoadingView = () => {
       .catch((error: unknown) => {
         if (active) {
           console.error("Google login failed", error);
-          toast.error("Nie udało się zalogować. Spróbuj ponownie.");
+          toast.error(i18n.t("auth:signIn.error"));
           navigate("/signin", { replace: true });
         }
       });

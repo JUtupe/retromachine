@@ -4,6 +4,7 @@ import type {
   WarmupPlayer,
   WarmupRound,
 } from "shared/model/warmup/warmup";
+import { i18n } from "@/i18n";
 import { WARMUP_CHANNELS } from "../warmupChannels";
 import { GAMES } from "./games";
 import {
@@ -128,7 +129,7 @@ export const createStage = ({
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas is not supported");
   const painter = createPainter(context);
-  const { control, formatResult } = WARMUP_CHANNELS[gameId];
+  const { formatResult } = WARMUP_CHANNELS[gameId];
 
   const canPlay = !isFinished && startTime < LATEST_JOIN_SECONDS;
   const players = roundPlayers.map((player, index) =>
@@ -241,13 +242,15 @@ export const createStage = ({
     painter.box(0, 0, STAGE_WIDTH, STAGE_HEIGHT, "rgba(31, 21, 15, 0.5)");
     const count = Math.ceil(timeLeft / COUNT_SECONDS);
     if (count > 3) {
-      drawSign("Gotowi?", 54);
+      drawSign(i18n.t("warmup:stage.ready"), 54);
     } else {
       const age = 1 - (timeLeft / COUNT_SECONDS - (count - 1));
       const grow = isCalm ? 1 : 1.25 - 0.25 * Math.min(1, age * 4);
       drawSign(String(count), 96 * grow);
     }
-    const hint = me ? control : "Oglądasz tę rundę";
+    const hint = i18n.t(
+      me ? `warmup:channels.${gameId}.control` : "warmup:stage.watching",
+    );
     const width = painter.measure(hint, 15, 600);
     painter.roundBox(
       200 - width / 2 - 14,
@@ -267,10 +270,11 @@ export const createStage = ({
   const drawSigns = (time: number) => {
     if (time < 0) drawCountdown(-time);
     else if (endedAt !== null || me?.state === "finished") {
-      drawSign("Koniec!", 54);
-    } else if (time < START_SIGN_SECONDS) drawSign("Start!", 60);
-    else if (me?.state === "out" && me.outFor < 1.6) {
-      drawSign("Odpadasz!", 44);
+      drawSign(i18n.t("warmup:stage.end"), 54);
+    } else if (time < START_SIGN_SECONDS) {
+      drawSign(i18n.t("warmup:stage.start"), 60);
+    } else if (me?.state === "out" && me.outFor < 1.6) {
+      drawSign(i18n.t("warmup:stage.out"), 44);
     }
   };
 

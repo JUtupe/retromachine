@@ -1,5 +1,7 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import type { Language } from "shared/model/language";
 import type { TeamRequest } from "shared/model/team/team.request";
 import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
@@ -11,11 +13,12 @@ import { ResponsivePageLayout } from "@/components/organisms/responsive_page_lay
 import { useUser } from "@/context/user/UserContext.hook";
 
 export const TeamCreateView: React.FC = () => {
+  const { t, i18n } = useTranslation(["team", "common"]);
   const { refreshUser } = useUser();
   const navigate = useNavigate();
 
   const onSubmit = (team: TeamRequest) => {
-    TeamService.createTeam(team)
+    TeamService.createTeam({ ...team, language: i18n.language as Language })
       .then(() => {
         trackEvent("team_created");
         refreshUser().then(() => {
@@ -23,11 +26,11 @@ export const TeamCreateView: React.FC = () => {
         });
       })
       .then(() => {
-        toast.success("Zespół stworzono");
+        toast.success(t("toasts.created"));
       })
       .catch((e) => {
         console.log(e);
-        toast.error("Wystąpił błąd");
+        toast.error(t("common:error"));
       });
   };
 

@@ -1,6 +1,7 @@
 import { SaveIcon } from "lucide-react";
 import type React from "react";
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   POKER_DECK_LIMITS,
   type PokerDeckResponse,
@@ -29,6 +30,7 @@ export const DeckEditor: React.FC<DeckEditorProps> = ({
   onCancel,
   onSaved,
 }) => {
+  const { t } = useTranslation(["poker", "common"]);
   const nameId = useId();
   const cardsId = useId();
   const [name, setName] = useState(deck?.name ?? "");
@@ -52,10 +54,10 @@ export const DeckEditor: React.FC<DeckEditorProps> = ({
       const saved = deck
         ? await TeamService.updatePokerDeck(teamId, deck.id, validation.deck)
         : await TeamService.createPokerDeck(teamId, validation.deck);
-      toast.success("Talia została zapisana");
+      toast.success(t("editor.saved"));
       onSaved(saved, !deck);
     } catch {
-      toast.error("Nie udało się zapisać talii");
+      toast.error(t("editor.saveError"));
     } finally {
       setSaving(false);
     }
@@ -70,11 +72,11 @@ export const DeckEditor: React.FC<DeckEditorProps> = ({
       }}
     >
       <div className="flex flex-col gap-2">
-        <Label htmlFor={nameId}>Nazwa talii</Label>
+        <Label htmlFor={nameId}>{t("editor.name")}</Label>
         <Input
           id={nameId}
           data-testid="deck-name"
-          placeholder="np. Fibonacci"
+          placeholder={t("editor.namePlaceholder")}
           maxLength={POKER_DECK_LIMITS.maxNameLength}
           value={name}
           autoFocus
@@ -83,7 +85,7 @@ export const DeckEditor: React.FC<DeckEditorProps> = ({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor={cardsId}>Karty</Label>
+        <Label htmlFor={cardsId}>{t("editor.cards")}</Label>
         <Input
           id={cardsId}
           data-testid="deck-cards"
@@ -92,20 +94,18 @@ export const DeckEditor: React.FC<DeckEditorProps> = ({
           onChange={(event) => setCardsInput(event.target.value)}
         />
         <span className="text-xs text-muted-foreground">
-          Oddziel karty przecinkami. Od {POKER_DECK_LIMITS.minCards} do{" "}
-          {POKER_DECK_LIMITS.maxCards} kart, każda maks.{" "}
-          {POKER_DECK_LIMITS.maxCardLength} znaki.
+          {t("editor.cardsHint", POKER_DECK_LIMITS)}
         </span>
       </div>
 
       <fieldset
         className="flex min-h-16 flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed p-3"
-        aria-label="Podgląd talii"
+        aria-label={t("editor.preview")}
         data-testid="deck-preview"
       >
         {cards.length === 0 ? (
           <span className="text-sm text-muted-foreground">
-            Tu pojawi się podgląd kart
+            {t("editor.emptyPreview")}
           </span>
         ) : (
           cards.map((card, index) => (
@@ -123,17 +123,21 @@ export const DeckEditor: React.FC<DeckEditorProps> = ({
 
       {showErrors && error && (
         <p className="text-sm text-destructive-text" role="alert">
-          {error}
+          {t(`editor.errors.${error.code}`, {
+            ...POKER_DECK_LIMITS,
+            card: "",
+            ...error,
+          })}
         </p>
       )}
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Anuluj
+          {t("common:cancel")}
         </Button>
         <Button type="submit" disabled={saving} data-testid="deck-save">
           <SaveIcon data-icon="inline-start" />
-          {deck ? "Zapisz zmiany" : "Dodaj talię"}
+          {deck ? t("editor.saveChanges") : t("editor.add")}
         </Button>
       </div>
     </form>

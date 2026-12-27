@@ -2,6 +2,7 @@ import { reorder } from "@atlaskit/pragmatic-drag-and-drop/reorder";
 import { PlusIcon, SaveIcon } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router";
 import type { BoardResponse } from "shared/model/board/board.response";
 import type { BoardColumnDto } from "shared/model/board/editBoard.dto";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { uuidv4 } from "@/lib/uuid";
 
 export const TeamBoardEditView: React.FC = () => {
+  const { t } = useTranslation(["board", "common"]);
   const { teamId } = useParams<{ teamId: string }>();
   const navigate = useNavigate();
   const [board, setBoard] = useState<BoardResponse>();
@@ -39,7 +41,7 @@ export const TeamBoardEditView: React.FC = () => {
     return (
       <div>
         <Navbar />
-        Ładowanie…
+        {t("common:loading")}
       </div>
     );
   }
@@ -82,11 +84,11 @@ export const TeamBoardEditView: React.FC = () => {
         navigate(`/team/${teamId}/board`);
       })
       .then(() => {
-        toast.success("Tablicę zapisano");
+        toast.success(t("edit.saved"));
       })
       .catch((e) => {
         console.log(e);
-        toast.error("Wystąpił błąd");
+        toast.error(t("common:error"));
       });
   };
 
@@ -96,13 +98,11 @@ export const TeamBoardEditView: React.FC = () => {
 
       <ResponsivePageLayout>
         <PageCard>
-          <PageCardHeader>Edycja tablicy</PageCardHeader>
+          <PageCardHeader>{t("edit.title")}</PageCardHeader>
 
           <PageCardContent>
             <p className={"text-sm text-muted-foreground"}>
-              Przeciągnij kolumny, żeby zmienić ich kolejność. Do pierwszej
-              kolumny (z przerywaną ramką) trafiają action pointy z retro.
-              Możesz mieć najwyżej {MAX_COLUMNS} kolumn.
+              {t("edit.description", { max: MAX_COLUMNS })}
             </p>
 
             <BoardCreator
@@ -162,11 +162,11 @@ export const TeamBoardEditView: React.FC = () => {
                 onClick={onAddColumn}
               >
                 <PlusIcon />
-                Nowa kolumna
+                {t("edit.addColumn")}
               </Button>
               <Button onClick={saveBoard}>
                 <SaveIcon />
-                Zapisz tablicę
+                {t("edit.save")}
               </Button>
             </div>
           </PageCardContent>

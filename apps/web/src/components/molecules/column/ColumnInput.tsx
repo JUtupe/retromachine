@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MAX_CARD_TEXT_LENGTH } from "shared/model/limits";
 import type { RetroColumn } from "shared/model/retro/retroRoom.interface";
 import { CardCount } from "@/components/atoms/card_indicator/CardIndicator";
@@ -15,6 +16,7 @@ export const ColumnInput: React.FC<ColumnInputProps> = ({
   onCardCreated,
   onIsWriting,
 }) => {
+  const { t } = useTranslation("components");
   const [value, setValue] = useState("");
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialMount = useRef(true);
@@ -53,8 +55,8 @@ export const ColumnInput: React.FC<ColumnInputProps> = ({
   return (
     <>
       <Textarea
-        aria-label={`Dodaj kartę do kolumny ${columnData.name}`}
-        placeholder="Zapisz obserwację…"
+        aria-label={t("column.addCard", { name: columnData.name })}
+        placeholder={t("column.addCardPlaceholder")}
         className={"min-h-24 resize-none bg-background/80"}
         data-testid="card-input"
         maxLength={MAX_CARD_TEXT_LENGTH}

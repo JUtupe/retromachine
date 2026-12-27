@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 interface ColumnTabsProps {
@@ -18,6 +19,7 @@ export const ColumnTabs: React.FC<ColumnTabsProps> = ({
   className,
   children,
 }) => {
+  const { t } = useTranslation("components");
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
@@ -48,7 +50,7 @@ export const ColumnTabs: React.FC<ColumnTabsProps> = ({
       {columns.length > 1 && (
         <div
           role={"tablist"}
-          aria-label={"Kolumny"}
+          aria-label={t("column.tabs")}
           className={
             "sticky top-0 z-10 flex gap-1 overflow-x-auto bg-background/95 px-2 py-1.5 md:hidden"
           }
@@ -66,7 +68,7 @@ export const ColumnTabs: React.FC<ColumnTabsProps> = ({
                   "border-secondary bg-secondary text-secondary-foreground",
               )}
             >
-              {column.name || `Kolumna ${index + 1}`}
+              {column.name || t("column.numbered", { number: index + 1 })}
             </button>
           ))}
         </div>

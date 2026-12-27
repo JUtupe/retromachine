@@ -1,6 +1,7 @@
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
 import { Share2Icon } from "lucide-react";
 import React, { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Route, Routes, useNavigate } from "react-router";
 import { toast } from "sonner";
 import invariant from "tiny-invariant";
@@ -35,6 +36,7 @@ import { VoteView } from "@/views/retro_active/vote/VoteView";
 import { WarmupView } from "@/views/retro_active/warmup/WarmupView";
 
 export const RetroActiveView: React.FC = () => {
+  const { t } = useTranslation(["retro", "common"]);
   const navigate = useNavigate();
   const { roomState, retroId, activeUsers, teamUsers } = useRetro();
   const { user } = useUser();
@@ -89,7 +91,7 @@ export const RetroActiveView: React.FC = () => {
 
   const onShareButtonClick = async () => {
     if (!team) {
-      toast.error("Nie udało się przygotować linku z zaproszeniem");
+      toast.error(t("invitation.prepareError"));
       return;
     }
 
@@ -104,7 +106,7 @@ export const RetroActiveView: React.FC = () => {
         generatedInviteKey.current = inviteKey;
       }
     } catch {
-      toast.error("Nie udało się przygotować linku z zaproszeniem");
+      toast.error(t("invitation.prepareError"));
       return;
     }
 
@@ -113,11 +115,11 @@ export const RetroActiveView: React.FC = () => {
     try {
       await navigator.clipboard.writeText(invitationUrl);
     } catch {
-      toast.error("Nie udało się skopiować linku do schowka");
+      toast.error(t("invitation.copyError"));
       return;
     }
 
-    toast.success("Link skopiowano do schowka");
+    toast.success(t("common:linkCopied"));
   };
 
   return (
@@ -138,7 +140,7 @@ export const RetroActiveView: React.FC = () => {
                 <NavbarAction className={"hidden sm:flex"}>
                   <Button
                     size={"icon"}
-                    aria-label="Skopiuj link z zaproszeniem"
+                    aria-label={t("invitation.copy")}
                     onClick={() => {
                       onShareButtonClick();
                     }}
@@ -180,8 +182,9 @@ export const RetroActiveView: React.FC = () => {
                         }
                       />
                       <TooltipContent>
-                        {teamUser.nick}
-                        {activeUser.isReady ? " (gotowy/a)" : ""}
+                        {activeUser.isReady
+                          ? t("readyUser", { name: teamUser.nick })
+                          : teamUser.nick}
                       </TooltipContent>
                     </Tooltip>
                   );

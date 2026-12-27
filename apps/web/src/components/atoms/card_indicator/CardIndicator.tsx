@@ -1,5 +1,5 @@
 import type React from "react";
-import { pluralText } from "@/lib/pluralText";
+import { useTranslation } from "react-i18next";
 
 interface PropsCardCount {
   count: number;
@@ -13,6 +13,7 @@ const MAX_STACK = 5;
  * count, and "ktoś pisze…" while a teammate types in this column.
  */
 export const CardCount: React.FC<PropsCardCount> = ({ count, isWriting }) => {
+  const { t } = useTranslation("components");
   const stack = Math.min(count, MAX_STACK);
 
   return (
@@ -37,11 +38,7 @@ export const CardCount: React.FC<PropsCardCount> = ({ count, isWriting }) => {
         ))}
       </div>
 
-      <span>
-        {count}{" "}
-        {pluralText(count, { one: "kartka", few: "kartki", other: "kartek" })}{" "}
-        zespołu
-      </span>
+      <span>{t("column.teamCards", { count })}</span>
 
       {isWriting && (
         <span
@@ -49,7 +46,7 @@ export const CardCount: React.FC<PropsCardCount> = ({ count, isWriting }) => {
             "ml-auto animate-pulse font-mono text-xs text-muted-foreground"
           }
         >
-          ktoś pisze…
+          {t("column.someoneIsWriting")}
         </span>
       )}
     </div>

@@ -2,6 +2,7 @@ import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { FlagIcon } from "lucide-react";
 import React, { type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getPreviousStage } from "shared/model/retro/stages";
 import { getTopics, rankTopics } from "shared/model/retro/topics";
 import invariant from "tiny-invariant";
@@ -18,7 +19,6 @@ import { useConfirm } from "@/context/confirm/ConfirmContext.hook";
 import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamRole } from "@/hooks/useTeamRole";
-import { pluralText } from "@/lib/pluralText";
 import { useReflectionCardStore } from "@/store/useReflectionCardStore";
 import { StageHelp } from "@/views/retro_active/components/stage_dial/StageHelp";
 import { ReflectionCardsShelf } from "@/views/retro_active/components/toolbox/ReflectionCardsShelf";
@@ -67,6 +67,7 @@ function isNextStageDisabled({
 }
 
 export const Toolbox: React.FC = () => {
+  const { t } = useTranslation("retro");
   const { showConfirm } = useConfirm();
   const retro = useRetro();
   const {
@@ -139,8 +140,8 @@ export const Toolbox: React.FC = () => {
 
   const onFinishRetroPress = () => {
     showConfirm({
-      title: "Zakończenie retrospektywy",
-      content: "Czy na pewno chcesz zakończyć retrospektywę?",
+      title: t("toolbox.endRetroTitle"),
+      content: t("toolbox.endRetroQuestion"),
       onConfirmed: endRetro,
     });
   };
@@ -169,14 +170,14 @@ export const Toolbox: React.FC = () => {
           render={
             <Button
               className="size-full"
-              aria-label="Otwórz losowanie"
+              aria-label={t("toolbox.openSlotMachine")}
               onClick={() => setSlotMachineVisible(!slotMachineVisible)}
             />
           }
         >
           <SlotMachineIcon className="size-7" />
         </TooltipTrigger>
-        <TooltipContent>Otwórz losowanie</TooltipContent>
+        <TooltipContent>{t("toolbox.openSlotMachine")}</TooltipContent>
       </Tooltip>
     );
   }
@@ -208,11 +209,7 @@ export const Toolbox: React.FC = () => {
         className="flex size-full flex-col items-center justify-center rounded-lg bg-display text-center font-mono text-xs text-display-foreground shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)] wrap-break-word"
       >
         <span className="text-base font-semibold">{`${userVotes}/${maxVotes}`}</span>
-        {pluralText(maxVotes, {
-          one: "głos",
-          few: "głosy",
-          other: "głosów",
-        })}
+        {t("toolbox.votesLeft", { count: maxVotes })}
       </div>
     );
   }
@@ -236,7 +233,7 @@ export const Toolbox: React.FC = () => {
             <Button
               variant="destructive"
               className="size-full"
-              aria-label="Zakończ retrospektywę"
+              aria-label={t("toolbox.endRetro")}
               data-testid="finish-retro"
               onClick={onFinishRetroPress}
             />
@@ -244,7 +241,7 @@ export const Toolbox: React.FC = () => {
         >
           <FlagIcon className="size-6" />
         </TooltipTrigger>
-        <TooltipContent>Zakończ retrospektywę</TooltipContent>
+        <TooltipContent>{t("toolbox.endRetro")}</TooltipContent>
       </Tooltip>
     );
   }

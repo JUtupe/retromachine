@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,8 @@ function DialogContent({
   /** Renders the overlay even for a dialog nested in another one. */
   forceOverlay?: boolean;
 }) {
+  const { t } = useTranslation("common");
+
   return (
     <DialogPortal>
       <DialogOverlay forceRender={forceOverlay} />
@@ -71,7 +74,7 @@ function DialogContent({
                 size="icon-sm"
               >
                 <XIcon />
-                <span className="sr-only">Zamknij</span>
+                <span className="sr-only">{t("close")}</span>
               </Button>
             }
           />
@@ -102,6 +105,8 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean;
 }) {
+  const { t } = useTranslation("common");
+
   return (
     <div
       data-slot="dialog-footer"
@@ -114,7 +119,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close
-          render={<Button variant="outline">Zamknij</Button>}
+          render={<Button variant="outline">{t("close")}</Button>}
         />
       )}
     </div>

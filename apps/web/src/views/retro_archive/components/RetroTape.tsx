@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import { ArrowRightIcon } from "lucide-react";
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type {
   RetroResponse,
@@ -23,8 +24,9 @@ const tapeClassName =
 
 /** One retrospective on the archive shelf; the whole tape is the link. */
 export const RetroTape: React.FC<RetroTapeProps> = ({ retro, color }) => {
+  const { t } = useTranslation(["archive", "common"]);
   const date = dayjs(retro.date);
-  const day = date.format("DD.MM.YYYY");
+  const day = date.format(t("common:dateFormat"));
   const time = date.format("HH:mm");
 
   if (retro.is_running) {
@@ -34,7 +36,7 @@ export const RetroTape: React.FC<RetroTapeProps> = ({ retro, color }) => {
         data-testid="current-retro"
         className={cn(tapeClassName, "border-destructive")}
       >
-        <span className="sr-only">Retro w trakcie, {day}</span>
+        <span className="sr-only">{t("tape.running", { date: day })}</span>
         <Cassette date={day} color="recording" isRecording />
         <span className="mt-auto flex items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-sm font-semibold">
@@ -42,10 +44,10 @@ export const RetroTape: React.FC<RetroTapeProps> = ({ retro, color }) => {
               aria-hidden
               className="size-2 rounded-full bg-destructive motion-safe:animate-pulse"
             />
-            Nagrywa
+            {t("tape.recording")}
           </span>
           <span className={cn(buttonVariants({ size: "lg" }), "px-3")}>
-            Dołącz
+            {t("tape.join")}
             <ArrowRightIcon data-icon="inline-end" />
           </span>
         </span>
@@ -59,9 +61,7 @@ export const RetroTape: React.FC<RetroTapeProps> = ({ retro, color }) => {
       data-testid="retro"
       className={cn(tapeClassName, "border-border hover:border-accent")}
     >
-      <span className="sr-only">
-        Retro {day} {time}
-      </span>{" "}
+      <span className="sr-only">{t("tape.finished", { date: day, time })}</span>{" "}
       <Cassette date={day} time={time} color={color} />
       {retro.stats && <TapeStats stats={retro.stats} />}
     </Link>
@@ -69,10 +69,11 @@ export const RetroTape: React.FC<RetroTapeProps> = ({ retro, color }) => {
 };
 
 const TapeStats: React.FC<{ stats: RetroStats }> = ({ stats }) => {
+  const { t } = useTranslation("archive");
   const rows = [
-    { label: "karty", value: stats.cards },
-    { label: "tematy", value: stats.topics },
-    { label: "głosy", value: stats.votes },
+    { label: t("tape.stats.cards"), value: stats.cards },
+    { label: t("tape.stats.topics"), value: stats.topics },
+    { label: t("tape.stats.votes"), value: stats.votes },
   ];
 
   return (

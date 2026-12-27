@@ -1,5 +1,6 @@
 import { RefreshCwIcon, TrashIcon } from "lucide-react";
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ export const TeamInviteLinkInput: React.FC<TeamInviteLinkInputProps> = ({
   inviteKey,
   setInviteKey,
 }) => {
+  const { t } = useTranslation(["team", "common"]);
   const { showConfirm } = useConfirm();
 
   const onGenerateInviteLinkPress = async () => {
@@ -25,8 +27,8 @@ export const TeamInviteLinkInput: React.FC<TeamInviteLinkInputProps> = ({
 
   const onRegenerateInviteLinkPress = async () => {
     showConfirm({
-      title: "Czy na pewno chcesz wygenerować nowy link?",
-      content: "Stary link z zaproszeniem przestanie być ważny",
+      title: t("inviteLink.regenerateQuestion"),
+      content: t("inviteLink.regenerateWarning"),
       onConfirmed: () => {
         onGenerateInviteLinkPress();
       },
@@ -35,8 +37,8 @@ export const TeamInviteLinkInput: React.FC<TeamInviteLinkInputProps> = ({
 
   const onDeleteInviteLinkPress = async () => {
     showConfirm({
-      title: "Czy na pewno chcesz usunąć link?",
-      content: "Zaproszenie nie będzie już dostępne",
+      title: t("inviteLink.deleteQuestion"),
+      content: t("inviteLink.deleteWarning"),
       onConfirmed: () => {
         setInviteKey(undefined);
       },
@@ -48,14 +50,14 @@ export const TeamInviteLinkInput: React.FC<TeamInviteLinkInputProps> = ({
       navigator.clipboard
         .writeText(`${window.location.origin}/invitation/${inviteKey}`)
         .then(() => {
-          toast.success("Link skopiowano do schowka");
+          toast.success(t("common:linkCopied"));
         });
     }
   };
 
   return (
     <div>
-      <h2 className={"mb-1.5 font-semibold"}>Link do zaproszenia</h2>
+      <h2 className={"mb-1.5 font-semibold"}>{t("inviteLink.title")}</h2>
 
       <div className={"flex flex-row gap-2 items-center"}>
         <Input
@@ -71,7 +73,7 @@ export const TeamInviteLinkInput: React.FC<TeamInviteLinkInputProps> = ({
               data-testid="copy-invitation-link"
               onClick={onCopyInviteLinkPress}
             >
-              Skopiuj
+              {t("inviteLink.copy")}
             </Button>
             <Button
               data-testid="regenerate-invitation-link"
@@ -95,7 +97,7 @@ export const TeamInviteLinkInput: React.FC<TeamInviteLinkInputProps> = ({
             data-testid="generate-invitation-link"
             onClick={onGenerateInviteLinkPress}
           >
-            Wygeneruj
+            {t("inviteLink.generate")}
           </Button>
         )}
       </div>

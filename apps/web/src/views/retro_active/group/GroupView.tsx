@@ -1,6 +1,7 @@
 import { CombineIcon } from "lucide-react";
 import type React from "react";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { getTopics } from "shared/model/retro/topics";
 import {
   Card,
@@ -15,10 +16,10 @@ import { DraggableCard } from "@/components/molecules/dragndrop/DraggableCard";
 import { SLOT_MACHINE_ANIMATION_DURATION } from "@/components/organisms/slot_machine/SlotMachine";
 import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useDebounce } from "@/hooks/useDebounce";
-import { pluralText } from "@/lib/pluralText";
 import { cn } from "@/lib/utils";
 
 export const GroupView: React.FC = () => {
+  const { t } = useTranslation("retro");
   const {
     teamUsers,
     columns,
@@ -42,8 +43,7 @@ export const GroupView: React.FC = () => {
         data-testid="group-hint"
       >
         <CombineIcon aria-hidden className={"size-4 shrink-0 text-secondary"} />
-        Przeciągnij kartę na inną, żeby połączyć je w jeden temat. Upuść ją obok
-        grupy, żeby ją wyjąć. Z wciśniętym Shift grupa się rozsuwa.
+        {t("group.hint")}
       </p>
       <ColumnTabs
         columns={columns}
@@ -86,11 +86,8 @@ export const GroupView: React.FC = () => {
                             }
                             data-testid="group-label"
                           >
-                            Temat · {topic.cards.length}{" "}
-                            {pluralText(topic.cards.length, {
-                              one: "karta",
-                              few: "karty",
-                              other: "kart",
+                            {t("group.topicCards", {
+                              count: topic.cards.length,
                             })}
                           </span>
                         )}

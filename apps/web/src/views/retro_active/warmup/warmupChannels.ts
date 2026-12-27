@@ -3,7 +3,7 @@ import {
   type WarmupGameId,
   type WarmupPlayer,
 } from "shared/model/warmup/warmup";
-import { pluralText } from "@/lib/pluralText";
+import { i18n } from "@/i18n";
 
 export type WarmupGesture =
   | "up-down"
@@ -15,82 +15,46 @@ export type WarmupGesture =
 
 type Result = Pick<WarmupPlayer, "score" | "state">;
 
+/** The name, description and control are texts: `warmup:channels.<game id>`. */
 export interface WarmupChannel {
-  name: string;
-  description: string;
-  /** What to do with the mouse or finger. */
-  control: string;
   gesture: WarmupGesture;
+  /** In the current language, so call it while rendering or drawing. */
   formatResult: (result: Result) => string;
 }
 
-const percentOr = (finished: string) => (result: Result) =>
-  result.state === "finished" ? finished : `${Math.floor(result.score)}%`;
+const percentOrFinished =
+  (gameId: "pump" | "baba-jaga" | "crank") =>
+  ({ score, state }: Result) =>
+    state === "finished"
+      ? i18n.t(`warmup:channels.${gameId}.finished`)
+      : `${Math.floor(score)}%`;
 
 const counted =
-  (one: string, few: string, other: string) =>
-  ({ score }: Result) => {
-    const count = Math.round(score);
-    return `${count} ${pluralText(count, { one, few, other })}`;
-  };
+  (gameId: "jump-rope" | "color-floor" | "pancakes" | "moles") =>
+  ({ score }: Result) =>
+    i18n.t(`warmup:channels.${gameId}.result`, { count: Math.round(score) });
 
 export const WARMUP_CHANNELS: Record<WarmupGameId, WarmupChannel> = {
-  pump: {
-    name: "Pompka",
-    description: "Pompuj, aż balon pęknie.",
-    control: "Trzymaj uchwyt i ruszaj góra-dół",
-    gesture: "up-down",
-    formatResult: percentOr("bum!"),
-  },
+  pump: { gesture: "up-down", formatResult: percentOrFinished("pump") },
   "baba-jaga": {
-    name: "Baba Jaga patrzy",
-    description: "Idź, gdy nie patrzy. Stój, gdy patrzy.",
-    control: "Przytrzymaj, żeby iść",
     gesture: "hold",
-    formatResult: percentOr("meta!"),
+    formatResult: percentOrFinished("baba-jaga"),
   },
-  "jump-rope": {
-    name: "Skakanka",
-    description: "Lina kręci się coraz szybciej.",
-    control: "Kliknij, żeby skoczyć",
-    gesture: "tap",
-    formatResult: counted("skok", "skoki", "skoków"),
-  },
-  "color-floor": {
-    name: "Kolorowa podłoga",
-    description: "Zdąż na kolor, zanim reszta zniknie.",
-    control: "Ludzik biegnie za kursorem",
-    gesture: "follow",
-    formatResult: counted("runda", "rundy", "rund"),
-  },
-  crank: {
-    name: "Korba",
-    description: "Wyciągnij wiadro ze studni.",
-    control: "Kręć korbą w kółko",
-    gesture: "circle",
-    formatResult: percentOr("wiadro!"),
-  },
-  pancakes: {
-    name: "Naleśniki",
-    description: "Ułóż najwyższą wieżę.",
-    control: "Kliknij, żeby upuścić",
-    gesture: "tap",
-    formatResult: counted("naleśnik", "naleśniki", "naleśników"),
-  },
+  "jump-rope": { gesture: "tap", formatResult: counted("jump-rope") },
+  "color-floor": { gesture: "follow", formatResult: counted("color-floor") },
+  crank: { gesture: "circle", formatResult: percentOrFinished("crank") },
+  pancakes: { gesture: "tap", formatResult: counted("pancakes") },
   coconuts: {
-    name: "Kokosy",
-    description: "Uciekaj, gdy widzisz cień.",
-    control: "Ruszaj w lewo i w prawo",
     gesture: "left-right",
-    formatResult: ({ score }) => `${score.toFixed(1).replace(".", ",")} s`,
+    formatResult: ({ score }) =>
+      i18n.t("warmup:channels.coconuts.result", {
+        seconds: score.toLocaleString(i18n.language, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }),
+      }),
   },
-  moles: {
-    name: "Krety",
-    description: "Wal w krety, oszczędzaj jeże.",
-    control: "Klikaj w krety",
-    gesture: "tap",
-    formatResult: counted("punkt", "punkty", "punktów"),
-  },
+  moles: { gesture: "tap", formatResult: counted("moles") },
 };
 
 /** Channel number on the TV, counted from 1. */

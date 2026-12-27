@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { CardUser } from "@/components/molecules/card/Card";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 
@@ -13,6 +14,8 @@ export const TeamUserPicker: React.FC<TeamUserPickerProps> = ({
   onUserPicked,
   canPickUnassigned,
 }) => {
+  const { t } = useTranslation("common");
+
   return (
     <div
       className={
@@ -31,7 +34,7 @@ export const TeamUserPicker: React.FC<TeamUserPickerProps> = ({
           type="button"
         >
           <UserAvatar size={"sm"} />
-          <span className={"text-sm"}>Nieprzypisany</span>
+          <span className={"text-sm"}>{t("unassigned")}</span>
         </button>
       )}
 

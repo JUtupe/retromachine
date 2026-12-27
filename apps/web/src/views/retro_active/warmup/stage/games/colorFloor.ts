@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import { drawCharacter } from "../characters";
 import { COLORS, clamp, type Painter } from "../painter";
 import {
@@ -19,20 +20,20 @@ const LAST_ROUND = 12;
 
 // Shapes tell the tiles apart for people who do not see the colours.
 const TILES = [
-  { name: "Zielony", color: COLORS.teal, label: COLORS.mint, shape: "circle" },
+  { name: "green", color: COLORS.teal, label: COLORS.mint, shape: "circle" },
   {
-    name: "Żółty",
+    name: "yellow",
     color: COLORS.mustard,
     label: COLORS.mustard,
     shape: "triangle",
   },
   {
-    name: "Czerwony",
+    name: "red",
     color: COLORS.tangerine,
     label: "#f08156",
     shape: "square",
   },
-  { name: "Biały", color: COLORS.cream, label: COLORS.cream, shape: "diamond" },
+  { name: "white", color: COLORS.cream, label: COLORS.cream, shape: "diamond" },
 ] as const;
 
 type Tile = (typeof TILES)[number];
@@ -229,7 +230,7 @@ export const createColorFloor: GameFactory = ({
 
       painter.roundBox(112, 10, 176, 46, 10, COLORS.display);
       drawShape(painter, goal, 140, 33, 11, goal.color);
-      painter.text(goal.name, 162, 34, {
+      painter.text(i18n.t(`warmup:stage.colors.${goal.name}`), 162, 34, {
         size: 23,
         color: goal.label,
         align: "left",

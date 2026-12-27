@@ -5,6 +5,7 @@ import type { RetroStartedEvent } from "shared/model/notification/notification.e
 import { toast } from "sonner";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useAuthToken } from "@/hooks/useAuthToken";
+import { i18n } from "@/i18n";
 
 const NotificationContext = createContext<null>(null);
 
@@ -63,13 +64,16 @@ export const NotificationContextProvider: React.FC<
           return;
         }
 
-        toast.info(`Rozpoczęto retrospektywę zespołu ${event.teamName}`, {
-          id: `retro-started-${event.retroId}`,
-          action: {
-            label: "Dołącz",
-            onClick: () => navigateRef.current(retroPath),
+        toast.info(
+          i18n.t("notifications:retroStarted", { teamName: event.teamName }),
+          {
+            id: `retro-started-${event.retroId}`,
+            action: {
+              label: i18n.t("notifications:join"),
+              onClick: () => navigateRef.current(retroPath),
+            },
           },
-        });
+        );
       } catch {
         // Ignore malformed or unsupported server events.
       }

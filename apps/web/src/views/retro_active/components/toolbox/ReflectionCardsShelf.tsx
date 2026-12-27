@@ -12,6 +12,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { Portal } from "react-portal";
 import invariant from "tiny-invariant";
 import cardDropSound from "@/assets/sounds/card-drop.wav";
@@ -37,6 +38,7 @@ export const ReflectionCardsShelf: React.FC<{
   enableDrag?: boolean;
   onDismiss: () => void;
 }> = ({ teamId, onCardDrop, enableDrag = false, onDismiss }) => {
+  const { t } = useTranslation("retro");
   const drawerRef = useRef<HTMLDivElement>(null);
 
   const [isCreatingNewReflectionCard, setIsCreatingNewReflectionCard] =
@@ -134,11 +136,11 @@ export const ReflectionCardsShelf: React.FC<{
                   "font-harlow-solid-italic text-3xl text-secondary dark:text-secondary-foreground"
                 }
               >
-                Wrzutki
+                {t("notes.title")}
               </span>
 
               <Button onClick={onNewReflectionCardClick} size={"sm"}>
-                Nowa wrzutka
+                {t("notes.add")}
                 <FilePlusIcon className={"size-4"} />
               </Button>
             </div>
@@ -154,18 +156,14 @@ export const ReflectionCardsShelf: React.FC<{
                     "flex flex-col gap-1 justify-center items-center h-full w-full border-2 border-dashed rounded-xl px-4 text-center"
                   }
                 >
-                  <span>
-                    Stwórz nową wrzutkę lub przeciągnij tu istniejącą kartę aby
-                    zapisać ją na później!
-                  </span>
+                  <span>{t("notes.empty")}</span>
                   <span
                     className={
                       "flex items-center gap-1.5 text-muted-foreground text-sm"
                     }
                   >
                     <LockIcon className={"size-3.5 shrink-0"} />
-                    Wrzutki widzisz tylko Ty — reszta zespołu zobaczy kartę
-                    dopiero, gdy przeciągniesz ją na tablicę.
+                    {t("notes.private")}
                   </span>
                 </div>
               )}

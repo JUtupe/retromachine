@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   MAX_COLUMN_DESCRIPTION_LENGTH,
   MAX_COLUMN_NAME_LENGTH,
@@ -27,6 +28,7 @@ export const EditableColumnText = ({
   variant,
   onSave,
 }: EditableColumnTextProps) => {
+  const { t } = useTranslation("components");
   const [draft, setDraft] = useState<string | null>(null);
   const [pendingText, setPendingText] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -36,7 +38,7 @@ export const EditableColumnText = ({
   const isDescription = variant === "description";
   const editable = onSave !== undefined;
   const isEditing = editable && draft !== null;
-  const placeholder = isDescription ? "Dodaj opis" : undefined;
+  const placeholder = isDescription ? t("column.addDescription") : undefined;
   const displayedText = pendingText ?? text;
 
   useLayoutEffect(() => {
@@ -88,7 +90,7 @@ export const EditableColumnText = ({
   if (isEditing) {
     return (
       <textarea
-        aria-label={placeholder ?? "Edytuj tekst kolumny"}
+        aria-label={placeholder ?? t("column.editText")}
         data-testid={`column-${variant}-input`}
         ref={inputRef}
         className={cn(

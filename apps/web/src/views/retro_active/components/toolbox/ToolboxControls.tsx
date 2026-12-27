@@ -7,7 +7,9 @@ import {
 } from "lucide-react";
 import type { Ref } from "react";
 import { useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MAX_VOTES_PER_USER } from "shared/model/retro/retro.commands";
+import { getNextStage, getPreviousStage } from "shared/model/retro/stages";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -17,8 +19,6 @@ import {
 } from "@/components/ui/tooltip";
 import type { useRetro } from "@/context/retro/RetroContext.hook";
 import useClickOutside from "@/hooks/useClickOutside";
-import { pluralText } from "@/lib/pluralText";
-import { navigationLabels } from "../stage_dial/stages";
 
 type RetroActions = ReturnType<typeof useRetro>;
 type NavigationProps = Pick<
@@ -37,8 +37,18 @@ export function ToolboxNavigation({
   nextDisabled,
   prevDisabled,
 }: NavigationProps) {
+  const { t } = useTranslation("retro");
   if (!isAdmin) return null;
-  const labels = navigationLabels(roomState);
+  const nextStage = getNextStage(roomState);
+  const previousStage = getPreviousStage(roomState, true);
+  let previousLabel: string = t("navigation.backUnavailable");
+  if (roomState === "discuss") {
+    previousLabel = t("navigation.previousTopic");
+  } else if (previousStage) {
+    previousLabel = t("navigation.back", {
+      stage: t(`stages.${previousStage}.name`),
+    });
+  }
   return (
     <div className="flex h-full justify-between gap-2">
       <Tooltip>
@@ -46,7 +56,7 @@ export function ToolboxNavigation({
           render={
             <Button
               className="h-full min-w-10 shrink grow p-0"
-              aria-label="Poprzedni etap"
+              aria-label={t("navigation.previousStage")}
               data-testid="prev-stage"
               disabled={prevDisabled}
               onClick={prevRoomState}
@@ -55,14 +65,14 @@ export function ToolboxNavigation({
         >
           <ArrowLeftIcon className="size-6" />
         </TooltipTrigger>
-        <TooltipContent>{labels.prev}</TooltipContent>
+        <TooltipContent>{previousLabel}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger
           render={
             <Button
               className="h-full min-w-10 shrink grow p-0"
-              aria-label="Następny etap"
+              aria-label={t("navigation.nextStage")}
               data-testid="next-stage"
               disabled={nextDisabled}
               onClick={nextRoomState}
@@ -71,7 +81,11 @@ export function ToolboxNavigation({
         >
           <ArrowRightIcon className="size-6" />
         </TooltipTrigger>
-        <TooltipContent>{labels.next}</TooltipContent>
+        <TooltipContent>
+          {nextStage
+            ? t("navigation.next", { stage: t(`stages.${nextStage}.name`) })
+            : t("navigation.nextTopic")}
+        </TooltipContent>
       </Tooltip>
     </div>
   );
@@ -81,6 +95,8 @@ export function ToolboxReadyControl({
   setReady,
   readyPercentage,
 }: Pick<RetroActions, "ready" | "setReady" | "readyPercentage">) {
+  const { t } = useTranslation("retro");
+  const label = ready ? t("toolbox.notReady") : t("toolbox.ready");
   return (
     <div className="flex h-full flex-col justify-center gap-2">
       <Tooltip>
@@ -88,7 +104,7 @@ export function ToolboxReadyControl({
           render={
             <Button
               className="grow w-full"
-              aria-label={ready ? "Cofnij gotowość" : "Oznacz jako gotowy"}
+              aria-label={label}
               data-testid="ready-toggle"
               onClick={() => setReady(!ready)}
             />
@@ -96,9 +112,7 @@ export function ToolboxReadyControl({
         >
           <CheckIcon className="size-6" />
         </TooltipTrigger>
-        <TooltipContent>
-          {ready ? "Cofnij gotowość" : "Oznacz jako gotowy"}
-        </TooltipContent>
+        <TooltipContent>{label}</TooltipContent>
       </Tooltip>
       <Progress value={readyPercentage} />
     </div>
@@ -108,6 +122,7 @@ export function ToolboxVoteControl({
   maxVotes,
   setMaxVotesAmount,
 }: Pick<RetroActions, "maxVotes" | "setMaxVotesAmount">) {
+  const { t } = useTranslation("retro");
   const [isVoteOpen, setOpenVote] = useState(false);
   const votePopover = useRef<HTMLDivElement>(null);
   const closeVote = useCallback(() => setOpenVote(false), []);
@@ -119,7 +134,7 @@ export function ToolboxVoteControl({
           render={
             <Button
               className="size-full"
-              aria-label="Ustaw liczbę głosów"
+              aria-label={t("toolbox.setVotes")}
               data-testid="vote-limit"
               onClick={() => setOpenVote(true)}
             />
@@ -127,7 +142,7 @@ export function ToolboxVoteControl({
         >
           <ThumbsUpIcon />
         </TooltipTrigger>
-        <TooltipContent>Ustaw liczbę głosów</TooltipContent>
+        <TooltipContent>{t("toolbox.setVotes")}</TooltipContent>
       </Tooltip>
       {isVoteOpen && (
         <div
@@ -135,18 +150,13 @@ export function ToolboxVoteControl({
           ref={votePopover}
         >
           <div className="text-center text-sm">
-            {pluralText(maxVotes, {
-              one: "głos",
-              few: "głosy",
-              other: "głosów",
-            })}{" "}
-            na osobę
+            {t("toolbox.votesPerPerson", { count: maxVotes })}
           </div>
           <div className="flex h-[30px] w-full justify-between gap-2 pt-1">
             <Button
               className="grow"
               size="sm"
-              aria-label="Zmniejsz liczbę głosów"
+              aria-label={t("toolbox.decreaseVotes")}
               data-testid="vote-limit-decrease"
               onClick={() => maxVotes > 0 && setMaxVotesAmount(maxVotes - 1)}
             >
@@ -161,7 +171,7 @@ export function ToolboxVoteControl({
             <Button
               className="grow"
               size="sm"
-              aria-label="Zwiększ liczbę głosów"
+              aria-label={t("toolbox.increaseVotes")}
               data-testid="vote-limit-increase"
               disabled={maxVotes >= MAX_VOTES_PER_USER}
               onClick={() =>
@@ -193,6 +203,7 @@ export function ToolboxSecondaryAction({
   maxVotes,
   setMaxVotesAmount,
 }: SecondaryActionProps) {
+  const { t } = useTranslation("retro");
   if (roomState === "reflection") {
     return (
       <Tooltip>
@@ -203,8 +214,8 @@ export function ToolboxSecondaryAction({
               className="relative flex size-full flex-col items-center justify-center gap-1 border-2 border-accent border-dashed bg-note px-1 text-xs text-foreground hover:bg-accent/30 sm:text-sm"
               aria-label={
                 reflectionCardsCount > 0
-                  ? `Otwórz wrzutki (${reflectionCardsCount})`
-                  : "Otwórz wrzutki"
+                  ? t("notes.openWithNumber", { number: reflectionCardsCount })
+                  : t("notes.open")
               }
               data-testid="open-shelf"
               onClick={onOpenShelf}
@@ -212,16 +223,14 @@ export function ToolboxSecondaryAction({
           }
         >
           <InboxIcon className="size-5" />
-          Wrzutki
+          {t("notes.title")}
           {reflectionCardsCount > 0 && (
             <span className="absolute -top-2 -right-2 grid min-w-5 place-items-center rounded-full bg-destructive px-1 font-mono text-destructive-foreground text-xs leading-5">
               {reflectionCardsCount}
             </span>
           )}
         </TooltipTrigger>
-        <TooltipContent>
-          Twoje karty odłożone na później. Przeciągnij je na tablicę.
-        </TooltipContent>
+        <TooltipContent>{t("notes.tooltip")}</TooltipContent>
       </Tooltip>
     );
   } else if (roomState === "vote" && isAdmin) {

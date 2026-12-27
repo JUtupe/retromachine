@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   DEFAULT_POKER_DECKS,
   type PokerDeck,
@@ -42,6 +43,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
   selectedDeck,
   onDeckChange,
 }) => {
+  const { t } = useTranslation(["poker", "common"]);
   const [isOpen, setIsOpen] = useState(false);
   const [decks, setDecks] =
     useState<readonly PokerDeckResponse[]>(DEFAULT_POKER_DECKS);
@@ -56,9 +58,9 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
       TeamService.getPokerDecks(teamId)
         .then(setDecks)
         .catch(() => {
-          toast.error("Nie udało się pobrać talii");
+          toast.error(t("picker.loadError"));
         }),
-    [teamId],
+    [teamId, t],
   );
 
   useEffect(() => {
@@ -74,15 +76,19 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
     setIsDeleting(true);
     try {
       await TeamService.deletePokerDeck(teamId, deck.id);
-      toast.success(`Usunięto talię „${deck.name}”`);
+      toast.success(t("deletion.deleted", { name: deck.name }));
     } catch {
-      toast.error("Nie udało się usunąć talii");
+      toast.error(t("deletion.error"));
     } finally {
       setIsDeleting(false);
       setDeckToDelete(null);
     }
     await refresh();
   };
+
+  /** Default decks are named by the app, team decks by people. */
+  const getDeckName = ({ id, name }: PokerDeck) =>
+    id === "tshirt" || id === "standard" ? t(`defaultDecks.${id}`) : name;
 
   return (
     <Dialog
@@ -96,7 +102,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
         render={
           <Button data-testid="deck-picker">
             <Layers3Icon data-icon="inline-start" />
-            {selectedDeck.name}
+            {getDeckName(selectedDeck)}
           </Button>
         }
       />
@@ -106,18 +112,16 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Button
-                  aria-label="Wróć do listy talii"
+                  aria-label={t("editor.backToList")}
                   size="icon"
                   variant="ghost"
                   onClick={() => setEditor({ mode: "list" })}
                 >
                   <ArrowLeftIcon />
                 </Button>
-                {editor.deck ? "Edytuj talię" : "Nowa talia"}
+                {editor.deck ? t("editor.editTitle") : t("editor.newTitle")}
               </DialogTitle>
-              <DialogDescription>
-                Talia będzie dostępna dla wszystkich członków zespołu.
-              </DialogDescription>
+              <DialogDescription>{t("editor.description")}</DialogDescription>
             </DialogHeader>
             <DeckEditor
               teamId={teamId}
@@ -136,11 +140,8 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Wybierz talię kart</DialogTitle>
-              <DialogDescription>
-                Wybierz skalę, której zespół użyje podczas estymacji, lub dodaj
-                własną talię.
-              </DialogDescription>
+              <DialogTitle>{t("picker.title")}</DialogTitle>
+              <DialogDescription>{t("picker.description")}</DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-4 sm:grid-cols-3">
@@ -157,7 +158,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
                     >
                       <DeckBack />
                       <span className="flex flex-col gap-1 text-center">
-                        <span>{deck.name}</span>
+                        <span>{getDeckName(deck)}</span>
                         <span className="text-xs opacity-70">
                           {deck.cards.join(", ")}
                         </span>
@@ -166,7 +167,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
                     {deck.source === "team" && (
                       <div className="absolute top-2 right-2 flex gap-1">
                         <Button
-                          aria-label={`Edytuj talię ${deck.name}`}
+                          aria-label={t("picker.editDeck", { name: deck.name })}
                           size="icon-sm"
                           variant="secondary"
                           onClick={() => setEditor({ mode: "edit", deck })}
@@ -174,7 +175,9 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
                           <PencilIcon />
                         </Button>
                         <Button
-                          aria-label={`Usuń talię ${deck.name}`}
+                          aria-label={t("picker.deleteDeck", {
+                            name: deck.name,
+                          })}
                           size="icon-sm"
                           variant="destructive"
                           onClick={() => setDeckToDelete(deck)}
@@ -194,7 +197,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
                 onClick={() => setEditor({ mode: "edit" })}
               >
                 <PlusIcon className="size-8" />
-                <span>Dodaj własną talię</span>
+                <span>{t("picker.addDeck")}</span>
               </Button>
             </div>
           </>
@@ -208,11 +211,10 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
         >
           <DialogContent showCloseButton={false} forceOverlay>
             <DialogHeader className="bg-destructive text-destructive-foreground">
-              <DialogTitle>Usunąć talię?</DialogTitle>
+              <DialogTitle>{t("deletion.title")}</DialogTitle>
             </DialogHeader>
             <DialogDescription className="text-foreground">
-              Talia „{deckToDelete?.name}” zostanie usunięta dla całego zespołu.
-              Tej operacji nie można cofnąć.
+              {t("deletion.description", { name: deckToDelete?.name ?? "" })}
             </DialogDescription>
             <DialogFooter>
               <Button
@@ -221,7 +223,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
                 disabled={isDeleting}
                 onClick={() => setDeckToDelete(null)}
               >
-                Anuluj
+                {t("common:cancel")}
               </Button>
               <Button
                 data-testid="deck-delete-confirm"
@@ -230,7 +232,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
                 onClick={() => deckToDelete && deleteDeck(deckToDelete)}
               >
                 <Trash2Icon data-icon="inline-start" />
-                Usuń talię
+                {t("deletion.confirm")}
               </Button>
             </DialogFooter>
           </DialogContent>

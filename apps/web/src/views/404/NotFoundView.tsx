@@ -1,10 +1,12 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { EmptyState } from "@/components/molecules/empty_state/EmptyState";
 import Navbar from "@/components/organisms/navbar/Navbar";
 import { Button } from "@/components/ui/button";
 
 export const NotFoundView: React.FC = () => {
+  const { t } = useTranslation("auth");
   const navigate = useNavigate();
 
   return (
@@ -14,7 +16,7 @@ export const NotFoundView: React.FC = () => {
       <main className={"flex h-full flex-col items-center justify-center p-4"}>
         <EmptyState
           illustration={"turntable"}
-          title={"Zgubiony rowek"}
+          title={t("notFound.title")}
           description={
             <>
               <span
@@ -24,12 +26,12 @@ export const NotFoundView: React.FC = () => {
               >
                 404
               </span>
-              Tej strony nie ma albo zmieniła adres. Wróćmy do początku płyty.
+              {t("notFound.description")}
             </>
           }
           action={
             <Button onClick={() => navigate("/")}>
-              Powrót na stronę główną
+              {t("notFound.backHome")}
             </Button>
           }
         />

@@ -1,5 +1,6 @@
 import { EyeIcon, RotateCcwIcon } from "lucide-react";
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import type { ActivePokerUser } from "shared/model/poker/poker.events";
 import type { PokerCard } from "shared/model/poker/poker.types";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ export const PokerTable: React.FC<PokerTableProps> = ({
   onRevealCards,
   onClearTable,
 }) => {
+  const { t } = useTranslation("poker");
   const seats = seatCurrentUserFirst(users, currentUserId);
   const seatAngles = getSeatAngles(seats.length);
   const isCompact = seats.length > maxSeatsWithNicks;
@@ -54,7 +56,7 @@ export const PokerTable: React.FC<PokerTableProps> = ({
   return (
     <section
       className="pointer-events-none mx-auto size-full max-w-5xl @container-size"
-      aria-label="Stół pokera"
+      aria-label={t("table.label")}
     >
       <div
         className={cn(
@@ -80,28 +82,28 @@ export const PokerTable: React.FC<PokerTableProps> = ({
                 <>
                   <Button className={keyClassName} onClick={onClearTable}>
                     <RotateCcwIcon data-icon="inline-start" />
-                    Nowa runda
+                    {t("table.newRound")}
                   </Button>
                   <Button
                     className={cn(keyClassName, secondaryKeyClassName)}
                     variant="outline"
                     onClick={onRevealCards}
                   >
-                    Odkryj ponownie
+                    {t("table.revealAgain")}
                   </Button>
                 </>
               ) : (
                 <>
                   <Button className={keyClassName} onClick={onRevealCards}>
                     <EyeIcon data-icon="inline-start" />
-                    Odkryj karty
+                    {t("table.revealCards")}
                   </Button>
                   <Button
                     className={cn(keyClassName, secondaryKeyClassName)}
                     variant="outline"
                     onClick={onClearTable}
                   >
-                    Wyczyść stół
+                    {t("table.clear")}
                   </Button>
                 </>
               )}

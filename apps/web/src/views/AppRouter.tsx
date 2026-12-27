@@ -7,6 +7,7 @@ import { Loader } from "@/components/organisms/loader/Loader";
 import { GramophoneContextProvider } from "@/context/gramophone/GramophoneContext";
 import { NotificationContextProvider } from "@/context/notification/NotificationContext";
 import { RequireAuth } from "@/context/user/RequireAuth";
+import { PageLanguage } from "@/i18n/PageLanguage";
 import { NotFoundView } from "@/views/404/NotFoundView";
 import { LoadingView } from "@/views/auth/loading/LoadingView";
 import { PrivacyPolicyView } from "@/views/auth/privacy_policy/PrivacyPolicyView";
@@ -98,6 +99,7 @@ const hasStoredSession = () => {
 export const AppRouter: React.FC = () => {
   return (
     <Router>
+      <PageLanguage />
       <AnalyticsTracker />
       <NotificationContextProvider>
         <Suspense fallback={<Loader />}>

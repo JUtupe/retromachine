@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ export const Timer: React.FC<TimerProps> = ({
   onTimerEnd,
   timerEnds,
 }) => {
+  const { t } = useTranslation("components");
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   let variant: TimerVariant = "default";
 
@@ -74,7 +76,7 @@ export const Timer: React.FC<TimerProps> = ({
         type={"button"}
         className={className}
         data-testid="timer-display"
-        aria-label={`Timer ${timeText}, ustaw czas`}
+        aria-label={t("timer", { time: timeText })}
         onClick={onClick}
       >
         {timeText}

@@ -81,6 +81,6 @@ export async function rememberPokerDeck(
 
 export function parsePokerDeckRequest(request: unknown): PokerDeckRequest {
   const result = validatePokerDeck(request);
-  if ("error" in result) throw new BadRequestException(result.error);
+  if ("error" in result) throw new BadRequestException(result.error.code);
   return result.deck;
 }

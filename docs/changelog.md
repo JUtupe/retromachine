@@ -4,7 +4,8 @@ The changelog source is `apps/web/src/changelog/releases.ts`. Entries ship with
  the application build and require no API, GitHub token, or external service.
 
 1. Before a release, prepend an entry to `releases` with a `version`, short
-   Polish `title`, and user-facing `changes` list.
+   `title`, and user-facing `changes` list. Write each text in every language
+   of the app, e.g. `{ pl: "…", en: "…" }`; a missing language is a type error.
 2. Increase the version using stable `major.minor.patch` versions, such as
    `1.1.0`. The first entry defines the current release version in the UI.
    Do not update `apps/web/package.json`, `package-lock.json`, or other package
