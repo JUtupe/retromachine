@@ -1,12 +1,11 @@
 import { expect, test } from "../playwright/fixtures";
-import { createRetro, createTeam } from "./helpers/retroSetup";
+import { startRetro } from "./helpers/retroSetup";
 
 test("stage help opens on click and closes on second click or pointer leave", async ({
   firstUser,
 }) => {
   const page = firstUser.page;
-  const { teamName } = await createTeam(page);
-  await createRetro(page, teamName);
+  await startRetro(firstUser);
 
   const tab = page.getByTestId("stage-help");
   const panel = page.getByTestId("stage-help-content");

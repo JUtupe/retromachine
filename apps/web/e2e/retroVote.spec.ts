@@ -1,14 +1,7 @@
-import { expect, test } from "../playwright/fixtures";
-import {
-  createRetro,
-  createTeam,
-  createTeamWithMember,
-  joinRetro,
-} from "./helpers/retroSetup";
+import { expect, type TestUser, test } from "../playwright/fixtures";
+import { joinRetro, startRetro } from "./helpers/retroSetup";
 import { GroupPage } from "./pages/GroupPage";
 import { VotePage } from "./pages/VotePage";
-
-test.use({ permissions: ["clipboard-write", "clipboard-read"] });
 
 async function startVoting(admin: VotePage) {
   for (const [i, text] of ["Alpha", "Beta", "Gamma"].entries()) {
@@ -18,16 +11,15 @@ async function startVoting(admin: VotePage) {
   await admin.gotoStage("vote");
 }
 
-async function soloVoting(page: import("@playwright/test").Page) {
-  const { teamName } = await createTeam(page);
-  await createRetro(page, teamName);
-  const vote = new VotePage(page);
+async function soloVoting(user: TestUser) {
+  await startRetro(user);
+  const vote = new VotePage(user.page);
   await startVoting(vote);
   return vote;
 }
 
 test("adds and removes votes and tracks votes left", async ({ firstUser }) => {
-  const vote = await soloVoting(firstUser.page);
+  const vote = await soloVoting(firstUser);
 
   await expect(vote.votesLeftLocator).toContainText("3/3");
   await expect(vote.removeButton("Alpha")).toHaveAttribute(
@@ -52,7 +44,7 @@ test("adds and removes votes and tracks votes left", async ({ firstUser }) => {
 });
 
 test("cannot exceed the vote limit", async ({ firstUser }) => {
-  const vote = await soloVoting(firstUser.page);
+  const vote = await soloVoting(firstUser);
 
   await vote.addVote("Alpha", 1);
   await vote.addVote("Alpha", 2);
@@ -73,7 +65,7 @@ test("cannot exceed the vote limit", async ({ firstUser }) => {
 test("takes back a vote given before the card was grouped", async ({
   firstUser,
 }) => {
-  const vote = await soloVoting(firstUser.page);
+  const vote = await soloVoting(firstUser);
   await vote.addVote("Alpha", 1);
 
   await vote.prevStage();
@@ -90,7 +82,7 @@ test("takes back a vote given before the card was grouped", async ({
 });
 
 test("votes persist after reload", async ({ firstUser }) => {
-  const vote = await soloVoting(firstUser.page);
+  const vote = await soloVoting(firstUser);
 
   await vote.addVote("Alpha", 1);
   await vote.addVote("Alpha", 2);
@@ -107,11 +99,7 @@ test("votes of one user are not counted for another", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
-  const retroId = await createRetro(firstUser.page, teamName);
+  const { retroId } = await startRetro(firstUser, secondUser);
   const admin = new VotePage(firstUser.page);
   await startVoting(admin);
   await joinRetro(secondUser.page, retroId);
@@ -127,7 +115,7 @@ test("votes of one user are not counted for another", async ({
 });
 
 test("admin changes the vote limit", async ({ firstUser }) => {
-  const vote = await soloVoting(firstUser.page);
+  const vote = await soloVoting(firstUser);
 
   await vote.setVoteLimit(5);
   await expect(vote.votesLeftLocator).toContainText("5/5");
@@ -152,11 +140,7 @@ test("lowering the limit trims votes of other users", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
-  const retroId = await createRetro(firstUser.page, teamName);
+  const { retroId } = await startRetro(firstUser, secondUser);
   const admin = new VotePage(firstUser.page);
   await startVoting(admin);
   await joinRetro(secondUser.page, retroId);
@@ -188,11 +172,7 @@ test("member has no vote limit control or navigation", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
-  const retroId = await createRetro(firstUser.page, teamName);
+  const { retroId } = await startRetro(firstUser, secondUser);
   const admin = new VotePage(firstUser.page);
   await startVoting(admin);
   await joinRetro(secondUser.page, retroId);

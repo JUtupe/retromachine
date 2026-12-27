@@ -3,6 +3,15 @@ name: Build and Publish storybook to GitHub Pages
 on:
   push:
     branches: [ main ]
+    paths:
+      - apps/web/**
+      - packages/shared/**
+      - package.json
+      - package-lock.json
+      - .nvmrc
+      - .npmrc
+      - .github/actions/setup/**
+      - .github/workflows/storybook.yaml
 
 jobs:
   deploy:
@@ -18,13 +27,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6.2.0
+      # Pull requests can use only the caches of their own and of `main`, and
+      # this is the job that always runs on `main` when the dependencies change.
+      - name: Setup
+        uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-
-      - name: Install dependencies
-        run: npm ci
+          save-cache: "true"
 
       # Components import runtime values (not only types) from `shared`,
       # which resolves to its compiled .dist output.

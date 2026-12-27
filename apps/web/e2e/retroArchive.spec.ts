@@ -1,26 +1,15 @@
 import { expect, test } from "../playwright/fixtures";
-import {
-  createRetro,
-  createTeam,
-  createTeamWithMember,
-  joinRetro,
-} from "./helpers/retroSetup";
+import { createTeam, joinRetro, startRetro } from "./helpers/retroSetup";
 import { BoardPage } from "./pages/BoardPage";
 import { RetroActivePage } from "./pages/RetroActivePage";
 import { RetroArchivePage } from "./pages/RetroArchivePage";
 import { RetroSummaryPage } from "./pages/RetroSummaryPage";
 
-test.use({ permissions: ["clipboard-write", "clipboard-read"] });
-
 test("archive lists the running retro and then the finished one", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
-  const retroId = await createRetro(firstUser.page, teamName);
+  const { teamName, retroId } = await startRetro(firstUser, secondUser);
   const archive = new RetroArchivePage(firstUser.page);
 
   await archive.gotoFromHome(teamName);
@@ -49,8 +38,7 @@ test("board changes and leaving early do not change a finished retro", async ({
   secondUser,
 }) => {
   const { page } = firstUser;
-  const { teamName } = await createTeamWithMember(page, secondUser.page);
-  const retroId = await createRetro(page, teamName);
+  const { retroId } = await startRetro(firstUser, secondUser);
   await joinRetro(secondUser.page, retroId);
   // Was there, wrote nothing and left before the end.
   await secondUser.page.goto("/");
@@ -92,11 +80,7 @@ test("board changes and leaving early do not change a finished retro", async ({
 });
 
 test("member can open the archive", async ({ firstUser, secondUser }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
-  const retroId = await createRetro(firstUser.page, teamName);
+  const { teamName, retroId } = await startRetro(firstUser, secondUser);
   await joinRetro(secondUser.page, retroId);
 
   const archive = new RetroArchivePage(secondUser.page);
@@ -109,7 +93,7 @@ test("non-member is redirected away from the archive", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeam(firstUser.page);
+  const { teamName } = await createTeam(firstUser);
   await new RetroArchivePage(firstUser.page).gotoFromHome(teamName);
   await expect(firstUser.page.getByTestId("archive-header")).toBeVisible();
   const archiveUrl = firstUser.page.url();

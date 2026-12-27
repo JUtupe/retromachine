@@ -1,13 +1,11 @@
 import { randomUUID as uuid } from "node:crypto";
 import { expect, test } from "../playwright/fixtures";
-import { createTeam, createTeamWithMember } from "./helpers/retroSetup";
+import { createTeam } from "./helpers/retroSetup";
 import { BoardPage } from "./pages/BoardPage";
 import { HomePage } from "./pages/HomePage";
 
-test.use({ permissions: ["clipboard-write", "clipboard-read"] });
-
 test("empty task is cancelled instead of saved", async ({ firstUser }) => {
-  const { teamName } = await createTeam(firstUser.page);
+  const { teamName } = await createTeam(firstUser);
   await new HomePage(firstUser.page).gotoTaskList(teamName);
   const board = new BoardPage(firstUser.page);
   await board.waitForLoaded();
@@ -22,7 +20,7 @@ test("empty task is cancelled instead of saved", async ({ firstUser }) => {
 });
 
 test("can create, edit and delete a task", async ({ firstUser }) => {
-  const { teamName } = await createTeam(firstUser.page);
+  const { teamName } = await createTeam(firstUser);
   await new HomePage(firstUser.page).gotoTaskList(teamName);
   const board = new BoardPage(firstUser.page);
   await board.waitForLoaded();
@@ -54,10 +52,7 @@ test("an edited task keeps its place after reload", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
+  const { teamName } = await createTeam(firstUser, secondUser);
   await new HomePage(firstUser.page).gotoTaskList(teamName);
   const board = new BoardPage(firstUser.page);
   await board.waitForLoaded();
@@ -82,10 +77,7 @@ test("can change the owner of a task and unassign it", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
+  const { teamName } = await createTeam(firstUser, secondUser);
   await new HomePage(firstUser.page).gotoTaskList(teamName);
   const board = new BoardPage(firstUser.page);
   await board.waitForLoaded();
@@ -112,7 +104,7 @@ test("can change the owner of a task and unassign it", async ({
 test("dragged task stays in the new column after reload", async ({
   firstUser,
 }) => {
-  const { teamName } = await createTeam(firstUser.page);
+  const { teamName } = await createTeam(firstUser);
   await new HomePage(firstUser.page).gotoTaskList(teamName);
   const board = new BoardPage(firstUser.page);
   await board.waitForLoaded();
@@ -131,15 +123,12 @@ test("task changes appear in realtime for another user", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
+  const { teamId, teamName } = await createTeam(firstUser, secondUser);
   await new HomePage(firstUser.page).gotoTaskList(teamName);
   const board = new BoardPage(firstUser.page);
   await board.waitForLoaded();
   const otherBoard = new BoardPage(secondUser.page);
-  await otherBoard.waitForLoaded();
+  await otherBoard.goto(teamId);
 
   const text = uuid();
   const edited = uuid();
@@ -162,15 +151,12 @@ test("only-mine switch dims tasks of other users", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
+  const { teamId, teamName } = await createTeam(firstUser, secondUser);
   await new HomePage(firstUser.page).gotoTaskList(teamName);
   const board = new BoardPage(firstUser.page);
   await board.waitForLoaded();
   const otherBoard = new BoardPage(secondUser.page);
-  await otherBoard.waitForLoaded();
+  await otherBoard.goto(teamId);
 
   const mine = uuid();
   const theirs = uuid();
@@ -199,17 +185,14 @@ test("only the owner sees the board edit button", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
+  const { teamId, teamName } = await createTeam(firstUser, secondUser);
   await new HomePage(firstUser.page).gotoTaskList(teamName);
   const board = new BoardPage(firstUser.page);
   await board.waitForLoaded();
   const otherBoard = new BoardPage(secondUser.page);
 
   await expect(board.editBoardButton).toBeVisible();
-  await otherBoard.waitForLoaded();
+  await otherBoard.goto(teamId);
   await expect(otherBoard.editBoardButton).toHaveCount(0);
 
   await board.editBoardButton.click();

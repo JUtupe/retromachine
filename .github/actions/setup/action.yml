@@ -1,0 +1,64 @@
+name: Setup
+description: Install Node.js and the dependencies, and start PostgreSQL when it is needed.
+inputs:
+  database:
+    description: >-
+      Set to "true" to start PostgreSQL and set DATABASE_URL for the next steps.
+      Run .github/scripts/wait-for-postgres.sh before the first step that uses it.
+    default: "false"
+  save-cache:
+    description: Set to "true" in one job of a workflow. The others would only compress the same cache for nothing.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    # It takes up to 20 s, in which the job can install and build other things.
+    # DATABASE_URL takes precedence over the one in .env.
+    - name: Start PostgreSQL in the background
+      if: inputs.database == 'true'
+      shell: bash
+      run: |
+        nohup docker compose --file .docker/docker-compose.local.yaml up --detach retro-postgres > "$RUNNER_TEMP/postgres.log" 2>&1 &
+        echo "DATABASE_URL=postgresql://retro:retro@127.0.0.1:5433/retro" >> "$GITHUB_ENV"
+
+    # Restoring installed packages is much faster than `npm ci` with a cache of
+    # downloads. The key has no fallback, so other versions are never reused.
+    - name: Name the cache
+      id: cache
+      shell: bash
+      run: |
+        {
+          echo "key=dependencies-v2-$RUNNER_OS-$RUNNER_ARCH-${{ hashFiles('.nvmrc', '.npmrc', 'package-lock.json') }}"
+          echo "path<<END"
+          echo "node_modules"
+          echo "apps/*/node_modules"
+          echo "packages/*/node_modules"
+          # setup-node looks here first, and unpacks Node.js here when it is missing.
+          echo "$RUNNER_TOOL_CACHE/node/$(cat .nvmrc)"
+          echo "END"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore Node.js and dependencies
+      id: dependencies
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: ${{ steps.cache.outputs.path }}
+        key: ${{ steps.cache.outputs.key }}
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v6.2.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+
+    - name: Install dependencies
+      if: steps.dependencies.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci --no-audit --no-fund
+
+    - name: Save Node.js and dependencies
+      if: inputs.save-cache == 'true' && steps.dependencies.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6.1.0
+      with:
+        path: ${{ steps.cache.outputs.path }}
+        key: ${{ steps.cache.outputs.key }}

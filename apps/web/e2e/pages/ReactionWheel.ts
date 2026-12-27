@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { ReactionType, ThrownThing } from "shared/model/retro/reactions";
+import { waitForStableBox } from "../helpers/waitForStableBox";
 
 /** The wheel with reactions and everything that they show on the page. */
 export class ReactionWheel {
@@ -50,7 +51,7 @@ export class ReactionWheel {
 
   /** Takes a thing from the wheel and drops it on the middle of `target`. */
   async dropOn(thing: ThrownThing, target: Locator) {
-    const box = await target.boundingBox();
+    const box = await waitForStableBox(target);
     if (!box) throw new Error("Nothing to throw at");
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     await this.hold(thing);

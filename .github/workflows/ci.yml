@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore: &text
+      - "**/*.md"
+      - "docs/**"
+      - ".agents/**"
+      - ".claude/**"
+      - ".idea/**"
+  push:
+    branches: [main]
+    paths-ignore: *text
+
+permissions:
+  contents: read
+  actions: read # to look for the marker of a tested tree
+
+# A new commit in a pull request makes the run for the previous one useless.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # Merging a pull request that is up to date gives `main` exactly the files that
+  # the pull request was tested with. Such a push does not need the same tests
+  # again. When anything is unclear, they run.
+  tested:
+    name: Look for earlier results
+    if: github.event_name == 'push'
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    outputs:
+      skip: ${{ steps.marker.outputs.skip }}
+    steps:
+      - name: Find the marker of this tree
+        id: marker
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" --jq .tree.sha) || exit 0
+          # Only runs of this repository count: a fork could upload any marker.
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree" --jq '
+            [.artifacts[] | select((.expired | not)
+              and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty') || exit 0
+          if [ -n "$run" ]; then
+            echo "The same files passed in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  checks:
+    name: Lint, types and unit tests
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          database: "true"
+          save-cache: "true"
+
+      - name: Run Biome
+        run: npx biome ci . --diagnostic-level=error
+
+      - name: Wait for PostgreSQL
+        if: ${{ !cancelled() }}
+        run: .github/scripts/wait-for-postgres.sh
+
+      # Turborepo runs them at once and knows what each of them needs first, see
+      # the turbo.json files. `--continue` shows all failures, not only the first.
+      - name: Check types and run unit and database tests
+        if: ${{ !cancelled() }}
+        run: npx turbo run typecheck test:unit test:db api#test --env-mode=loose --continue
+
+  # Every shard installs and builds the whole app first, so more of them cost more
+  # than the time they save.
+  e2e:
+    name: End-to-end tests (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          database: "true"
+
+      - name: Prepare test variables
+        run: echo "$DOTENV" > .env
+        env:
+          DOTENV: ${{ secrets.DOTENV }}
+
+      - name: Build the app and install the browser
+        run: |
+          npm exec --workspace=web -- playwright install --only-shell chromium &
+          npm run build
+          wait $!
+
+      - name: Wait for PostgreSQL
+        run: .github/scripts/wait-for-postgres.sh
+
+      # Test users are created by the fixtures, and `npm start` of the API runs
+      # the migrations.
+      - name: Run Playwright tests
+        run: npm test --workspace=web -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload traces of failed tests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results-${{ matrix.shard }}
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # One check that tells if everything passed. It also leaves the marker that
+  # `tested` looks for after the merge.
+  passed:
+    name: CI passed
+    needs: [tested, checks, e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - name: Require every job to pass
+        env:
+          SKIP: ${{ needs.tested.outputs.skip }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.e2e.result }}
+        run: |
+          echo "$RESULTS"
+          [ "$SKIP" = true ] || [ "$RESULTS" = "success success" ]
+
+      - name: Name the tested tree
+        id: tree
+        if: needs.tested.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "sha=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" --jq .tree.sha)" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > tested.txt
+
+      - name: Leave the marker
+        if: needs.tested.outputs.skip != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tested-${{ steps.tree.outputs.sha }}
+          path: tested.txt
+          retention-days: 14

@@ -18,33 +18,33 @@ env:
 jobs:
   approve:
     name: Approve Production Deployment
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     environment: Production
     steps:
       - name: Manual approval checkpoint
-        run: echo "Deployment approved, proceeding with builds..."
+        run: echo "Deployment approved."
 
-  docker:
-    name: Build Docker Image
+  # Does not wait for the approval: the images only get the tag of the release.
+  # Production uses `latest`, which moves in the `deploy` job.
+  images:
+    name: Build Docker images
     runs-on: ubuntu-latest
-
-    needs: [ approve ]
-
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          cleanup: false # the whole machine is thrown away
 
       - name: Log in to the Container registry
-        uses: docker/login-action@v2
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: "web: Extract metadata (tags, labels) for Docker"
-        id: meta-web
-        uses: docker/metadata-action@v4
-        with:
-          images: ${{ env.REGISTRY }}/jutupe/retromachine-web
 
       - name: "web: Create .env"
         uses: iamsauravsharma/create-dotenv@v1.2.2
@@ -56,39 +56,34 @@ jobs:
           # Public id; analytics is off until this variable is set.
           RETRO_WEB_GA_MEASUREMENT_ID: ${{ vars.RETRO_WEB_GA_MEASUREMENT_ID }}
 
-      - name: "web: Build and push Docker image"
-        uses: docker/build-push-action@v3
-        with:
-          context: .
-          target: retro-web
-          push: true
-          tags: ${{ steps.meta-web.outputs.tags }}
-          labels: ${{ steps.meta-web.outputs.labels }}
-          build-args: |
-            APP_VERSION=${{ github.event.release.tag_name }}
-
-
-      - name: "api: Extract metadata (tags, labels) for Docker"
-        id: meta-api
-        uses: docker/metadata-action@v4
-        with:
-          images: ${{ env.REGISTRY }}/jutupe/retromachine-api
-
-      - name: "api: Build and push Docker image"
-        uses: docker/build-push-action@v3
-        with:
-          context: .
-          target: retro-api
-          push: true
-          tags: ${{ steps.meta-api.outputs.tags }}
-          labels: ${{ steps.meta-api.outputs.labels }}
+      - name: Build and push the images
+        run: docker buildx bake --push
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          REVISION: ${{ github.sha }}
 
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
-    needs: [ docker ]
-
+    needs: [approve, images]
+    timeout-minutes: 15
     steps:
+      - name: Log in to the Container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Make this release the latest one
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          for app in api web; do
+            image="$REGISTRY/jutupe/retromachine-$app"
+            docker buildx imagetools create --tag "$image:latest" "$image:$TAG"
+          done
+
       - name: Deploy package to production
         uses: appleboy/ssh-action@v1.2.5
         with:
