@@ -3,6 +3,7 @@ import { ScheduleModule } from "@nestjs/schedule";
 import { AuthAbilityFactory } from "../auth/auth.ability";
 import { AuthModule } from "../auth/auth.module";
 import { NotificationModule } from "../notification/notification.module";
+import { ReactionRelay } from "./application/reaction.relay";
 import { RetroController } from "./application/retro.controller";
 import { RetroGateway } from "./application/retro.gateway";
 import { RetroSchedules } from "./application/retro.schedules";
@@ -18,6 +19,7 @@ import { RetroRoomPersistence } from "./domain/retro-room.persistence";
     RetroService,
     RetroGateway,
     WarmupRunner,
+    ReactionRelay,
     RetroCommandGuard,
     RetroWsExceptionFilter,
     RetroSchedules,

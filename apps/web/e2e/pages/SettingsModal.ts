@@ -7,6 +7,7 @@ export class SettingsModal {
   readonly dialogLocator: Locator;
   readonly autoReadyAfterDrawLocator: Locator;
   readonly autoReadyAfterVotingLocator: Locator;
+  readonly showReactionsLocator: Locator;
   readonly closeButtonLocator: Locator;
 
   constructor(page: Page) {
@@ -22,6 +23,12 @@ export class SettingsModal {
       .getByRole("switch");
     this.autoReadyAfterVotingLocator = this.dialogLocator
       .getByText("Automatyczna gotowość po zagłosowaniu na tematy", {
+        exact: true,
+      })
+      .locator("..")
+      .getByRole("switch");
+    this.showReactionsLocator = this.dialogLocator
+      .getByText("Reakcje zespołu (pomidory, oklaski, konfetti…)", {
         exact: true,
       })
       .locator("..")
@@ -56,6 +63,15 @@ export class SettingsModal {
       String(enabled)
     ) {
       await this.autoReadyAfterVotingLocator.click();
+    }
+  }
+
+  async setShowReactions(enabled: boolean) {
+    if (
+      (await this.showReactionsLocator.getAttribute("aria-checked")) !==
+      String(enabled)
+    ) {
+      await this.showReactionsLocator.click();
     }
   }
 

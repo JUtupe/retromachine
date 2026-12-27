@@ -41,6 +41,7 @@ const cases: Array<[string, Record<string, unknown>]> = [
     { taskId: "task", ownerId: null, description: "task" },
   ],
   ["command_change_discussion_card", { cardId: "card" }],
+  ["command_react", { reaction: { type: "clap" } }],
 ];
 
 describe("validateRetroCommand", () => {

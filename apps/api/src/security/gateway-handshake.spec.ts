@@ -4,6 +4,7 @@ import type { Socket } from "socket.io";
 import { BoardGateway } from "../board/application/board.gateway";
 import { PokerGateway } from "../poker/application/poker.gateway";
 import { PrismaService } from "../prisma/prisma.service";
+import { ReactionRelay } from "../retro/application/reaction.relay";
 import { RetroGateway } from "../retro/application/retro.gateway";
 import { WarmupRunner } from "../retro/application/warmup.runner";
 import { TeamSocketAccessService } from "./team-socket-access.service";
@@ -22,6 +23,7 @@ const createGateways = (prisma: object, jwt: object, access: object) => [
     { persist: jest.fn() } as never,
     access as unknown as TeamSocketAccessService,
     new WarmupRunner(),
+    new ReactionRelay(),
   ),
   new PokerGateway(
     prisma as unknown as PrismaService,

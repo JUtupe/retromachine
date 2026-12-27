@@ -1,5 +1,6 @@
 import type { SocketErrorEvent } from "../socket";
 import type { WarmupPlayer, WarmupState } from "../warmup/warmup";
+import type { Reaction, TeamReaction } from "./reactions";
 import type {
   Card,
   RetroColumn,
@@ -70,6 +71,13 @@ export interface WarmupProgressEvent {
   players: WarmupPlayer[];
 }
 
+/** Reactions of the whole team from the last moment, in order. */
+export interface ReactionsEvent {
+  reactions: { userId: string; reaction: Reaction }[];
+  /** What the whole team has just done together. Usually nothing. */
+  teamReactions: TeamReaction[];
+}
+
 /** Every event the `retro` socket sends, with its payload. */
 export interface RetroEvents {
   error: SocketErrorEvent;
@@ -82,4 +90,5 @@ export interface RetroEvents {
   event_column_description_changed: ColumnDescriptionChangedEvent;
   event_columns_reordered: ColumnsReorderedEvent;
   event_slot_machine_drawn: SlotMachineDrawnEvent;
+  event_reactions: ReactionsEvent;
 }

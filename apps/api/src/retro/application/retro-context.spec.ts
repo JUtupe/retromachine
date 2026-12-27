@@ -4,6 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import type { TeamSocketAccessService } from "../../security/team-socket-access.service";
 import { RetroRoom } from "../domain/model/retroRoom.object";
 import type { RetroRoomPersistence } from "../domain/retro-room.persistence";
+import { ReactionRelay } from "./reaction.relay";
 import { RetroGateway } from "./retro.gateway";
 import { WarmupRunner } from "./warmup.runner";
 
@@ -22,6 +23,7 @@ describe("RetroGateway stale connection context", () => {
       { persist } as unknown as RetroRoomPersistence,
       {} as TeamSocketAccessService,
       new WarmupRunner(),
+      new ReactionRelay(),
     );
     const client = { id: "socket" } as Socket;
     const room = new RetroRoom("room", "team", []);

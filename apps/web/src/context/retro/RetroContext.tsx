@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
+import type { Reaction } from "shared/model/retro/reactions";
 import type {
   RetroCommands,
   WarmupProgressCommand,
@@ -28,6 +29,7 @@ import { UserService } from "@/api/User.service";
 import type { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
 import { SLOT_MACHINE_ANIMATION_DURATION } from "@/components/organisms/slot_machine/SlotMachine";
 import {
+  type ReactionsListener,
   RetroContext,
   type RetroContextValue,
   type SlotMachineDrawnListener,
@@ -78,6 +80,7 @@ export const RetroContextProvider: React.FC<
   const [tasks, setTasks] = useState<RetroTask[]>([]);
   const [warmup, setWarmup] = useState<WarmupState | null>(null);
   const warmupProgressListeners = useRef(new Set<WarmupProgressListener>());
+  const reactionsListeners = useRef(new Set<ReactionsListener>());
   const [autoReadyDraw, setAutoReadyDraw] = useState(0);
 
   const setReady = useCallback((ready: boolean) => {
@@ -145,6 +148,10 @@ export const RetroContextProvider: React.FC<
 
     createdSocket.on("event_warmup_progress", (event) => {
       for (const listener of warmupProgressListeners.current) listener(event);
+    });
+
+    createdSocket.on("event_reactions", (event) => {
+      for (const listener of reactionsListeners.current) listener(event);
     });
 
     createdSocket.on("event_column_name_changed", ({ columnId, name }) => {
@@ -306,6 +313,18 @@ export const RetroContextProvider: React.FC<
   );
 
   const getServerTime = useCallback(() => Date.now() + timeOffset.current, []);
+
+  const sendReaction = useCallback((reaction: Reaction) => {
+    socket.current?.emit("command_react", { reaction });
+  }, []);
+
+  const subscribeToReactions = useCallback((listener: ReactionsListener) => {
+    const listeners = reactionsListeners.current;
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
 
   // reflection
   const setWriting = useCallback((value: boolean, columnId: string) => {
@@ -531,6 +550,8 @@ export const RetroContextProvider: React.FC<
       sendWarmupProgress,
       subscribeToWarmupProgress,
       getServerTime,
+      sendReaction,
+      subscribeToReactions,
     }),
     [
       retroId,
@@ -580,6 +601,8 @@ export const RetroContextProvider: React.FC<
       sendWarmupProgress,
       subscribeToWarmupProgress,
       getServerTime,
+      sendReaction,
+      subscribeToReactions,
     ],
   );
 

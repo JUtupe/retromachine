@@ -19,6 +19,7 @@ export const settings = {
   retro: "Retrospective",
   autoReadyAfterVoting: "Mark me as ready once I have voted on topics",
   autoReadyAfterDraw: "Mark me as ready after a slot machine draw",
+  showReactions: "Team reactions (tomatoes, applause, confetti…)",
   privacy: "Privacy",
   analytics: "App usage statistics (Google Analytics cookies)",
 } as const satisfies Translation<typeof plSettings, "en">;

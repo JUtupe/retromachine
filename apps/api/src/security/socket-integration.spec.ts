@@ -2,7 +2,11 @@ import type { INestApplication } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Test } from "@nestjs/testing";
 import { PORT_METADATA } from "@nestjs/websockets/constants";
-import type { RoomSyncEvent } from "shared/model/retro/retro.events";
+import type { Reaction } from "shared/model/retro/reactions";
+import type {
+  ReactionsEvent,
+  RoomSyncEvent,
+} from "shared/model/retro/retro.events";
 import type { Namespace } from "socket.io";
 import { io, type Socket } from "socket.io-client";
 import { type PrismaArgs, present } from "../../test/helpers";
@@ -10,6 +14,7 @@ import { AccessTokenService } from "../auth/session/access-token.service";
 import { BoardGateway } from "../board/application/board.gateway";
 import { PokerGateway } from "../poker/application/poker.gateway";
 import { PrismaService } from "../prisma/prisma.service";
+import { ReactionRelay } from "../retro/application/reaction.relay";
 import { RetroGateway } from "../retro/application/retro.gateway";
 import { WarmupRunner } from "../retro/application/warmup.runner";
 import { RetroRoomPersistence } from "../retro/domain/retro-room.persistence";
@@ -113,6 +118,7 @@ describe("team authorization through real Socket.IO gateways", () => {
       providers: [
         ...gateways,
         WarmupRunner,
+        ReactionRelay,
         {
           provide: AccessTokenService,
           useValue: {
@@ -312,6 +318,56 @@ describe("team authorization through real Socket.IO gateways", () => {
     await nextSync(author, (sync) => sync.roomState === "reflection");
     author.disconnect();
     expect((await reflecting).cards).toEqual([]);
+  });
+
+  it("shows reactions to the team, but only when it groups or discusses", async () => {
+    memberships.set("team-a:user-b", "USER");
+    const author = await connect("retro", "team-a", true, "user-b");
+    const other = await connect("retro");
+    const received: ReactionsEvent[] = [];
+    other.on("event_reactions", (event) => received.push(event));
+    const grouping = new Promise<void>((resolve) => {
+      author.on("event_room_sync", ({ roomState }: RoomSyncEvent) => {
+        if (roomState === "group") resolve();
+      });
+    });
+    const tomato: Reaction = {
+      type: "tomato",
+      target: { type: "user", userId: "user-a" },
+    };
+
+    author.emit("command_react", { reaction: { type: "record" } });
+    await barrier(author);
+    // There has to be something to group.
+    other.emit("command_create_card", {
+      id: "card",
+      columnId: "one",
+      text: "Card",
+    });
+    other.emit("command_room_state", { roomState: "group" });
+    await grouping;
+    const shown = once(other, "event_reactions");
+    author.emit("command_react", { reaction: tomato });
+    // Someone who writes their own messages cannot react as another person.
+    author.emit("command_react", {
+      reaction: { type: "clap" },
+      userId: "user-a",
+    });
+    await shown;
+
+    expect(received.flatMap(({ reactions }) => reactions)).toEqual([
+      { userId: "user-b", reaction: tomato },
+      { userId: "user-b", reaction: { type: "clap" } },
+    ]);
+
+    // The last one of the team joins with the same thing.
+    const together = once(other, "event_reactions");
+    other.emit("command_react", { reaction: tomato });
+    await together;
+    expect(received.map(({ teamReactions }) => teamReactions)).toEqual([
+      [],
+      ["tomato"],
+    ]);
   });
 
   it("does not count a rejected connection as a participant", async () => {

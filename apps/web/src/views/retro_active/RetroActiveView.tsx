@@ -26,6 +26,12 @@ import { useTeamData } from "@/hooks/useTeamData";
 import { useTeamRole } from "@/hooks/useTeamRole";
 import { cn } from "@/lib/utils";
 import { uuidv4 } from "@/lib/uuid";
+import { ReactionOverlay } from "@/views/retro_active/components/reactions/ReactionOverlay";
+import { ReactionsProvider } from "@/views/retro_active/components/reactions/ReactionsContext";
+import {
+  reactionScreenProps,
+  reactionUserProps,
+} from "@/views/retro_active/components/reactions/targets";
 import { RetroTimer } from "@/views/retro_active/components/retro_timer/RetroTimer";
 import { StageDial } from "@/views/retro_active/components/stage_dial/StageDial";
 import { Toolbox } from "@/views/retro_active/components/toolbox/Toolbox";
@@ -123,7 +129,7 @@ export const RetroActiveView: React.FC = () => {
   };
 
   return (
-    <>
+    <ReactionsProvider>
       <Navbar
         avatarProps={{
           isReady: ready,
@@ -170,6 +176,7 @@ export const RetroActiveView: React.FC = () => {
                       <TooltipTrigger
                         render={
                           <UserAvatar
+                            {...reactionUserProps(activeUser.userId)}
                             avatarUrl={activeUser.avatar_link}
                             name={teamUser.nick}
                             className={cn(
@@ -194,7 +201,10 @@ export const RetroActiveView: React.FC = () => {
         }
       />
 
+      <ReactionOverlay />
+
       <main
+        {...reactionScreenProps}
         style={{ minHeight: 0 }}
         className={"flex min-h-0 min-w-0 flex-col flex-1 overflow-auto pb-24"}
         ref={ref}
@@ -210,6 +220,6 @@ export const RetroActiveView: React.FC = () => {
       </main>
 
       <Toolbox />
-    </>
+    </ReactionsProvider>
   );
 };

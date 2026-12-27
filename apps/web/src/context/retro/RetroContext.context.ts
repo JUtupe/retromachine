@@ -1,6 +1,8 @@
 import { createContext } from "react";
+import type { Reaction } from "shared/model/retro/reactions";
 import type { WarmupProgressCommand } from "shared/model/retro/retro.commands";
 import type {
+  ReactionsEvent,
   RoomState,
   SlotMachineDrawnEvent,
   WarmupProgressEvent,
@@ -19,6 +21,8 @@ import type { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop"
 export type SlotMachineDrawnListener = (event: SlotMachineDrawnEvent) => void;
 
 export type WarmupProgressListener = (event: WarmupProgressEvent) => void;
+
+export type ReactionsListener = (event: ReactionsEvent) => void;
 
 export interface RetroContextValue {
   retroId: string;
@@ -87,6 +91,10 @@ export interface RetroContextValue {
   subscribeToWarmupProgress: (listener: WarmupProgressListener) => () => void;
   /** The clock shared by everyone in the room. */
   getServerTime: () => number;
+
+  sendReaction: (reaction: Reaction) => void;
+  /** Reactions of everyone, mine too; returns a function that stops listening. */
+  subscribeToReactions: (listener: ReactionsListener) => () => void;
 }
 
 export const RetroContext = createContext<RetroContextValue>({
@@ -149,4 +157,6 @@ export const RetroContext = createContext<RetroContextValue>({
   sendWarmupProgress: () => {},
   subscribeToWarmupProgress: () => () => {},
   getServerTime: () => Date.now(),
+  sendReaction: () => {},
+  subscribeToReactions: () => () => {},
 });

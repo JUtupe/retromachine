@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useUser } from "@/context/user/UserContext.hook";
 import { cn } from "@/lib/utils";
+import { reactionUserProps } from "@/views/retro_active/components/reactions/targets";
 
 interface NavbarProps {
   avatarProps?: {
@@ -88,6 +89,7 @@ const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 aria-label={t("open")}
                 data-testid="user-menu-trigger"
+                {...reactionUserProps(user?.id)}
                 className="z-20 flex size-9 cursor-pointer items-center justify-center rounded-full bg-background outline-none transition-transform duration-150 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <AvatarGroup>

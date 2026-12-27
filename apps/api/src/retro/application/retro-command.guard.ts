@@ -13,6 +13,7 @@ import {
 } from "shared/model/retro/retro.commands";
 import { isRoomState } from "shared/model/retro/stages";
 import { isWarmupGameId } from "shared/model/warmup/warmup";
+import { isReaction } from "./reaction.validator";
 
 const MAX_DATE_TIMESTAMP = 8_640_000_000_000_000;
 
@@ -131,6 +132,8 @@ const COMMAND_FIELDS: {
     ownerId: isOwnerId,
   },
   command_delete_action_point: { taskId: nonemptyString },
+
+  command_react: { reaction: isReaction },
 };
 
 const fieldsByCommand = new Map<string, Record<string, Check>>(
