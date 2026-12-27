@@ -36,7 +36,14 @@ Write TypeScript with two-space indentation and let Biome enforce formatting and
 
 ## Testing Guidelines
 
-Backend Jest tests live beside source as `*.spec.ts` and use no database. What only PostgreSQL can check (constraints, transactions, row order) goes to `apps/api/test/db/*.db-spec.ts`. Playwright tests use `apps/web/e2e/*.spec.ts`; reusable interactions belong in page objects or helpers. Add regression coverage for changed behavior, including relevant failure cases. No numeric coverage threshold is enforced. Playwright needs only the local database (migrated with `npm run migrate:deploy --workspace=api`) and `.env` with `JWT_SECRET`: `e2e/auth.setup.ts` creates two test users (`e2e-first@retromachina.test`, `e2e-second@retromachina.test`) and their sessions directly in a local database, so no Google sign-in is involved. Run the suite with `npm test --workspace=web` (it starts the dev servers with API rate limiting disabled) and remove leftover UUID-named test teams with `npm run test:cleanup --workspace=web`.
+Backend Jest tests live beside source as `*.spec.ts` and use no database. What only PostgreSQL can check (constraints, transactions, row order) goes to `apps/api/test/db/*.db-spec.ts`. Playwright tests use `apps/web/e2e/*.spec.ts`; reusable interactions belong in page objects or helpers. Add regression coverage for changed behavior, including relevant failure cases. No numeric coverage threshold is enforced. Playwright needs only the local database (migrated with `npm run migrate:deploy --workspace=api`) and `.env` with `JWT_SECRET`: the `firstUser` and `secondUser` fixtures create users and their sessions directly in a local database, so no Google sign-in is involved. Every test gets new users, so tests must not depend on each other: CI runs them in parallel. Run the suite with `npm test --workspace=web` (it starts the dev servers with API rate limiting disabled) and remove leftover test users and teams with `npm run test:cleanup --workspace=web`.
+
+## Continuous Integration
+
+- `ci.yml` checks pull requests in parallel jobs: `checks` (Biome, types, unit and database tests, run at once by Turborepo) and `e2e` (Playwright, split into shards by the `matrix`). A push to `main` skips them when the same files have already passed in a pull request.
+- `.github/actions/setup` installs Node.js and the dependencies, and starts PostgreSQL. Use it in every job that needs them.
+- A new check of a workspace is a script plus an entry in its `turbo.json` that names what must run before it; add it to the `turbo run` command in `ci.yml`.
+- `images.yml` builds and starts the production images when their dependencies change. `deploy.yaml` builds the images of a release while it waits for the approval; only an approved release becomes `latest`.
 
 ## Commit & Pull Request Guidelines
 

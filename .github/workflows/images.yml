@@ -1,0 +1,45 @@
+name: Docker images
+
+# The images are normally built only for a release, so a change that breaks them
+# would come out during a deployment.
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker-bake.hcl
+      - package-lock.json
+      - "**/package.json"
+      - apps/web/server.js
+      - .github/scripts/test-images.sh
+      - .github/workflows/images.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    name: Build and start the images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Create .env
+        run: |
+          echo "RETRO_WEB_API_URL=http://localhost:3000/api/rest/v1/" >> .env
+          echo "RETRO_WEB_SOCKET_URL=http://localhost:3000" >> .env
+
+      - name: Build the images
+        run: docker buildx bake --load
+
+      - name: Test the images
+        run: .github/scripts/test-images.sh

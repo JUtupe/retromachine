@@ -18,7 +18,36 @@
         "migrate"
       ]
     },
-    "generate": {},
-    "migrate": {}
+    "generate": {
+      "outputs": [
+        "generated/**"
+      ]
+    },
+    "migrate": {},
+    "migrate:deploy": {
+      "dependsOn": [
+        "generate"
+      ],
+      "cache": false
+    },
+    "typecheck": {
+      "dependsOn": [
+        "^build",
+        "generate"
+      ]
+    },
+    "test": {
+      "dependsOn": [
+        "^build",
+        "generate"
+      ]
+    },
+    "test:db": {
+      "dependsOn": [
+        "^build",
+        "migrate:deploy"
+      ],
+      "cache": false
+    }
   }
 }

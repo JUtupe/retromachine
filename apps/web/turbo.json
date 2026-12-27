@@ -6,6 +6,16 @@
   "tasks": {
     "start": {
       "persistent": true
+    },
+    "typecheck": {
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "test:unit": {
+      "dependsOn": [
+        "^build"
+      ]
     }
   }
 }
