@@ -45,7 +45,12 @@ function setup() {
       update: jest.fn(),
       delete: jest.fn(),
     },
-    team: { findUniqueOrThrow: jest.fn(), delete: jest.fn() },
+    team: {
+      create: jest.fn(),
+      findUniqueOrThrow: jest.fn(),
+      delete: jest.fn(),
+    },
+    board: { create: jest.fn() },
     task: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     reflectionCard: {
       updateMany: jest.fn(),
@@ -76,6 +81,26 @@ function manager(role: Role) {
   });
   return context;
 }
+
+describe("TeamService board of a new team", () => {
+  it.each([
+    [undefined, ["Do zrobienia", "W trakcie", "Wstrzymane", "Zrobione"]],
+    ["pl", ["Do zrobienia", "W trakcie", "Wstrzymane", "Zrobione"]],
+    ["en", ["To do", "In progress", "On hold", "Done"]],
+  ] as const)("names the columns in the language of the owner (%s)", async (language, names) => {
+    const { service, prisma } = setup();
+    prisma.team.create.mockResolvedValue({ id: TEAM_ID });
+
+    await service.createTeam(OWNER, { name: "Team", language });
+
+    const [{ data }] = prisma.board.create.mock.calls[0];
+    const columns = data.BoardColumns.create;
+    expect(columns).toEqual(
+      names.map((name, order) => ({ id: expect.any(String), name, order })),
+    );
+    expect(data.default_column_id).toBe(columns[0].id);
+  });
+});
 
 describe("TeamService authorization and reflection cards", () => {
   it("scopes reflection-card updates by card, URL team, and authenticated user", async () => {
