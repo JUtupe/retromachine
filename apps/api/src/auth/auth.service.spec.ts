@@ -80,6 +80,21 @@ describe("AuthService", () => {
     });
   });
 
+  it("stores and looks up a new user's email in lower case", async () => {
+    prismaService.user.findFirst.mockResolvedValue(null);
+    prismaService.user.create.mockResolvedValue(existingUser);
+    prismaService.invite.findMany.mockResolvedValue([]);
+
+    await service.googleAuth({ ...googleUser, email: "User@Example.com" });
+
+    expect(prismaService.user.create.mock.calls[0][0].data.email).toBe(
+      "user@example.com",
+    );
+    expect(prismaService.invite.findMany).toHaveBeenCalledWith({
+      where: { email: "user@example.com" },
+    });
+  });
+
   it("ignores pending invites when Google did not verify the email", async () => {
     prismaService.user.findFirst.mockResolvedValue(null);
     prismaService.user.create.mockResolvedValue(existingUser);

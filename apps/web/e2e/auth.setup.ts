@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import jwt from "jsonwebtoken";
-import mariadb from "mariadb";
+import pg from "pg";
 import {
   firstAuthFile,
   secondAuthFile,
@@ -41,26 +41,32 @@ const TEST_USERS: Record<string, TestUser> = {
 };
 
 async function prepareUser(
-  connection: mariadb.Connection,
+  database: pg.Client,
   file: string,
   testUser: TestUser,
   secret: string,
 ) {
-  await connection.query(
-    "INSERT INTO `User` (id, nick, email, avatar_link, google_id) VALUES (?, ?, ?, '', ?) " +
-      "ON DUPLICATE KEY UPDATE nick = VALUES(nick)",
+  const {
+    rows: [user],
+  } = await database.query<{
+    id: string;
+    nick: string;
+    email: string;
+    google_id: string;
+  }>(
+    `INSERT INTO "User" (id, nick, email, avatar_link, google_id) VALUES ($1, $2, $3, '', $4)
+      ON CONFLICT (google_id) DO UPDATE SET nick = EXCLUDED.nick
+      RETURNING id, nick, email, google_id`,
     [randomUUID(), testUser.nick, testUser.email, testUser.googleId],
   );
-  const [user] = (await connection.query(
-    "SELECT id, nick, email, google_id FROM `User` WHERE google_id = ?",
-    [testUser.googleId],
-  )) as { id: string; nick: string; email: string; google_id: string }[];
 
   const expiresAt = Math.floor(Date.now() / 1000) + TEST_SESSION_TTL_SECONDS;
   const sessionId = randomUUID();
-  await connection.query(
-    "INSERT INTO `AuthSession` (id, user_id, expires_at) VALUES (?, ?, ?)",
-    [sessionId, user.id, new Date(expiresAt * 1000)],
+  await database.query(
+    `INSERT INTO "AuthSession" (id, user_id, expires_at) VALUES ($1, $2, $3)`,
+    // The column has no time zone and holds UTC; pg would send a Date in the
+    // time zone of this machine.
+    [sessionId, user.id, new Date(expiresAt * 1000).toISOString()],
   );
 
   const token = jwt.sign(
@@ -102,25 +108,24 @@ setup("prepare test users authentication", async () => {
     throw new Error("JWT_SECRET is required to prepare Playwright auth state");
   }
 
-  const host = process.env.DATABASE_HOST || "127.0.0.1";
-  if (!LOCAL_DB_HOSTS.has(host)) {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is required to prepare Playwright users");
+  }
+
+  const database = new pg.Client({ connectionString });
+  if (!LOCAL_DB_HOSTS.has(database.host)) {
     throw new Error(
-      `Refusing to create E2E users on non-local database host "${host}"`,
+      `Refusing to create E2E users on non-local database host "${database.host}"`,
     );
   }
 
-  const connection = await mariadb.createConnection({
-    database: process.env.DATABASE_NAME,
-    host,
-    password: process.env.DATABASE_PASSWORD || "retro",
-    port: Number.parseInt(process.env.DATABASE_PORT ?? "", 10) || 3307,
-    user: process.env.DATABASE_USER || "root",
-  });
+  await database.connect();
   try {
     for (const [file, testUser] of Object.entries(TEST_USERS)) {
-      await prepareUser(connection, file, testUser, secret);
+      await prepareUser(database, file, testUser, secret);
     }
   } finally {
-    await connection.end();
+    await database.end();
   }
 });

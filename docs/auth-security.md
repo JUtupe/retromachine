@@ -29,8 +29,8 @@ with credentials and deduplicates its callback effect under React Strict Mode.
 
 ## Rollout requirements
 
-1. Apply `apps/api/prisma/migrations/20261006170000_auth_security/migration.sql`
-   using the existing `migrate:deploy` command before starting the updated API.
+1. Apply the migrations with the existing `migrate:deploy` command before starting
+   the updated API.
    All API instances must share this database and the same JWT secret, Google
    configuration and callback URL. Keep instance clocks synchronized.
 2. Deploy the API and frontend together. Old JWTs lacking expiry/session/issuer/

@@ -20,6 +20,7 @@ import { JwtGuard } from "src/auth/jwt/jwt.guard";
 import { User } from "src/auth/jwt/jwtuser.decorator";
 import { AuthAbilityFactory } from "../../auth/auth.ability";
 import { PrismaService } from "../../prisma/prisma.service";
+import { toJsonb } from "../../prisma/to-jsonb";
 import {
   getEffectivePokerDecks,
   parsePokerDeckRequest,
@@ -58,7 +59,7 @@ export class PokerDeckController {
     await this.assertTeamMember(user, teamId);
     const data = parsePokerDeckRequest(request);
     const created = await this.prismaService.pokerDeck.create({
-      data: { team_id: teamId, name: data.name, cards: data.cards },
+      data: { team_id: teamId, name: data.name, cards: toJsonb(data.cards) },
     });
     return toTeamPokerDeckResponse(created);
   }
@@ -74,7 +75,7 @@ export class PokerDeckController {
     const data = parsePokerDeckRequest(request);
     const { count } = await this.prismaService.pokerDeck.updateMany({
       where: { id: deckId, team_id: teamId },
-      data: { name: data.name, cards: data.cards },
+      data: { name: data.name, cards: toJsonb(data.cards) },
     });
     if (count === 0) throw new NotFoundException("Poker deck not found");
 

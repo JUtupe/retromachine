@@ -1,10 +1,12 @@
 import { Injectable } from "@nestjs/common";
-import type { Prisma, Retrospective } from "generated/prisma/client";
+import type { Retrospective } from "generated/prisma/client";
 import type {
   RetroArchive,
   RetroPerson,
 } from "shared/model/retro/retro.response";
 import { PrismaService } from "../../prisma/prisma.service";
+import { toJsonb } from "../../prisma/to-jsonb";
+import { TASK_ORDER } from "../../task/application/task.order";
 import { RetroRoom, type RetroRoomSnapshot } from "./model/retroRoom.object";
 import {
   getPeopleIds,
@@ -14,8 +16,7 @@ import {
 } from "./retro-archive";
 
 /** A detached copy, safe to write after the room has changed again. */
-const toRoomState = (room: RetroRoom): Prisma.InputJsonValue =>
-  JSON.parse(JSON.stringify(room.getSnapshot()));
+export const toRoomState = (room: RetroRoom) => toJsonb(room.getSnapshot());
 
 @Injectable()
 export class RetroRoomPersistence {
@@ -81,7 +82,7 @@ export class RetroRoomPersistence {
     if (!room) {
       const tasks = await this.prismaService.task.findMany({
         where: { retro_id: retro.id },
-        orderBy: { created_at: "asc" },
+        orderBy: TASK_ORDER,
       });
       const people = await this.findPeople(
         tasks.flatMap((task) => task.owner_id ?? []),

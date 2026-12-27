@@ -40,6 +40,23 @@ test("adding a duplicate email shows an error", async ({ firstUser }) => {
   await expect(edit.memberRow(FIRST)).toHaveCount(1);
 });
 
+test("letter case does not tell emails apart", async ({ firstUser }) => {
+  const { teamName } = await createTeam(firstUser.page);
+  await new HomePage(firstUser.page).gotoEditTeam(teamName);
+  const edit = new TeamEditPage(firstUser.page);
+  await edit.waitForMembers();
+
+  await edit.addMember(SECOND.toUpperCase());
+  await expect(edit.memberRow(SECOND)).toBeVisible();
+  await expect(edit.newEmailLocator).toHaveValue("");
+
+  await edit.addMember(SECOND.replace("e2e", "E2E"));
+  await expect(
+    firstUser.page.getByText("Użytkownik o podanym adresie email już istnieje"),
+  ).toBeVisible();
+  await expect(edit.memberRow(SECOND)).toHaveCount(1);
+});
+
 test("unknown email becomes a pending invite", async ({ firstUser }) => {
   const { teamName } = await createTeam(firstUser.page);
   await new HomePage(firstUser.page).gotoEditTeam(teamName);

@@ -5,7 +5,7 @@ import { RetroWsExceptionFilter } from "./retro-ws-exception.filter";
 describe("RetroWsExceptionFilter", () => {
   it.each([
     new WsException("secret payload"),
-    new Error("mysql://private-secret"),
+    new Error("postgresql://private-secret"),
   ])("returns a safe error and never logs raw payloads or credentials", (exception) => {
     const emit = jest.fn();
     const warn = jest
@@ -22,7 +22,7 @@ describe("RetroWsExceptionFilter", () => {
           ? "Command rejected"
           : "Command failed",
     });
-    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret|mysql/);
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret|postgresql/);
     warn.mockRestore();
   });
 });

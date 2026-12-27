@@ -43,6 +43,7 @@ export class InvitesController {
       where: {
         team_id: teamId,
       },
+      orderBy: { email: "asc" },
     });
 
     return invites.map(toInviteResponse);

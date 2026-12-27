@@ -59,9 +59,7 @@ export class RetroController {
       where: {
         team_id: teamId,
       },
-      orderBy: {
-        date: "desc",
-      },
+      orderBy: [{ date: "desc" }, { id: "asc" }],
     });
 
     return retros.map(toRetroResponse);

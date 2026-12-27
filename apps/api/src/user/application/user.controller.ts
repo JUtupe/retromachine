@@ -38,6 +38,7 @@ export class UserController {
           include: {
             Team: true,
           },
+          orderBy: { team_id: "asc" },
         },
       },
     });
@@ -75,6 +76,7 @@ export class UserController {
           include: {
             User: true,
           },
+          orderBy: { user_id: "asc" },
         },
       },
     });

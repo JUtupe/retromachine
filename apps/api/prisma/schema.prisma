@@ -5,7 +5,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 model Team {
@@ -33,10 +33,12 @@ model WarmupLink {
   id          String  @id @default(uuid())
   team_id     String
   name        String
-  description String? @db.Text
-  url         String  @db.Text
+  description String?
+  url         String
 
   Team Team @relation(fields: [team_id], references: [id], onDelete: Cascade)
+
+  @@index([team_id])
 }
 
 model PokerDeck {
@@ -60,6 +62,7 @@ model TeamUsers {
   User User? @relation(fields: [user_id], references: [id])
 
   @@unique([team_id, user_id])
+  @@index([user_id])
 }
 
 model Board {
@@ -80,13 +83,16 @@ model BoardColumn {
   Tasks   Task[]
 
   Board Board @relation(fields: [team_id], references: [team_id], onDelete: Cascade)
+
+  @@index([team_id])
 }
 
 model User {
   id          String   @id @default(uuid())
   nick        String
+  /// Stored trimmed and in lower case, see normalizeEmail in packages/shared.
   email       String   @unique
-  avatar_link String   @db.Text
+  avatar_link String
   google_id   String   @unique
   created_at  DateTime @default(now())
   updated_at  DateTime @default(now()) @updatedAt
@@ -100,7 +106,7 @@ model User {
 
 model Task {
   id          String   @id @default(uuid())
-  description String   @db.Text
+  description String
   owner_id    String?
   retro_id    String?
   team_id     String
@@ -113,16 +119,24 @@ model Task {
   Team          Team?          @relation(fields: [team_id], references: [id], onDelete: Cascade)
   Column        BoardColumn?   @relation(fields: [column_id], references: [id])
   Retrospective Retrospective? @relation(fields: [retro_id], references: [id])
+
+  @@index([team_id])
+  @@index([column_id])
+  @@index([retro_id])
+  @@index([owner_id])
 }
 
 model ReflectionCard {
   id      String @id @default(uuid())
   user_id String
   team_id String
-  text    String @db.Text
+  text    String
 
   User User @relation(fields: [user_id], references: [id])
   Team Team @relation(fields: [team_id], references: [id], onDelete: Cascade)
+
+  @@index([team_id])
+  @@index([user_id])
 }
 
 model Retrospective {
@@ -135,10 +149,13 @@ model Retrospective {
   Team Team? @relation(fields: [team_id], references: [id], onDelete: Cascade)
 
   Task Task[]
+
+  @@index([team_id])
 }
 
 model Invite {
   id         String   @id @default(uuid())
+  /// Stored trimmed and in lower case, see normalizeEmail in packages/shared.
   email      String
   team_id    String
   from       String
@@ -150,6 +167,7 @@ model Invite {
   User User? @relation(fields: [from], references: [id])
 
   @@unique([team_id, email])
+  @@index([from])
 }
 
 enum Role {
@@ -167,6 +185,7 @@ model AuthSession {
   RefreshTokens AuthRefreshToken[]
 
   @@index([expires_at])
+  @@index([user_id])
 }
 
 model AuthRefreshToken {

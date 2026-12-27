@@ -1,6 +1,7 @@
 import { XIcon } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { normalizeEmail } from "shared/model/user/email";
 import type { UserRole } from "shared/model/user/user.role";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
@@ -32,18 +33,18 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
 
   const onUserAdd = () => {
     const mailRegex = /\S+@\S+\.\S+/;
-    const trimmedEmail = email.trim();
+    const newEmail = normalizeEmail(email);
 
-    if (trimmedEmail.length === 0 || !mailRegex.test(trimmedEmail)) {
+    if (newEmail.length === 0 || !mailRegex.test(newEmail)) {
       return;
     }
 
-    if (users.map((user) => user.email).includes(trimmedEmail)) {
+    if (users.map((user) => user.email).includes(newEmail)) {
       toast.error("Użytkownik o podanym adresie email już istnieje");
       return;
     }
 
-    putTeamMember(teamId, { email: trimmedEmail, role: "USER" })
+    putTeamMember(teamId, { email: newEmail, role: "USER" })
       .then(() => {
         setEmail("");
       })

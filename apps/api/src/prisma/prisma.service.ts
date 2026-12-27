@@ -1,18 +1,14 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "generated/prisma/client";
+import { requireEnv } from "../common/env";
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit {
   constructor() {
-    const pool = new PrismaMariaDb({
-      database: process.env.DATABASE_NAME,
-      host: process.env.DATABASE_HOST || "127.0.0.1",
-      password: process.env.DATABASE_PASSWORD || "retro",
-      port: Number(process.env.DATABASE_PORT) || 3307,
-      user: process.env.DATABASE_USER || "root",
+    super({
+      adapter: new PrismaPg({ connectionString: requireEnv("DATABASE_URL") }),
     });
-    super({ adapter: pool });
   }
 
   async onModuleInit() {

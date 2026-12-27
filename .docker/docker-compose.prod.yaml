@@ -13,26 +13,32 @@ services:
       - AWS_S3_BUCKET_NAME=backupy-newbies
       - AWS_S3_PATH=retromachina
       - BACKUP_RETENTION_DAYS=14
-      - BACKUP_STOP_CONTAINER_LABEL=retromachina
     volumes:
-      - retro-db:/backup/retromachina:ro
+      - retro-postgres-dump:/backup/retromachina:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
-  retro-db:
-    image: mariadb:10.11
+  # Not called retro-db: that container and volume hold the MariaDB database
+  # from before the move, see docs/postgresql-migration.md.
+  retro-postgres:
+    # The Debian release is pinned, because sorting in the indexes depends on it.
+    image: postgres:18-trixie
     restart: unless-stopped
-    container_name: retro-db
+    container_name: retro-postgres
     labels:
-      - docker-volume-backup.stop-during-backup=retromachina
+      # Run by the backup container right before it archives the dump. When it
+      # fails, no archive is made.
+      - docker-volume-backup.archive-pre=pg_dump --username=retro --format=custom --file=/dump/retro.dump retro
     volumes:
-      - retro-db:/var/lib/mysql
+      - retro-postgres:/var/lib/postgresql
+      - retro-postgres-dump:/dump
     environment:
-      MARIADB_AUTO_UPGRADE: 1
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: retro
+      POSTGRES_USER: retro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: retro
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      # Over TCP: while the image initializes, only the socket answers.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=retro", "--dbname=retro"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -67,7 +73,7 @@ services:
       - retro-back-local
       - reverse-proxy_global
     depends_on:
-      retro-db:
+      retro-postgres:
         condition: service_healthy
 
 networks:
@@ -76,4 +82,5 @@ networks:
     external: true
 
 volumes:
-  retro-db:
+  retro-postgres:
+  retro-postgres-dump:

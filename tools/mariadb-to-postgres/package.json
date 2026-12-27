@@ -1,0 +1,22 @@
+{
+  "name": "mariadb-to-postgres",
+  "description": "One-off transfer of the Retromachine data. Delete it once production runs on PostgreSQL.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node src/cli.ts check",
+    "transfer": "node src/cli.ts transfer",
+    "verify": "node src/cli.ts verify",
+    "typecheck": "tsc",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "mariadb": "3.5.4",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "typescript": "~5.9.3"
+  }
+}
