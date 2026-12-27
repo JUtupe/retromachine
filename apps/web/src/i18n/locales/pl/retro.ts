@@ -85,6 +85,21 @@ export const retro = {
     endRetroTitle: "Zakończenie retrospektywy",
     endRetroQuestion: "Czy na pewno chcesz zakończyć retrospektywę?",
   },
+  reactions: {
+    title: "Reakcje",
+    wheelShortcut: "R celuje w kartkę pod kursorem",
+    wheelAimed: "Klik trafi w zaznaczony cel",
+    tomato: { name: "Pomidor", hint: "kliknij albo przeciągnij i rzuć" },
+    rose: { name: "Róża", hint: "kliknij albo przeciągnij i rzuć" },
+    plus: { name: "Plus jeden", hint: "klikaj szybko" },
+    clap: { name: "Oklaski", hint: "przytrzymaj" },
+    confetti: { name: "Konfetti", hint: "pociągnij i puść" },
+    record: { name: "Zacięta płyta", hint: "zakręć w kółko" },
+    /** On the face of the applause meter. */
+    applause: "Oklaski",
+    ovation: "Owacja na stojąco!",
+    stuck: "Kręcimy się w kółko!",
+  },
   notes: {
     title: "Wrzutki",
     open: "Otwórz wrzutki",

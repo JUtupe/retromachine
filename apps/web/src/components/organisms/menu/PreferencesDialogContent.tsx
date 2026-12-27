@@ -54,6 +54,8 @@ export const PreferencesDialogContent = () => {
     setAutoReadyAfterVoting,
     autoReadyAfterDraw,
     setAutoReadyAfterDraw,
+    showReactions,
+    setShowReactions,
   } = usePreferencesStore();
   const { playAudio } = useAudio();
   const [tempVolumeLevel, setTempVolumeLevel] = useState(volumeLevel);
@@ -148,6 +150,17 @@ export const PreferencesDialogContent = () => {
           />
           <Label htmlFor="auto-ready-draw" className={"ml-2"}>
             {t("autoReadyAfterDraw")}
+          </Label>
+        </div>
+
+        <div className={"flex flex-row gap-2 items-center"}>
+          <Switch
+            id="show-reactions"
+            checked={showReactions}
+            onCheckedChange={(checked) => setShowReactions(checked)}
+          />
+          <Label htmlFor="show-reactions" className={"ml-2"}>
+            {t("showReactions")}
           </Label>
         </div>
 

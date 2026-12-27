@@ -167,6 +167,7 @@ const CurrentlyDiscussedTopicSection: React.FC<{
       </div>
 
       <div
+        data-card-id={topic.id}
         className={
           "mx-auto flex w-full max-w-3xl flex-col rounded-2xl border-2 border-accent bg-note text-note-foreground shadow-md"
         }

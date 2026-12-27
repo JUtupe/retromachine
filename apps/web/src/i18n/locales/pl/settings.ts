@@ -17,6 +17,7 @@ export const settings = {
   autoReadyAfterVoting: "Automatyczna gotowość po zagłosowaniu na tematy",
   autoReadyAfterDraw:
     "Automatyczna gotowość po wylosowaniu na maszynie losującej",
+  showReactions: "Reakcje zespołu (pomidory, oklaski, konfetti…)",
   privacy: "Prywatność",
   analytics: "Statystyki użycia aplikacji (cookies Google Analytics)",
 } as const;

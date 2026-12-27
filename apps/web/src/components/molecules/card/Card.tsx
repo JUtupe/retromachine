@@ -98,6 +98,7 @@ const CardInner: React.FC<CardProps> = ({
           style={style}
           layoutId={id}
           data-testid="card"
+          data-card-id={id}
           className={cn(
             "group/card relative flex justify-between gap-2 min-h-[142px] max-h-[142px] min-w-[225px] bg-note text-note-foreground border border-border p-3 rounded-xl h-full shadow-sm",
             className,

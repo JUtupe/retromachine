@@ -1,0 +1,86 @@
+/* What a tomato or a rose will hit when the hand lets it go now. */
+[data-reaction-aimed] {
+    outline: 3px dashed var(--destructive);
+    outline-offset: 3px;
+}
+
+/* Turns back like the dial of an old telephone. */
+.reaction-wheel-disc {
+    animation: reaction-wheel-open 0.45s cubic-bezier(.2, 1.25, .4, 1);
+}
+
+.reaction-clap-left,
+.reaction-clap-right {
+    transform-box: view-box;
+    transform-origin: 32px 62px;
+}
+
+.reaction-clap-sparks {
+    opacity: 0;
+}
+
+[data-clapping] .reaction-clap-left {
+    animation: reaction-clap-left 0.17s infinite alternate ease-in;
+}
+
+[data-clapping] .reaction-clap-right {
+    animation: reaction-clap-right 0.17s infinite alternate ease-in;
+}
+
+[data-clapping] .reaction-clap-sparks {
+    animation: reaction-clap-sparks 0.34s infinite;
+}
+
+.reaction-record-jammed {
+    animation: reaction-record-jammed 0.56s infinite;
+}
+
+@keyframes reaction-wheel-open {
+    from {
+        opacity: 0;
+        transform: rotate(-110deg) scale(0.45);
+    }
+}
+
+@keyframes reaction-clap-left {
+    from {
+        transform: rotate(-15deg);
+    }
+    to {
+        transform: rotate(7deg);
+    }
+}
+
+@keyframes reaction-clap-right {
+    from {
+        transform: rotate(15deg);
+    }
+    to {
+        transform: rotate(-7deg);
+    }
+}
+
+@keyframes reaction-clap-sparks {
+    50% {
+        opacity: 0;
+    }
+    51%, 90% {
+        opacity: 1;
+    }
+}
+
+/* Turns, hits the scratch and jumps back. */
+@keyframes reaction-record-jammed {
+    0%, 100% {
+        transform: rotate(0);
+    }
+    70% {
+        transform: rotate(64deg);
+    }
+    78% {
+        transform: rotate(-8deg);
+    }
+    86% {
+        transform: rotate(5deg);
+    }
+}

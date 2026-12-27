@@ -20,6 +20,13 @@ import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamRole } from "@/hooks/useTeamRole";
 import { useReflectionCardStore } from "@/store/useReflectionCardStore";
+import { useReactions } from "@/views/retro_active/components/reactions/ReactionsContext.hook";
+import {
+  ReactionWheel,
+  ReactionWheelToggle,
+} from "@/views/retro_active/components/reactions/ReactionWheel";
+import { reactionFloorProps } from "@/views/retro_active/components/reactions/targets";
+import { useReactionWheel } from "@/views/retro_active/components/reactions/useReactionWheel";
 import { StageHelp } from "@/views/retro_active/components/stage_dial/StageHelp";
 import { ReflectionCardsShelf } from "@/views/retro_active/components/toolbox/ReflectionCardsShelf";
 import { ToolboxSlotMachine } from "@/views/retro_active/components/toolbox/ToolboxSlotMachine";
@@ -102,6 +109,9 @@ export const Toolbox: React.FC = () => {
   const prevDisabled = getPreviousStage(roomState, !!warmup) === null;
   const isVotingVisible = roomState === "vote";
 
+  const { isActive: canReact } = useReactions();
+  const { wheel, toggle: toggleWheel } = useReactionWheel();
+
   const reflectionCardsShelfButtonRef = useRef<HTMLButtonElement>(null);
   const [isReflectionCardsShelfOpen, setIsReflectionCardsShelfOpen] =
     useState(false);
@@ -162,6 +172,12 @@ export const Toolbox: React.FC = () => {
     { length: toolbarSlotKeys.length },
     () => null,
   );
+
+  if (canReact) {
+    toolbarSlots[TOOLBAR_SLOT.leading] = (
+      <ReactionWheelToggle isOpen={wheel !== null} onToggle={toggleWheel} />
+    );
+  }
 
   if (isAdmin && roomState === "group") {
     toolbarSlots[TOOLBAR_SLOT.roomAction] = (
@@ -265,13 +281,24 @@ export const Toolbox: React.FC = () => {
 
       <TooltipProvider delay={700}>
         <div className="relative mx-auto w-full max-w-3xl">
-          {roomState && (
+          {wheel && (
+            <ReactionWheel
+              aim={wheel.aim}
+              // Takes space on small screens, so that the slot machine moves up
+              // over it. On the big ones it is next to the slot machine.
+              className={
+                "mb-2 lg:absolute lg:bottom-full lg:left-15 lg:-translate-x-1/2"
+              }
+            />
+          )}
+          {roomState && !wheel && (
             <StageHelp
               roomState={roomState}
               className={"absolute bottom-full left-4"}
             />
           )}
           <div
+            {...reactionFloorProps}
             data-testid="retro-toolbar"
             className="relative grid w-full grid-cols-7 gap-2 max-sm:grid-cols-[repeat(5,minmax(0,1fr))_5.5rem_minmax(0,1fr)] max-sm:gap-1.5 rounded-t-2xl border-2 border-b-0 border-walnut-deep bg-walnut p-2 shadow-lg pointer-events-auto"
           >

@@ -9,11 +9,13 @@ type PreferencesStore = {
   theme: Theme;
   autoReadyAfterVoting: boolean;
   autoReadyAfterDraw: boolean;
+  showReactions: boolean;
   setVolumeLevel: (volumeLevel: number) => void;
   setMusicVolumeLevel: (volumeLevel: number) => void;
   setTheme: (theme: Theme) => void;
   setAutoReadyAfterVoting: (autoReady: boolean) => void;
   setAutoReadyAfterDraw: (autoReady: boolean) => void;
+  setShowReactions: (showReactions: boolean) => void;
 };
 
 export const usePreferencesStore = create<PreferencesStore>()(
@@ -24,6 +26,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
       theme: "system",
       autoReadyAfterVoting: true,
       autoReadyAfterDraw: true,
+      showReactions: true,
       setVolumeLevel: (volumeLevel) => set({ volumeLevel }),
       setMusicVolumeLevel: (volumeLevel) =>
         set({ musicVolumeLevel: volumeLevel }),
@@ -32,6 +35,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
         set({ autoReadyAfterVoting: autoReady }),
       setAutoReadyAfterDraw: (autoReady) =>
         set({ autoReadyAfterDraw: autoReady }),
+      setShowReactions: (showReactions) => set({ showReactions }),
     }),
     {
       name: "preferences-store",
