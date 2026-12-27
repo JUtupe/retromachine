@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import { drawCharacter } from "../characters";
 import { COLORS, type Painter } from "../painter";
 import {
@@ -176,12 +177,11 @@ export const createBabaJaga: GameFactory = ({
   const drawSong = (painter: Painter, time: number) => {
     const progress = (time - phaseStart) / countLength;
     const counting =
-      progress < 0.34
-        ? "Raz…"
-        : progress < 0.67
-          ? "Raz, dwa…"
-          : "Raz, dwa, trzy…";
-    painter.text(isLooking ? "Baba Jaga patrzy!" : counting, 166, 48, {
+      progress < 0.34 ? "count1" : progress < 0.67 ? "count2" : "count3";
+    const text = i18n.t(
+      `warmup:stage.babaJaga.${isLooking ? "looking" : counting}`,
+    );
+    painter.text(text, 166, 48, {
       size: isLooking ? 30 : 26,
       color: isLooking ? COLORS.amber : COLORS.cream,
       weight: 800,

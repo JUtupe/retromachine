@@ -1,9 +1,13 @@
 import { withThemeByClassName } from "@storybook/addon-themes";
 import type { Preview } from "@storybook/react-vite";
+import { useLanguageStore } from "../src/store/useLanguageStore";
 import "../src/App.css";
 import "./../src/index.css";
 
 const preview: Preview = {
+  // Stories use the language of the browser, like the app.
+  beforeAll: () => useLanguageStore.getState().setPreference("system"),
+
   parameters: {
     actions: { argTypesRegex: "^on[A-Z].*" },
     controls: {

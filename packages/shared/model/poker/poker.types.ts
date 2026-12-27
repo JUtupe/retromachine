@@ -52,68 +52,65 @@ export const parsePokerCards = (input: string): string[] =>
     .map((card) => card.trim())
     .filter((card) => card.length > 0);
 
+export type PokerDeckValidationError =
+  | {
+      code:
+        | "invalidDeck"
+        | "nameRequired"
+        | "nameTooLong"
+        | "invalidCards"
+        | "tooFewCards"
+        | "tooManyCards";
+    }
+  | { code: "cardTooLong" | "duplicateCard"; card: PokerCard };
+
 export type PokerDeckValidationResult =
   | { ok: true; deck: PokerDeckRequest }
-  | { ok: false; error: string };
+  | { ok: false; error: PokerDeckValidationError };
 
 /**
  * Normalizes and validates a custom deck. Shared by the API and the deck
- * editor, so both report the same (Polish) messages.
+ * editor, so both report the same problem; the editor has the texts for it.
  */
 export const validatePokerDeck = (
   request: unknown,
 ): PokerDeckValidationResult => {
   if (typeof request !== "object" || request === null) {
-    return { ok: false, error: "Nieprawidłowa talia" };
+    return { ok: false, error: { code: "invalidDeck" } };
   }
   const { name: rawName, cards: rawCards } = request as Record<string, unknown>;
 
   const name = typeof rawName === "string" ? rawName.trim() : "";
-  if (!name) return { ok: false, error: "Nazwa talii jest wymagana" };
+  if (!name) return { ok: false, error: { code: "nameRequired" } };
   if (name.length > POKER_DECK_LIMITS.maxNameLength) {
-    return {
-      ok: false,
-      error: `Nazwa talii może mieć maksymalnie ${POKER_DECK_LIMITS.maxNameLength} znaków`,
-    };
+    return { ok: false, error: { code: "nameTooLong" } };
   }
 
   if (
     !Array.isArray(rawCards) ||
     rawCards.some((card) => typeof card !== "string")
   ) {
-    return { ok: false, error: "Nieprawidłowa lista kart" };
+    return { ok: false, error: { code: "invalidCards" } };
   }
   const cards = (rawCards as string[])
     .map((card) => card.trim())
     .filter((card) => card.length > 0);
 
   if (cards.length < POKER_DECK_LIMITS.minCards) {
-    return {
-      ok: false,
-      error: `Talia musi mieć co najmniej ${POKER_DECK_LIMITS.minCards} karty`,
-    };
+    return { ok: false, error: { code: "tooFewCards" } };
   }
   if (cards.length > POKER_DECK_LIMITS.maxCards) {
-    return {
-      ok: false,
-      error: `Talia może mieć maksymalnie ${POKER_DECK_LIMITS.maxCards} kart`,
-    };
+    return { ok: false, error: { code: "tooManyCards" } };
   }
   const tooLong = cards.find(
     (card) => Array.from(card).length > POKER_DECK_LIMITS.maxCardLength,
   );
   if (tooLong) {
-    return {
-      ok: false,
-      error: `Karta „${tooLong}” jest za długa (maks. ${POKER_DECK_LIMITS.maxCardLength} znaki)`,
-    };
+    return { ok: false, error: { code: "cardTooLong", card: tooLong } };
   }
   const duplicate = cards.find((card, index) => cards.indexOf(card) !== index);
   if (duplicate) {
-    return {
-      ok: false,
-      error: `Karta „${duplicate}” występuje więcej niż raz`,
-    };
+    return { ok: false, error: { code: "duplicateCard", card: duplicate } };
   }
 
   return { ok: true, deck: { name, cards } };

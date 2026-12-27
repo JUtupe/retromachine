@@ -10,6 +10,7 @@
     "start": "vite preview --port 8080",
     "typecheck": "tsc --noEmit",
     "test": "dotenvx run -f ../../.env -- npx playwright test",
+    "test:unit": "vitest run",
     "test:cleanup": "dotenvx run -f ../../.env --env E2E_CLEANUP=1 -- npx playwright test --project=cleanup",
     "test:ui": "dotenvx run -f ../../.env -- npm run test -- --ui",
     "test:codegen": "dotenvx run -f ../../.env -- npx playwright codegen http://localhost:8080 --load-storage=./playwright/.auth/first-user.json",
@@ -33,6 +34,7 @@
     "dayjs": "^1.11.18",
     "express": "^4.22.3",
     "helmet": "^8.3.0",
+    "i18next": "^27.2.17",
     "js-cookie": "^3.0.8",
     "lucide-react": "^0.544.0",
     "motion": "^12.23.12",
@@ -41,6 +43,7 @@
     "react": "19.1.1",
     "react-confetti-explosion": "^3.0.3",
     "react-dom": "19.1.1",
+    "react-i18next": "^18.0.5",
     "react-portal": "^4.3.0",
     "react-router": "^7.18.5",
     "shared": "*",
@@ -74,6 +77,7 @@
     "typescript": "~5.9.3",
     "vite": "^8.3.7",
     "vite-plugin-environment": "^1.1.4",
-    "vite-plugin-svgr": "^5.2.0"
+    "vite-plugin-svgr": "^5.2.0",
+    "vitest": "^5.1.2"
   }
 }

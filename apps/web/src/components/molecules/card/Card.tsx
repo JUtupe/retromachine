@@ -1,6 +1,7 @@
 import { SaveIcon } from "lucide-react";
 import { domAnimation, LazyMotion, m } from "motion/react";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { PositioningBackdrop } from "@/components/molecules/backdrop/PositioningBackdrop";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ const CardInner: React.FC<CardProps> = ({
   positioningBackgroundEnabled = true,
   saveOnDismiss = true,
 }) => {
+  const { t } = useTranslation("components");
   const {
     isEditingText,
     isUsersPickerOpen,
@@ -111,7 +113,7 @@ const CardInner: React.FC<CardProps> = ({
               <Button
                 size={"icon"}
                 onClick={handleSaveClick}
-                aria-label={"Zapisz kartę"}
+                aria-label={t("card.save")}
                 data-testid="card-save"
               >
                 <SaveIcon className={"size-4"} />

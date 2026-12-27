@@ -1,0 +1,80 @@
+export const poker = {
+  table: {
+    label: "Stół pokera",
+    cardsCount: "Karty na stole",
+    revealCards: "Odkryj karty",
+    revealAgain: "Odkryj ponownie",
+    clear: "Wyczyść stół",
+    newRound: "Nowa runda",
+  },
+  player: {
+    thinking: "myśli",
+    noCard: "brak",
+    cardPicked: "Karta wybrana",
+  },
+  result: {
+    noVotes: "Nikt nie wybrał karty",
+    agreed: "Zgoda",
+    topCards: "Najczęściej",
+    twoTopCards: "{{first}} i {{second}}",
+    noTopCards: "brak",
+    average: "Średnia",
+    range: "Rozrzut",
+  },
+  toolbar: {
+    label: "Wybierz kartę do estymacji",
+    select: "Wybierz kartę {{card}}",
+    selectWithVotes: "Wybierz kartę {{card}}, liczba głosów: {{votes}}",
+    deselect: "Odznacz kartę {{card}}",
+    deselectWithVotes: "Odznacz kartę {{card}}, liczba głosów: {{votes}}",
+  },
+  defaultDecks: {
+    tshirt: "Talia koszulkowa",
+    standard: "Talia zwykła",
+  },
+  picker: {
+    title: "Wybierz talię kart",
+    description:
+      "Wybierz skalę, której zespół użyje podczas estymacji, lub dodaj własną talię.",
+    editDeck: "Edytuj talię {{name}}",
+    deleteDeck: "Usuń talię {{name}}",
+    addDeck: "Dodaj własną talię",
+    loadError: "Nie udało się pobrać talii",
+  },
+  deletion: {
+    title: "Usunąć talię?",
+    description:
+      "Talia „{{name}}” zostanie usunięta dla całego zespołu. Tej operacji nie można cofnąć.",
+    confirm: "Usuń talię",
+    deleted: "Usunięto talię „{{name}}”",
+    error: "Nie udało się usunąć talii",
+  },
+  editor: {
+    newTitle: "Nowa talia",
+    editTitle: "Edytuj talię",
+    description: "Talia będzie dostępna dla wszystkich członków zespołu.",
+    backToList: "Wróć do listy talii",
+    name: "Nazwa talii",
+    namePlaceholder: "np. Fibonacci",
+    cards: "Karty",
+    cardsHint:
+      "Oddziel karty przecinkami. Od {{minCards}} do {{maxCards}} kart, każda maks. {{maxCardLength}} znaki.",
+    preview: "Podgląd talii",
+    emptyPreview: "Tu pojawi się podgląd kart",
+    add: "Dodaj talię",
+    saveChanges: "Zapisz zmiany",
+    saved: "Talia została zapisana",
+    saveError: "Nie udało się zapisać talii",
+    errors: {
+      invalidDeck: "Nieprawidłowa talia",
+      nameRequired: "Nazwa talii jest wymagana",
+      nameTooLong: "Nazwa talii może mieć maksymalnie {{maxNameLength}} znaków",
+      invalidCards: "Nieprawidłowa lista kart",
+      tooFewCards: "Talia musi mieć co najmniej {{minCards}} karty",
+      tooManyCards: "Talia może mieć maksymalnie {{maxCards}} kart",
+      cardTooLong:
+        "Karta „{{card}}” jest za długa (maks. {{maxCardLength}} znaki)",
+      duplicateCard: "Karta „{{card}}” występuje więcej niż raz",
+    },
+  },
+} as const;

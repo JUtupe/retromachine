@@ -1,4 +1,6 @@
+import type { TFunction } from "i18next";
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import type { VoteSummary } from "@/views/poker/components/summarizeVotes";
 
@@ -9,19 +11,28 @@ const displayClassName =
 export const PokerCardsCount: React.FC<{ count: number; total: number }> = ({
   count,
   total,
-}) => (
-  <p className={`${displayClassName} m-0 flex items-baseline gap-3 px-5 py-3`}>
-    <span className="text-xs opacity-80 @xl:text-sm">Karty na stole</span>
-    <span className="text-xl font-semibold @xl:text-3xl">
-      {count}/{total}
-    </span>
-  </p>
-);
+}) => {
+  const { t } = useTranslation("poker");
+
+  return (
+    <p
+      className={`${displayClassName} m-0 flex items-baseline gap-3 px-5 py-3`}
+    >
+      <span className="text-xs opacity-80 @xl:text-sm">
+        {t("table.cardsCount")}
+      </span>
+      <span className="text-xl font-semibold @xl:text-3xl">
+        {count}/{total}
+      </span>
+    </p>
+  );
+};
 
 export const PokerResult: React.FC<{ summary: VoteSummary | null }> = ({
   summary,
 }) => {
-  const cells = summary ? getCells(summary) : [];
+  const { t, i18n } = useTranslation("poker");
+  const cells = summary ? getCells(summary, t, i18n.language) : [];
 
   return (
     <output
@@ -47,28 +58,36 @@ export const PokerResult: React.FC<{ summary: VoteSummary | null }> = ({
           </span>
         ))
       ) : (
-        <span className="px-4 text-sm">Nikt nie wybrał karty</span>
+        <span className="px-4 text-sm">{t("result.noVotes")}</span>
       )}
     </output>
   );
 };
 
-const getCells = (summary: VoteSummary) => {
-  if (summary.agreed) return [{ label: "Zgoda", value: summary.topCards[0] }];
+const getCells = (
+  summary: VoteSummary,
+  t: TFunction<"poker">,
+  language: string,
+) => {
+  if (summary.agreed) {
+    return [{ label: t("result.agreed"), value: summary.topCards[0] }];
+  }
 
-  const cells = [{ label: "Najczęściej", value: getTopCardsLabel(summary) }];
+  const cells: { label: string; value: string }[] = [
+    { label: t("result.topCards"), value: getTopCardsLabel(summary, t) },
+  ];
 
   if (summary.average !== null) {
     cells.push({
-      label: "Średnia",
-      value: summary.average.toLocaleString("pl-PL", {
+      label: t("result.average"),
+      value: summary.average.toLocaleString(language, {
         maximumFractionDigits: 1,
       }),
     });
   }
   if (summary.range) {
     cells.push({
-      label: "Rozrzut",
+      label: t("result.range"),
       value: `${summary.range.min}–${summary.range.max}`,
     });
   }
@@ -77,5 +96,10 @@ const getCells = (summary: VoteSummary) => {
 };
 
 /** With three or more cards tied there is no "most frequent" one to name. */
-const getTopCardsLabel = ({ topCards }: VoteSummary) =>
-  topCards.length > 2 ? "brak" : topCards.join(" i ");
+const getTopCardsLabel = ({ topCards }: VoteSummary, t: TFunction<"poker">) => {
+  const [first, second] = topCards;
+  if (topCards.length > 2) return t("result.noTopCards");
+  return topCards.length === 2
+    ? t("result.twoTopCards", { first, second })
+    : first;
+};

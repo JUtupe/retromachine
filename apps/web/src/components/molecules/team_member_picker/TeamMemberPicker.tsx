@@ -1,6 +1,7 @@
 import { XIcon } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { normalizeEmail } from "shared/model/user/email";
 import type { UserRole } from "shared/model/user/user.role";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ type UserPickerProps = {
 };
 
 export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
+  const { t } = useTranslation(["team", "common"]);
   const [email, setEmail] = useState<string>("");
 
   const { users, invites } = useTeamData(teamId);
@@ -40,7 +42,7 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
     }
 
     if (users.map((user) => user.email).includes(newEmail)) {
-      toast.error("Użytkownik o podanym adresie email już istnieje");
+      toast.error(t("members.alreadyExists"));
       return;
     }
 
@@ -49,19 +51,19 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
         setEmail("");
       })
       .catch(() => {
-        toast.error("Wystąpił błąd podczas dodawania użytkownika");
+        toast.error(t("members.addError"));
       });
   };
 
   const onUserRoleChange = (email: string, role: UserRole) => {
     putTeamMember(teamId, { email: email, role }).catch(() => {
-      toast.error("Wystąpił błąd podczas zmiany roli użytkownika");
+      toast.error(t("members.roleError"));
     });
   };
 
   const onUserDelete = (email: string) => {
     removeTeamMember(teamId, email).catch(() => {
-      toast.error("Wystąpił błąd podczas usuwania użytkownika");
+      toast.error(t("members.removeError"));
     });
   };
 
@@ -108,7 +110,7 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
         <Input
           data-testid={"new-user-email"}
           value={email}
-          placeholder="Podaj adres email..."
+          placeholder={t("members.emailPlaceholder")}
           onChange={(event) => setEmail(event.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -123,7 +125,7 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
             variant={"ghost"}
             size={"icon"}
             data-testid={"clear-user-email"}
-            aria-label={"Wyczyść email"}
+            aria-label={t("members.clearEmail")}
             onClick={() => {
               setEmail("");
             }}
@@ -137,7 +139,7 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
           data-testid={"add-user"}
           onClick={onUserAdd}
         >
-          Dodaj
+          {t("common:add")}
         </Button>
       </div>
     </div>
@@ -153,12 +155,6 @@ type UserProps = {
   onDelete?: () => void;
 };
 
-const USER_ROLES = [
-  { value: "OWNER", label: "Właściciel" },
-  { value: "ADMIN", label: "Administrator" },
-  { value: "USER", label: "Użytkownik" },
-];
-
 const TeamMember: React.FC<UserProps> = ({
   email,
   avatarUrl,
@@ -167,6 +163,8 @@ const TeamMember: React.FC<UserProps> = ({
   onRoleChange,
   onDelete,
 }) => {
+  const { t } = useTranslation("team");
+
   return (
     <div
       data-testid="team-member-row"
@@ -182,25 +180,23 @@ const TeamMember: React.FC<UserProps> = ({
       <Select
         value={role}
         onValueChange={(value) => value && onRoleChange?.(value)}
-        itemToStringLabel={(role) =>
-          USER_ROLES.find((r) => r.value === role)?.label || role
-        }
+        itemToStringLabel={(role) => t(`roles.${role}`)}
       >
         <SelectTrigger
           disabled={!onRoleChange}
-          aria-label={"Rola"}
+          aria-label={t("members.role")}
           data-testid="member-role-select"
         >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {USER_ROLES.map((role) => (
+          {ROLES_HIERARCHY.map((role) => (
             <SelectItem
-              key={role.value}
-              value={role.value}
-              disabled={hasHigherRole(maxRole, role.value as UserRole)}
+              key={role}
+              value={role}
+              disabled={hasHigherRole(maxRole, role)}
             >
-              {role.label}
+              {t(`roles.${role}`)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -209,7 +205,7 @@ const TeamMember: React.FC<UserProps> = ({
       {!!onDelete && (
         <Button
           data-testid={"remove-user"}
-          aria-label={"Usuń członka"}
+          aria-label={t("members.remove")}
           size={"icon"}
           onClick={onDelete}
           variant={"destructive"}

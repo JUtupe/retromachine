@@ -1,8 +1,41 @@
 /** biome-ignore-all lint: ignore everything on privacy policy */
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { CookieSettingsButton } from "@/components/organisms/cookie_consent/CookieSettingsButton";
 
+/** In the order of the headings, which have the ids p1, p2, … */
+const SECTIONS = [
+  "definitions",
+  "dataProtectionOfficer",
+  "cookieTypes",
+  "dataSecurity",
+  "cookiePurposes",
+  "dataPurposes",
+  "externalCookies",
+  "dataTypes",
+  "dataAccess",
+  "dataProcessing",
+  "legalBases",
+  "retention",
+  "rights",
+  "contact",
+  "requirements",
+  "externalLinks",
+  "changes",
+] as const;
+
+const BROWSERS = {
+  chrome: "Chrome",
+  opera: "Opera",
+  firefox: "FireFox",
+  edge: "Edge",
+  safari: "Safari",
+  internetExplorer: "Internet Explorer 11",
+} as const;
+
 export const PrivacyPolicyView = () => {
+  const { t } = useTranslation("privacy");
+
   return (
     <div className="privacy-page min-h-0 flex-1 overflow-y-auto bg-background">
       <header className="flex items-center gap-4 bg-walnut px-4 py-3 text-secondary-foreground">
@@ -10,515 +43,200 @@ export const PrivacyPolicyView = () => {
           Retromachine
         </Link>
         <Link to="/" className="ml-auto text-sm underline">
-          Wróć na stronę główną
+          {t("backHome")}
         </Link>
       </header>
       <article className="mx-auto max-w-prose px-4 py-8 leading-relaxed [&_h1]:text-3xl [&_h1]:font-semibold [&_h2]:mt-10 [&_h2]:scroll-mt-4 [&_h2]:text-xl [&_h2]:font-semibold [&_a]:underline [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6">
-        <h1>Polityka prywatności</h1>
+        <h1>{t("title")}</h1>
         <nav
-          aria-label="Spis treści"
+          aria-label={t("tableOfContents")}
           className="my-6 rounded-xl border-2 border-border bg-note p-4 text-sm"
         >
-          <p className="m-0 mb-2 font-semibold">Spis treści</p>
+          <p className="m-0 mb-2 font-semibold">{t("tableOfContents")}</p>
           <ol className="m-0">
-            <li>
-              <a href="#p1">§1 Definicje</a>
-            </li>
-            <li>
-              <a href="#p2">§2 Inspektor Ochrony Danych</a>
-            </li>
-            <li>
-              <a href="#p3">§3 Rodzaje Plików Cookies</a>
-            </li>
-            <li>
-              <a href="#p4">§4 Bezpieczeństwo składowania danych</a>
-            </li>
-            <li>
-              <a href="#p5">
-                §5 Cele do których wykorzystywane są pliki Cookie
-              </a>
-            </li>
-            <li>
-              <a href="#p6">§6 Cele przetwarzania danych osobowych</a>
-            </li>
-            <li>
-              <a href="#p7">§7 Pliki Cookies Serwisów zewnętrznych</a>
-            </li>
-            <li>
-              <a href="#p8">§8 Rodzaje gromadzonych danych</a>
-            </li>
-            <li>
-              <a href="#p9">
-                §9 Dostęp do danych osobowych przez podmioty trzecie
-              </a>
-            </li>
-            <li>
-              <a href="#p10">§10 Sposób przetwarzania danych osobowych</a>
-            </li>
-            <li>
-              <a href="#p11">
-                §11 Podstawy prawne przetwarzania danych osobowych
-              </a>
-            </li>
-            <li>
-              <a href="#p12">§12 Okres przetwarzania danych osobowych</a>
-            </li>
-            <li>
-              <a href="#p13">
-                §13 Prawa Użytkowników związane z przetwarzaniem danych
-                osobowych
-              </a>
-            </li>
-            <li>
-              <a href="#p14">§14 Kontakt do Administratora</a>
-            </li>
-            <li>
-              <a href="#p15">§15 Wymagania Serwisu</a>
-            </li>
-            <li>
-              <a href="#p16">§16 Linki zewnętrzne</a>
-            </li>
-            <li>
-              <a href="#p17">§17 Zmiany w Polityce Prywatności</a>
-            </li>
+            {SECTIONS.map((section, index) => (
+              <li key={section}>
+                <a href={`#p${index + 1}`}>{t(`sections.${section}.title`)}</a>
+              </li>
+            ))}
           </ol>
         </nav>
         <p>
-          Poniższa Polityka Prywatności określa{" "}
-          <strong>
-            zasady zapisywania i uzyskiwania dostępu do danych na Urządzeniach
-            Użytkowników
-          </strong>{" "}
-          korzystających z Serwisu do celów świadczenia usług drogą
-          elektroniczną przez Administratora oraz{" "}
-          <strong>
-            zasady gromadzenia i przetwarzania danych osobowych Użytkowników
-          </strong>
-          , które zostały podane przez nich osobiście i dobrowolnie za
-          pośrednictwem narzędzi dostępnych w Serwisie.
+          <Trans t={t} i18nKey="intro.scope" />
         </p>
         <p>
-          Poniższa Polityka Prywatności jest integralną częścią{" "}
-          <a href="https://retromachine.eu/privacy">Regulaminu Serwisu</a>,
-          który określa zasady, prawa i obowiązki Użytkowników korzystających z
-          Serwisu.
+          <Trans
+            t={t}
+            i18nKey="intro.terms"
+            components={{ terms: <a href="https://retromachine.eu/privacy" /> }}
+          />
         </p>
 
-        <h2 id="p1">§1 Definicje</h2>
+        <h2 id="p1">{t("sections.definitions.title")}</h2>
         <ul>
-          <li>
-            <p>
-              <strong>Serwis</strong> - serwis internetowy "Retromachine"
-              działający pod adresem https://retromachine.eu
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Serwis zewnętrzny</strong> - serwisy internetowe
-              partnerów, usługodawców lub usługobiorców współpracujących z
-              Administratorem
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Administrator Serwisu / Danych</strong> - Administratorem
-              Serwisu oraz Administratorem Danych (dalej Administrator) jest
-              osoba fizyczna "Wiktor Petryszyn" zamieszkała w Wrocławiu,
-              świadcząca usługi drogą elektroniczną za pośrednictwem Serwisu
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Użytkownik</strong> - osoba fizyczna, dla której
-              Administrator świadczy usługi drogą elektroniczną za pośrednictwem
-              Serwisu.
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Urządzenie</strong> - elektroniczne urządzenie wraz z
-              oprogramowaniem, za pośrednictwem którego Użytkownik uzyskuje
-              dostęp do Serwisu
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Cookies (ciasteczka)</strong> - dane tekstowe gromadzone w
-              formie plików zamieszczanych na Urządzeniu Użytkownika
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>RODO</strong> - Rozporządzenie Parlamentu Europejskiego i
-              Rady (UE) 2016/679 z dnia 27 kwietnia 2016 r. w sprawie ochrony
-              osób fizycznych w związku z przetwarzaniem danych osobowych i w
-              sprawie swobodnego przepływu takich danych oraz uchylenia
-              dyrektywy 95/46/WE (ogólne rozporządzenie o ochronie danych){" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Dane osobowe</strong> - oznaczają informacje o
-              zidentyfikowanej lub możliwej do zidentyfikowania osobie fizycznej
-              („osobie, której dane dotyczą”); możliwa do zidentyfikowania osoba
-              fizyczna to osoba, którą można bezpośrednio lub pośrednio
-              zidentyfikować, w szczególności na podstawie identyfikatora
-              takiego jak imię i nazwisko, numer identyfikacyjny, dane o
-              lokalizacji, identyfikator internetowy lub jeden bądź kilka
-              szczególnych czynników określających fizyczną, fizjologiczną,
-              genetyczną, psychiczną, ekonomiczną, kulturową lub społeczną
-              tożsamość osoby fizycznej{" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Przetwarzanie</strong> - oznacza operację lub zestaw
-              operacji wykonywanych na danych osobowych lub zestawach danych
-              osobowych w sposób zautomatyzowany lub niezautomatyzowany, taką
-              jak zbieranie, utrwalanie, organizowanie, porządkowanie,
-              przechowywanie, adaptowanie lub modyfikowanie, pobieranie,
-              przeglądanie, wykorzystywanie, ujawnianie poprzez przesłanie,
-              rozpowszechnianie lub innego rodzaju udostępnianie, dopasowywanie
-              lub łączenie, ograniczanie, usuwanie lub niszczenie;{" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Ograniczenie przetwarzania</strong> - oznacza oznaczenie
-              przechowywanych danych osobowych w celu ograniczenia ich
-              przyszłego przetwarzania{" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Profilowanie</strong> - oznacza dowolną formę
-              zautomatyzowanego przetwarzania danych osobowych, które polega na
-              wykorzystaniu danych osobowych do oceny niektórych czynników
-              osobowych osoby fizycznej, w szczególności do analizy lub prognozy
-              aspektów dotyczących efektów pracy tej osoby fizycznej, jej
-              sytuacji ekonomicznej, zdrowia, osobistych preferencji,
-              zainteresowań, wiarygodności, zachowania, lokalizacji lub
-              przemieszczania się{" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Zgoda</strong> - zgoda osoby, której dane dotyczą oznacza
-              dobrowolne, konkretne, świadome i jednoznaczne okazanie woli,
-              którym osoba, której dane dotyczą, w formie oświadczenia lub
-              wyraźnego działania potwierdzającego, przyzwala na przetwarzanie
-              dotyczących jej danych osobowych{" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Naruszenie ochrony danych osobowych</strong> - oznacza
-              naruszenie bezpieczeństwa prowadzące do przypadkowego lub
-              niezgodnego z prawem zniszczenia, utracenia, zmodyfikowania,
-              nieuprawnionego ujawnienia lub nieuprawnionego dostępu do danych
-              osobowych przesyłanych, przechowywanych lub w inny sposób
-              przetwarzanych{" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Pseudonimizacja</strong> - oznacza przetworzenie danych
-              osobowych w taki sposób, by nie można ich było już przypisać
-              konkretnej osobie, której dane dotyczą, bez użycia dodatkowych
-              informacji, pod warunkiem że takie dodatkowe informacje są
-              przechowywane osobno i są objęte środkami technicznymi i
-              organizacyjnymi uniemożliwiającymi ich przypisanie
-              zidentyfikowanej lub możliwej do zidentyfikowania osobie fizycznej{" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Anonimizacja</strong> - Anonimizacja danych to
-              nieodwracalny proces operacji na danych, który niszczy / nadpisuje
-              "dane osobowe" uniemożliwiając identyfikację, lub powiązanie
-              danego rekordu z konkretnym użytkownikiem lub osobą fizyczną.
-            </p>
-          </li>
+          {(
+            [
+              "website",
+              "externalWebsite",
+              "controller",
+              "user",
+              "device",
+              "cookies",
+              "gdpr",
+              "personalData",
+              "processing",
+              "restriction",
+              "profiling",
+              "consent",
+              "breach",
+              "pseudonymisation",
+              "anonymisation",
+            ] as const
+          ).map((key) => (
+            <li key={key}>
+              <p>
+                <Trans t={t} i18nKey={`sections.definitions.${key}`} />
+              </p>
+            </li>
+          ))}
         </ul>
 
-        <h2 id="p2">§2 Inspektor Ochrony Danych</h2>
-        <p>
-          Na podstawie Art. 37 RODO, Administrator nie powołał Inspektora
-          Ochrony Danych.
-        </p>
-        <p>
-          W sprawach dotyczących przetwarzania danych, w tym danych osobowych,
-          należy kontaktować się bezpośrednio z Administratorem.
-        </p>
+        <h2 id="p2">{t("sections.dataProtectionOfficer.title")}</h2>
+        <p>{t("sections.dataProtectionOfficer.notAppointed")}</p>
+        <p>{t("sections.dataProtectionOfficer.contact")}</p>
 
-        <h2 id="p3">§3 Rodzaje Plików Cookies</h2>
+        <h2 id="p3">{t("sections.cookieTypes.title")}</h2>
         <ul>
-          <li>
-            <p>
-              <strong>Cookies wewnętrzne</strong> - pliki zamieszczane i
-              odczytywane z Urządzenia Użytkownika przez system
-              teleinformatyczny Serwisu
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Cookies zewnętrzne</strong> - pliki zamieszczane i
-              odczytywane z Urządzenia Użytkownika przez systemy
-              teleinformatyczne Serwisów zewnętrznych. Skrypty Serwisów
-              zewnętrznych, które mogą umieszczać pliki Cookies na Urządzeniach
-              Użytkownika zostały świadomie umieszczone w Serwisie poprzez
-              skrypty i usługi udostępnione i zainstalowane w Serwisie{" "}
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Cookies sesyjne</strong> - pliki zamieszczane i
-              odczytywane z Urządzenia Użytkownika przez Serwis podczas jednej
-              sesji danego Urządzenia. Po zakończeniu sesji pliki są usuwane z
-              Urządzenia Użytkownika.
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Cookies trwałe</strong> - pliki zamieszczane i odczytywane
-              z Urządzenia Użytkownika przez Serwis do momentu ich ręcznego
-              usunięcia. Pliki nie są usuwane automatycznie po zakończeniu sesji
-              Urządzenia chyba że konfiguracja Urządzenia Użytkownika jest
-              ustawiona na tryb usuwanie plików Cookie po zakończeniu sesji
-              Urządzenia.
-            </p>
-          </li>
+          {(["internal", "external", "session", "persistent"] as const).map(
+            (key) => (
+              <li key={key}>
+                <p>
+                  <Trans t={t} i18nKey={`sections.cookieTypes.${key}`} />
+                </p>
+              </li>
+            ),
+          )}
         </ul>
 
-        <h2 id="p4">§4 Bezpieczeństwo składowania danych</h2>
+        <h2 id="p4">{t("sections.dataSecurity.title")}</h2>
         <ul>
-          <li>
-            <p>
-              <strong>Mechanizmy składowania i odczytu plików Cookie</strong> -
-              Mechanizmy składowania, odczytu i wymiany danych pomiędzy Plikami
-              Cookies zapisywanymi na Urządzeniu Użytkownika a Serwisem są
-              realizowane poprzez wbudowane mechanizmy przeglądarek
-              internetowych i nie pozwalają na pobieranie innych danych z
-              Urządzenia Użytkownika lub danych innych witryn internetowych,
-              które odwiedzał Użytkownik, w tym danych osobowych ani informacji
-              poufnych. Przeniesienie na Urządzenie Użytkownika wirusów, koni
-              trojańskich oraz innych robaków jest także praktycznie niemożliwe.
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Cookie wewnętrzne</strong> - zastosowane przez
-              Administratora pliki Cookie są bezpieczne dla Urządzeń
-              Użytkowników i nie zawierają skryptów, treści lub informacji
-              mogących zagrażać bezpieczeństwu danych osobowych lub
-              bezpieczeństwu Urządzenia z którego korzysta Użytkownik.
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Cookie zewnętrzne</strong> - Administrator dokonuje
-              wszelkich możliwych działań w celu weryfikacji i doboru partnerów
-              serwisu w kontekście bezpieczeństwa Użytkowników. Administrator do
-              współpracy dobiera znanych, dużych partnerów o globalnym zaufaniu
-              społecznym. Nie posiada on jednak pełnej kontroli nad zawartością
-              plików Cookie pochodzących od zewnętrznych partnerów. Za
-              bezpieczeństwo plików Cookie, ich zawartość oraz zgodne z licencją
-              wykorzystanie przez zainstalowane w serwisie Skrypty, pochodzących
-              z Serwisów zewnętrznych, Administrator nie ponosi
-              odpowiedzialności na tyle na ile pozwala na to prawo. Lista
-              partnerów zamieszczona jest w dalszej części Polityki Prywatności.
-            </p>
-          </li>
+          {(["storage", "internal", "external"] as const).map((key) => (
+            <li key={key}>
+              <p>
+                <Trans t={t} i18nKey={`sections.dataSecurity.${key}`} />
+              </p>
+            </li>
+          ))}
           <li>
             <div>
-              <strong>Kontrola plików Cookie</strong>
+              <strong>{t("sections.dataSecurity.control.title")}</strong>
               <ul>
                 <li>
-                  <p>
-                    Użytkownik może w dowolnym momencie, samodzielnie zmienić
-                    ustawienia dotyczące zapisywania, usuwania oraz dostępu do
-                    danych zapisanych plików Cookies przez każdą witrynę
-                    internetową
-                  </p>
+                  <p>{t("sections.dataSecurity.control.settings")}</p>
                 </li>
                 <li>
                   <div>
-                    Informacje o sposobie wyłączenia plików Cookie w
-                    najpopularniejszych przeglądarkach komputerowych dostępne są
-                    na stronie:{" "}
-                    <a
-                      rel="external"
-                      href="https://nety.pl/jak-wylaczyc-pliki-cookie/"
-                    >
-                      jak wyłączyć cookie
-                    </a>{" "}
-                    lub u jednego ze wskazanych dostawców:
+                    <Trans
+                      t={t}
+                      i18nKey="sections.dataSecurity.control.disabling"
+                      components={{
+                        guide: (
+                          <a
+                            rel="external"
+                            href="https://nety.pl/jak-wylaczyc-pliki-cookie/"
+                          />
+                        ),
+                      }}
+                    />
                     <ul>
-                      <li>
-                        <a
-                          rel="nofollow external"
-                          href="https://support.google.com/accounts/answer/61416?co=GENIE.Platform%3DDesktop&#038;hl=pl"
-                        >
-                          Zarządzanie plikami cookies w przeglądarce{" "}
-                          <strong>Chrome</strong>
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          rel="nofollow external"
-                          href="https://help.opera.com/pl/latest/web-preferences/"
-                        >
-                          Zarządzanie plikami cookies w przeglądarce{" "}
-                          <strong>Opera</strong>
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          rel="nofollow external"
-                          href="https://support.mozilla.org/pl/kb/blokowanie-ciasteczek"
-                        >
-                          Zarządzanie plikami cookies w przeglądarce{" "}
-                          <strong>FireFox</strong>
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          rel="nofollow external"
-                          href="https://support.microsoft.com/pl-pl/help/4027947/microsoft-edge-delete-cookies"
-                        >
-                          Zarządzanie plikami cookies w przeglądarce{" "}
-                          <strong>Edge</strong>
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          rel="nofollow external"
-                          href="https://support.apple.com/pl-pl/guide/safari/sfri11471/mac"
-                        >
-                          Zarządzanie plikami cookies w przeglądarce{" "}
-                          <strong>Safari</strong>
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          rel="nofollow external"
-                          href="https://windows.microsoft.com/pl-pl/internet-explorer/delete-manage-cookies#ie=ie-11"
-                        >
-                          Zarządzanie plikami cookies w przeglądarce{" "}
-                          <strong>Internet Explorer 11</strong>
-                        </a>
-                      </li>
+                      {(Object.keys(BROWSERS) as (keyof typeof BROWSERS)[]).map(
+                        (key) => (
+                          <li key={key}>
+                            <a
+                              rel="nofollow external"
+                              href={t(
+                                `sections.dataSecurity.control.browserUrls.${key}`,
+                              )}
+                            >
+                              <Trans
+                                t={t}
+                                i18nKey="sections.dataSecurity.control.browser"
+                                values={{ browser: BROWSERS[key] }}
+                              />
+                            </a>
+                          </li>
+                        ),
+                      )}
                     </ul>
                   </div>
                 </li>
                 <li>
-                  <p>
-                    Użytkownik może w dowolnym momencie usunąć wszelkie zapisane
-                    do tej pory pliki Cookie korzystając z narzędzi Urządzenia
-                    Użytkownika, za pośrednictwem którego Użytkownik korzysta z
-                    usług Serwisu.
-                  </p>
+                  <p>{t("sections.dataSecurity.control.deletion")}</p>
                 </li>
               </ul>
             </div>
           </li>
           <li>
             <p>
-              <strong>Zagrożenia po stronie Użytkownika </strong> -
-              Administrator stosuje wszelkie możliwe środki techniczne w celu
-              zapewnienia bezpieczeństwa danych umieszczanych w plikach Cookie.
-              Należy jednak zwrócić uwagę, że zapewnienie bezpieczeństwa tych
-              danych zależy od obu stron w tym działalności Użytkownika.
-              Administrator nie bierze odpowiedzialności za przechwycenie tych
-              danych, podszycie się pod sesję Użytkownika lub ich usunięcie, na
-              skutek świadomej lub nieświadomej działalność Użytkownika,
-              wirusów, koni trojańskich i innego oprogramowania szpiegującego,
-              którymi może jest lub było zainfekowane Urządzenie Użytkownika.
-              Użytkownicy w celu zabezpieczenia się przed tymi zagrożeniami
-              powinni stosować się do{" "}
-              <a rel="external" href="https://nety.pl/cyberbezpieczenstwo/">
-                zaleceń bezpiecznego korzystania z internetu
-              </a>
-              .
+              <Trans
+                t={t}
+                i18nKey="sections.dataSecurity.threats"
+                components={{
+                  guide: (
+                    <a
+                      rel="external"
+                      href="https://nety.pl/cyberbezpieczenstwo/"
+                    />
+                  ),
+                }}
+              />
             </p>
           </li>
           <li>
             <p>
-              <strong>Przechowywanie danych osobowych</strong> - Administrator
-              zapewnia, że dokonuje wszelkich starań, by przetwarzane dane
-              osobowe wprowadzone dobrowolnie przez Użytkowników były
-              bezpieczne, dostęp do nich był ograniczony i realizowany zgodnie z
-              ich przeznaczeniem i celami przetwarzania. Administrator zapewnia
-              także, że dokonuje wszelkich starań w celu zabezpieczenia
-              posiadanych danych przed ich utratą, poprzez stosowanie
-              odpowiednich zabezpieczeń fizycznych jak i organizacyjnych.
+              <Trans t={t} i18nKey="sections.dataSecurity.personalData" />
             </p>
           </li>
         </ul>
 
-        <h2 id="p5">§5 Cele do których wykorzystywane są pliki Cookie</h2>
+        <h2 id="p5">{t("sections.cookiePurposes.title")}</h2>
         <ul id="cele">
-          <li>Usprawnienie i ułatwienie dostępu do Serwisu</li>
-          <li>Personalizacja Serwisu dla Użytkowników</li>
-          <li>Umożliwienie Logowania do serwisu</li>
-          <li>
-            Prowadzenie statystyk (liczby odwiedzin, otwieranych ekranów,
-            rodzajów urządzeń itp.) - wyłącznie za zgodą Użytkownika
-          </li>
-          <li>Świadczenie usług społecznościowych</li>
+          <li>{t("sections.cookiePurposes.access")}</li>
+          <li>{t("sections.cookiePurposes.personalisation")}</li>
+          <li>{t("sections.cookiePurposes.signIn")}</li>
+          <li>{t("sections.cookiePurposes.statistics")}</li>
+          <li>{t("sections.cookiePurposes.social")}</li>
         </ul>
 
-        <h2 id="p6">§6 Cele przetwarzania danych osobowych</h2>
-        <p>
-          Dane osobowe dobrowolnie podane przez Użytkowników są przetwarzane w
-          jednym z następujących celów:
-        </p>
+        <h2 id="p6">{t("sections.dataPurposes.title")}</h2>
+        <p>{t("sections.dataPurposes.voluntaryIntro")}</p>
         <ul>
           <li>
-            Realizacji usług elektronicznych:
+            {t("sections.dataPurposes.services")}
             <ul>
-              <li>
-                Usługi rejestracji i utrzymania konta Użytkownika w Serwisie i
-                funkcjonalności z nim związanych
-              </li>
+              <li>{t("sections.dataPurposes.account")}</li>
             </ul>
           </li>
-          <li>
-            Komunikacji Administratora z Użytkownikami w sprawach związanych z
-            Serwisem oraz ochrony danych
-          </li>
-          <li>Zapewnienia prawnie uzasadnionego interesu Administratora</li>
+          <li>{t("sections.dataPurposes.communication")}</li>
+          <li>{t("sections.dataPurposes.legitimateInterest")}</li>
         </ul>
 
-        <p>
-          Dane gromadzone automatycznie są przetwarzane w następujących celach:
-        </p>
+        <p>{t("sections.dataPurposes.automaticIntro")}</p>
         <ul>
-          <li>Prowadzenie statystyk - wyłącznie za zgodą Użytkownika</li>
-          <li>
-            Zapewnienie działania i bezpieczeństwa Serwisu, w tym ochrona przed
-            nadużyciami (prawnie uzasadniony interes Administratora)
-          </li>
+          <li>{t("sections.dataPurposes.statistics")}</li>
+          <li>{t("sections.dataPurposes.security")}</li>
         </ul>
 
-        <h2 id="p7">§7 Pliki Cookies Serwisów zewnętrznych</h2>
-        <p id="zewinfo">
-          Administrator w Serwisie wykorzystuje skrypty javascript i komponenty
-          webowe partnerów, którzy mogą umieszczać własne pliki cookies na
-          Urządzeniu Użytkownika. Pamiętaj, że w ustawieniach swojej
-          przeglądarki możesz sam decydować o dozwolonych plikach cookies jakie
-          mogą być używane przez poszczególne witryny internetowe. Poniżej
-          znajduje się lista partnerów lub ich usług zaimplementowanych w
-          Serwisie, mogących umieszczać pliki cookies:{" "}
-        </p>
+        <h2 id="p7">{t("sections.externalCookies.title")}</h2>
+        <p id="zewinfo">{t("sections.externalCookies.partners")}</p>
         <ul id="zewnetrzne">
           <li>
-            <strong>Prowadzenie statystyk:</strong>
+            <strong>{t("sections.externalCookies.statistics")}</strong>
             <ul>
               <li>
                 <a
                   rel="nofollow external"
-                  href="https://policies.google.com/privacy?hl=pl"
+                  href={t("sections.externalCookies.googlePolicyUrl")}
                 >
                   Google Analytics
                 </a>
@@ -528,391 +246,183 @@ export const PrivacyPolicyView = () => {
         </ul>
 
         <p>
-          Skrypt Google Analytics jest ładowany dopiero po wyrażeniu zgody w
-          banerze. Bez zgody Serwis nie łączy się z Google Analytics i nie
-          zapisuje jego plików cookies, a wszystkie funkcje Serwisu działają bez
-          zmian. Po wyrażeniu zgody na Urządzeniu Użytkownika zapisywane są
-          pliki cookies <code>_ga</code> oraz <code>_ga_*</code>, które
-          zawierają losowy identyfikator przeglądarki i są ważne do 14 miesięcy
-          od ostatniej wizyty.
+          <Trans
+            t={t}
+            i18nKey="sections.externalCookies.script"
+            components={{ code: <code /> }}
+          />
         </p>
-        <p>
-          Zgodę można w każdej chwili zmienić lub wycofać: w Ustawieniach
-          (dostępnych po zalogowaniu), w stopce strony głównej albo przyciskiem
-          poniżej. Wycofanie zgody zatrzymuje zbieranie statystyk i usuwa pliki
-          cookies Google Analytics. Nie wpływa na zgodność z prawem
-          przetwarzania sprzed jej wycofania.
-        </p>
+        <p>{t("sections.externalCookies.consent")}</p>
         <p>
           <CookieSettingsButton className="cursor-pointer underline" />
         </p>
 
-        <p>
-          Usługi świadczone przez podmioty trzecie są poza kontrolą
-          Administratora. Podmioty te mogą w każdej chwili zmienić swoje warunki
-          świadczenia usług, polityki prywatności, cel przetwarzania danych oraz
-          sposów wykorzystywania plików cookie.
-        </p>
+        <p>{t("sections.externalCookies.thirdParties")}</p>
 
-        <h2 id="p8">§8 Rodzaje gromadzonych danych</h2>
+        <h2 id="p8">{t("sections.dataTypes.title")}</h2>
+        <p>{t("sections.dataTypes.intro")}</p>
         <p>
-          Serwis gromadzi dane o Użytkownikach. Część danych jest gromadzona
-          automatycznie, a część to dane osobowe podane dobrowolnie przez
-          Użytkowników w trakcie zapisywania się do poszczególnych usług
-          oferowanych przez Serwis.
-        </p>
-        <p>
-          <strong>
-            Dane gromadzone automatycznie w celu działania i ochrony Serwisu:
-          </strong>
+          <strong>{t("sections.dataTypes.automatic")}</strong>
         </p>
         <ul>
-          <li>Adres IP (stanowi daną osobową)</li>
+          <li>{t("sections.dataTypes.ipAddress")}</li>
         </ul>
 
         <p>
-          <strong>
-            Dane statystyczne gromadzone za zgodą Użytkownika (Google
-            Analytics):
-          </strong>
+          <strong>{t("statisticalData")}</strong>
         </p>
         <ul>
-          <li>Losowy identyfikator przeglądarki zapisany w pliku cookie</li>
-          <li>Typ i język przeglądarki</li>
-          <li>Rodzaj urządzenia i systemu operacyjnego</li>
-          <li>Rozdzielczość ekranu</li>
-          <li>
-            Przybliżona lokalizacja, ustalana na podstawie adresu IP. Google
-            Analytics nie zapisuje samego adresu IP
-          </li>
-          <li>
-            Otwierane ekrany Serwisu w postaci ogólnej (np. „tablica zespołu”),
-            bez identyfikatorów zespołów, retrospektyw i zaproszeń
-          </li>
-          <li>Czas spędzony na poszczególnych ekranach</li>
-          <li>Domena strony odsyłającej</li>
-          <li>
-            Zdarzenia: zalogowanie, utworzenie zespołu, dołączenie do zespołu,
-            rozpoczęcie i zakończenie retrospektywy
-          </li>
+          {(
+            [
+              "browserId",
+              "browser",
+              "device",
+              "resolution",
+              "location",
+              "screens",
+              "time",
+              "referrer",
+              "events",
+            ] as const
+          ).map((key) => (
+            <li key={key}>{t(`sections.dataTypes.statistics.${key}`)}</li>
+          ))}
         </ul>
-        <p>
-          Do Google Analytics nie są przekazywane treści retrospektyw i zadań,
-          nazwy zespołów, imiona, adresy e-mail ani identyfikatory kont. Dane
-          statystyczne są powiązane z losowym identyfikatorem przeglądarki, więc
-          są pseudonimowe, a nie anonimowe.
-        </p>
+        <p>{t("sections.dataTypes.notShared")}</p>
 
         <p>
-          <strong>Dane gromadzone podczas rejestracji:</strong>
+          <strong>{t("sections.dataTypes.registration")}</strong>
         </p>
         <ul>
-          <li>Imię / nazwisko / pseudonim</li>
-          <li>Adres e-mail</li>
-          <li>Avatar / Zdjęcie profilowe</li>
-          <li>Adres IP (zbierane automatycznie)</li>
+          <li>{t("sections.dataTypes.account.name")}</li>
+          <li>{t("sections.dataTypes.account.email")}</li>
+          <li>{t("sections.dataTypes.account.avatar")}</li>
+          <li>{t("sections.dataTypes.account.ipAddress")}</li>
         </ul>
 
-        <h2 id="p9">§9 Dostęp do danych osobowych przez podmioty trzecie</h2>
-        <p>
-          Co do zasady jedynym odbiorcą danych osobowych podawanych przez
-          Użytkowników jest Administrator. Dane gromadzone w ramach świadczonych
-          usług nie są odsprzedawane podmiotom trzecim ani przekazywane innym
-          podmiotom niż wymienione poniżej.
-        </p>
-        <p>
-          Dostęp do danych (najczęściej na podstawie Umowy powierzenia
-          przetwarzania danych) mogą posiadać podmioty, odpowiedzialne za
-          utrzymania infrastruktury i usług niezbędnych do prowadzenia serwisu
-          tj.:
-        </p>
+        <h2 id="p9">{t("sections.dataAccess.title")}</h2>
+        <p>{t("sections.dataAccess.recipient")}</p>
+        <p>{t("sections.dataAccess.processors")}</p>
         <ul>
-          <li>Hetzner Online GmbH - hosting Serwisu i bazy danych</li>
-          <li>
-            Amazon Web Services EMEA SARL - przechowywanie kopii zapasowych bazy
-            danych (Amazon S3)
-          </li>
-          <li>
-            Google Ireland Limited - statystyki Serwisu (Google Analytics),
-            wyłącznie za zgodą Użytkownika i w zakresie opisanym w §8
-          </li>
+          <li>{t("sections.dataAccess.hetzner")}</li>
+          <li>{t("sections.dataAccess.amazon")}</li>
+          <li>{t("sections.dataAccess.google")}</li>
         </ul>
 
-        <h2 id="p10">§10 Sposób przetwarzania danych osobowych</h2>
+        <h2 id="p10">{t("sections.dataProcessing.title")}</h2>
         <p>
-          <strong>Dane osobowe podane dobrowolnie przez Użytkowników:</strong>
+          <strong>{t("voluntaryData")}</strong>
         </p>
         <ul>
-          <li>
-            Dane osobowe nie będą przekazywane poza Unię Europejską, chyba że
-            zostały opublikowane na skutek indywidualnego działania Użytkownika
-            (np. wprowadzenie komentarza lub wpisu), co sprawi, że dane będą
-            dostępne dla każdej osoby odwiedzającej serwis.
-          </li>
-          <li>
-            Dane osobowe nie będą wykorzystywane do zautomatyzowanego
-            podejmowania decyzji (profilowania).
-          </li>
-          <li>Dane osobowe nie będą odsprzedawane podmiotom trzecim.</li>
+          <li>{t("sections.dataProcessing.transfer")}</li>
+          <li>{t("sections.dataProcessing.profiling")}</li>
+          <li>{t("sections.dataProcessing.resale")}</li>
         </ul>
 
         <p>
-          <strong>
-            Dane statystyczne gromadzone za zgodą Użytkownika (Google
-            Analytics):
-          </strong>
+          <strong>{t("statisticalData")}</strong>
         </p>
 
         <ul>
-          <li>
-            Dane statystyczne mogą być przekazywane poza Europejski Obszar
-            Gospodarczy, w szczególności do Google LLC w Stanach Zjednoczonych,
-            na podstawie decyzji Komisji Europejskiej w sprawie Ram ochrony
-            danych UE-USA (Data Privacy Framework) lub standardowych klauzul
-            umownych.
-          </li>
-          <li>
-            Dane statystyczne nie będą wykorzystywane do zautomatyzowanego
-            podejmowania decyzji (profilowania) ani do personalizacji reklam.
-          </li>
-          <li>Dane statystyczne nie będą odsprzedawane podmiotom trzecim.</li>
+          <li>{t("sections.dataProcessing.statisticsTransfer")}</li>
+          <li>{t("sections.dataProcessing.statisticsProfiling")}</li>
+          <li>{t("sections.dataProcessing.statisticsResale")}</li>
         </ul>
 
-        <h2 id="p11">§11 Podstawy prawne przetwarzania danych osobowych</h2>
-        <p>Serwis gromadzi i przetwarza dane Użytkowników na podstawie:</p>
+        <h2 id="p11">{t("sections.legalBases.title")}</h2>
+        <p>{t("sections.legalBases.intro")}</p>
 
         <ul>
           <li>
-            Rozporządzenia Parlamentu Europejskiego i Rady (UE) 2016/679 z dnia
-            27 kwietnia 2016 r. w sprawie ochrony osób fizycznych w związku z
-            przetwarzaniem danych osobowych i w sprawie swobodnego przepływu
-            takich danych oraz uchylenia dyrektywy 95/46/WE (ogólne
-            rozporządzenie o ochronie danych)
+            {t("sections.legalBases.gdpr")}
             <ul>
-              <li>
-                art. 6 ust. 1 lit. a<br />
-                <small>
-                  osoba, której dane dotyczą wyraziła zgodę na przetwarzanie
-                  swoich danych osobowych w jednym lub większej liczbie
-                  określonych celów (statystyki Google Analytics)
-                </small>
-              </li>
-              <li>
-                art. 6 ust. 1 lit. b<br />
-                <small>
-                  przetwarzanie jest niezbędne do wykonania umowy, której stroną
-                  jest osoba, której dane dotyczą, lub do podjęcia działań na
-                  żądanie osoby, której dane dotyczą, przed zawarciem umowy
-                </small>
-              </li>
-              <li>
-                art. 6 ust. 1 lit. f<br />
-                <small>
-                  przetwarzanie jest niezbędne do celów wynikających z prawnie
-                  uzasadnionych interesów realizowanych przez administratora lub
-                  przez stronę trzecią
-                </small>
-              </li>
+              {(["consent", "contract", "legitimateInterest"] as const).map(
+                (key) => (
+                  <li key={key}>
+                    <Trans
+                      t={t}
+                      i18nKey={`sections.legalBases.${key}`}
+                      components={{ small: <small /> }}
+                    />
+                  </li>
+                ),
+              )}
             </ul>
           </li>
-          <li>
-            Ustawa z dnia 10 maja 2018 r. o ochronie danych osobowych (Dz.U.
-            2018 poz. 1000)
-          </li>
-          <li>
-            Ustawa z dnia 12 lipca 2024 r. Prawo komunikacji elektronicznej
-            (Dz.U. 2024 poz. 1221)
-          </li>
-          <li>
-            Ustawa z dnia 4 lutego 1994 r. o prawie autorskim i prawach
-            pokrewnych (Dz. U. 1994 Nr 24 poz. 83)
-          </li>
+          <li>{t("sections.legalBases.personalDataAct")}</li>
+          <li>{t("sections.legalBases.electronicCommunicationsAct")}</li>
+          <li>{t("sections.legalBases.copyrightAct")}</li>
         </ul>
 
-        <h2 id="p12">§12 Okres przetwarzania danych osobowych</h2>
+        <h2 id="p12">{t("sections.retention.title")}</h2>
         <p>
-          <strong>Dane osobowe podane dobrowolnie przez Użytkowników:</strong>
+          <strong>{t("voluntaryData")}</strong>
         </p>
+        <p>{t("sections.retention.period")}</p>
+        <p>{t("sections.retention.exception")}</p>
         <p>
-          Co do zasady wskazane dane osobowe są przechowywane wyłącznie przez
-          okres świadczenia Usługi w ramach Serwisu przez Administratora. Są one
-          usuwane lub anonimizowane w okresie do 30 dni od chwili zakończenia
-          świadczenia usług (np. usunięcie zarejestrowanego konta użytkownika)
+          <strong>{t("statisticalData")}</strong>
         </p>
-        <p>
-          Wyjątek stanowi sytuacja, która wymaga zabezpieczenia prawnie
-          uzasadnionych celów dalszego przetwarzania tych danych przez
-          Administratora. W takiej sytuacji Administrator będzie przechowywał
-          wskazane dane, od czasu żądania ich usunięcia przez Użytkownika, nie
-          dłużej niż przez okres 3 lat w przypadku naruszenia lub podejrzenia
-          naruszenia zapisów regulaminu serwisu przez Użytkownika
-        </p>
-        <p>
-          <strong>
-            Dane statystyczne gromadzone za zgodą Użytkownika (Google
-            Analytics):
-          </strong>
-        </p>
-        <p>
-          Dane o zdarzeniach powiązane z identyfikatorem przeglądarki są
-          przechowywane w Google Analytics przez 14 miesięcy, a następnie
-          automatycznie usuwane. Zbiorcze zestawienia, które nie pozwalają
-          zidentyfikować Użytkownika, mogą być przechowywane dłużej.
-        </p>
+        <p>{t("sections.retention.statistics")}</p>
 
-        <h2 id="p13">
-          §13 Prawa Użytkowników związane z przetwarzaniem danych osobowych
-        </h2>
-        <p>Serwis gromadzi i przetwarza dane Użytkowników na podstawie:</p>
+        <h2 id="p13">{t("sections.rights.title")}</h2>
+        <p>{t("sections.rights.intro")}</p>
+        <ul>
+          {(
+            [
+              "access",
+              "rectification",
+              "erasure",
+              "restriction",
+              "portability",
+              "objection",
+              "complaint",
+            ] as const
+          ).map((key) => (
+            <li key={key}>
+              <p>
+                <Trans t={t} i18nKey={`sections.rights.${key}`} />
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <h2 id="p14">{t("sections.contact.title")}</h2>
+        <p>{t("sections.contact.intro")}</p>
         <ul>
           <li>
             <p>
-              <strong>Prawo dostępu do danych osobowych</strong>
-              <br />
-              Użytkownikom przysługuje prawo uzyskania dostępu do swoich danych
-              osobowych, realizowane na żądanie złożone do Administratora
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Prawo do sprostowania danych osobowych</strong>
-              <br />
-              Użytkownikom przysługuje prawo żądania od Administratora
-              niezwłocznego sprostowania danych osobowych, które są
-              nieprawidłowe lub / oraz uzupełnienia niekompletnych danych
-              osobowych, realizowane na żądanie złożone do Administratora
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Prawo do usunięcia danych osobowych</strong>
-              <br />
-              Użytkownikom przysługuje prawo żądania od Administratora
-              niezwłocznego usunięcia danych osobowych, realizowane na żądanie
-              złożone do AdministratoraW przypadku kont użytkowników, usunięcie
-              danych polega na anonimizacji danych umożliwiających identyfikację
-              Użytkownika. Administrator zastrzega sobie prawo wstrzymania
-              realizacji żądania usunięcia danych w celu ochrony prawnie
-              uzasadnionego interesu Administratora (np. w gdy Użytkownik
-              dopuścił się naruszenia Regulaminu czy dane zostały pozyskane
-              wskutek prowadzonej korespondencji).
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>
-                Prawo do ograniczenia przetwarzania danych osobowych
-              </strong>
-              <br />
-              Użytkownikom przysługuje prawo ograniczenia przetwarzania danych
-              osobowych w przypadkach wskazanych w art. 18 RODO, m.in.
-              kwestionowania prawidłowość danych osobowych, realizowane na
-              żądanie złożone do Administratora
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Prawo do przenoszenia danych osobowych</strong>
-              <br />
-              Użytkownikom przysługuje prawo uzyskania od Administratora, danych
-              osobowych dotyczących Użytkownika w ustrukturyzowanym, powszechnie
-              używanym formacie nadającym się do odczytu maszynowego,
-              realizowane na żądanie złożone do Administratora
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>
-                Prawo wniesienia sprzeciwu wobec przetwarzania danych osobowych
-              </strong>
-              <br />
-              Użytkownikom przysługuje prawo wniesienia sprzeciwu wobec
-              przetwarzania jego danych osobowych w przypadkach określonych w
-              art. 21 RODO, realizowane na żądanie złożone do Administratora
-            </p>
-          </li>
-          <li>
-            <p>
-              <strong>Prawo wniesienia skargi</strong>
-              <br />
-              Użytkownikom przysługuje prawo wniesienia skargi do organu
-              nadzorczego zajmującego się ochroną danych osobowych.
+              <Trans t={t} i18nKey="sections.contact.email" />
             </p>
           </li>
         </ul>
 
-        <h2 id="p14">§14 Kontakt do Administratora</h2>
-        <p>
-          Z Administratorem można skontaktować się w jeden z poniższych sposobów
-        </p>
+        <h2 id="p15">{t("sections.requirements.title")}</h2>
         <ul>
           <li>
-            <p>
-              <strong>Adres poczty elektronicznej</strong> -
-              contact@retromachine.eu
-            </p>
+            <p>{t("sections.requirements.malfunctions")}</p>
+          </li>
+          <li>
+            <p>{t("sections.requirements.liability")}</p>
           </li>
         </ul>
 
-        <h2 id="p15">§15 Wymagania Serwisu</h2>
+        <h2 id="p16">{t("sections.externalLinks.title")}</h2>
+        <p>{t("sections.externalLinks.text")}</p>
+
+        <h2 id="p17">{t("sections.changes.title")}</h2>
         <ul>
           <li>
-            <p>
-              Ograniczenie zapisu i dostępu do plików Cookie na Urządzeniu
-              Użytkownika może spowodować nieprawidłowe działanie niektórych
-              funkcji Serwisu.
-            </p>
+            <p>{t("sections.changes.anonymousData")}</p>
           </li>
           <li>
-            <p>
-              Administrator nie ponosi żadnej odpowiedzialności za nieprawidłowo
-              działające funkcje Serwisu w przypadku gdy Użytkownik ograniczy w
-              jakikolwiek sposób możliwość zapisywania i odczytu plików Cookie.
-            </p>
-          </li>
-        </ul>
-
-        <h2 id="p16">§16 Linki zewnętrzne</h2>
-        <p>
-          W Serwisie - artykułach, postach, wpisach czy komentarzach
-          Użytkowników mogą znajdować się odnośniki do witryn zewnętrznych, z
-          którymi Właściciel serwisu nie współpracuje. Linki te oraz strony lub
-          pliki pod nimi wskazane mogą być niebezpieczne dla Twojego Urządzenia
-          lub stanowić zagrożenie bezpieczeństwa Twoich danych. Administrator
-          nie ponosi odpowiedzialności za zawartość znajdującą się poza
-          Serwisem.
-        </p>
-
-        <h2 id="p17">§17 Zmiany w Polityce Prywatności</h2>
-        <ul>
-          <li>
-            <p>
-              Administrator zastrzega sobie prawo do dowolnej zmiany niniejszej
-              Polityki Prywatności bez konieczności informowania o tym
-              Użytkowników w zakresie stosowania i wykorzystywania danych
-              anonimowych lub stosowania plików Cookie.
-            </p>
+            <p>{t("sections.changes.personalData")}</p>
           </li>
           <li>
-            <p>
-              Administrator zastrzega sobie prawo do dowolnej zmiany niniejszej
-              Polityki Prywatności w zakresie przetwarzania Danych Osobowych, o
-              czym poinformuje Użytkowników posiadających konta użytkownika, za
-              pośrednictwem poczty elektronicznej w terminie do 7 dni od zmiany
-              zapisów. Dalsze korzystanie z usług oznacza zapoznanie się i
-              akceptację wprowadzonych zmian Polityki Prywatności. W przypadku w
-              którym Użytkownik nie będzie się zgadzał z wprowadzonymi zmianami,
-              ma obowiązek usunąć swoje konto z Serwisu.
-            </p>
+            <p>{t("sections.changes.publication")}</p>
           </li>
           <li>
-            <p>
-              Wprowadzone zmiany w Polityce Prywatności będą publikowane na tej
-              podstronie Serwisu.
-            </p>
-          </li>
-          <li>
-            <p>Wprowadzone zmiany wchodzą w życie z chwilą ich publikacji.</p>
+            <p>{t("sections.changes.effectiveDate")}</p>
           </li>
         </ul>
       </article>

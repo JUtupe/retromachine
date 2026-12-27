@@ -1,4 +1,5 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import type {
   RetroArchiveColumn,
   RetroAttendance,
@@ -16,18 +17,23 @@ export const AttendanceSection: React.FC<AttendanceSectionProps> = ({
   attendance,
   columns,
 }) => {
+  const { t } = useTranslation("archive");
+
   if (!attendance) {
     const authors = getAuthors(columns);
 
     return (
-      <SummarySection title={"Kto był"} data-testid="summary-attendance">
+      <SummarySection
+        title={t("summary.attendance.title")}
+        data-testid="summary-attendance"
+      >
         <p className={"m-0 text-sm"} data-testid="summary-attendance-unknown">
-          Nie wiadomo. To retro odbyło się, zanim zaczęliśmy zapisywać obecność.
+          {t("summary.attendance.unknown")}
         </p>
         {authors.length > 0 && (
           <>
             <h3 className={"m-0 text-sm font-semibold text-muted-foreground"}>
-              Autorzy kart
+              {t("summary.attendance.cardAuthors")}
             </h3>
             <PeopleList people={authors} />
           </>
@@ -38,17 +44,15 @@ export const AttendanceSection: React.FC<AttendanceSectionProps> = ({
 
   return (
     <SummarySection
-      title={"Kto był"}
+      title={t("summary.attendance.title")}
       hint={
-        attendance.isComplete
-          ? undefined
-          : "Lista może być niepełna: gdy to retro się zaczęło, nie zapisywaliśmy jeszcze obecności."
+        attendance.isComplete ? undefined : t("summary.attendance.incomplete")
       }
       data-testid="summary-attendance"
     >
       {attendance.people.length === 0 ? (
         <p className={"m-0 text-sm text-muted-foreground"}>
-          Nikt nie wszedł na to retro.
+          {t("summary.attendance.nobody")}
         </p>
       ) : (
         <PeopleList people={attendance.people} />

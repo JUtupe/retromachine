@@ -7,6 +7,7 @@ import {
   IsUUID,
   MaxLength,
 } from "class-validator";
+import { LANGUAGES, type Language } from "../language";
 import type { UserRole } from "../user/user.role";
 
 export const MAX_TEAM_NAME_LENGTH = 100;
@@ -21,6 +22,11 @@ export class TeamRequest {
   @IsString()
   @IsUUID()
   invite_key?: string;
+
+  /** Language of the column names of the new board; Polish by default. */
+  @IsOptional()
+  @IsIn(LANGUAGES)
+  language?: Language;
 }
 
 export class EditTeamRequest {

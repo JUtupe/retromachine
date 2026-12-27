@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import { PlusIcon, TrashIcon } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import type { TaskResponse } from "shared/model/task/task.response";
 import {
@@ -31,6 +32,7 @@ import { useTeamRole } from "@/hooks/useTeamRole";
 import { uuidv4 } from "@/lib/uuid";
 
 export const TeamBoardView: React.FC = () => {
+  const { t } = useTranslation(["board", "common"]);
   const {
     board,
     teamId,
@@ -52,7 +54,7 @@ export const TeamBoardView: React.FC = () => {
     return (
       <div>
         <Navbar />
-        Ładowanie…
+        {t("common:loading")}
       </div>
     );
   }
@@ -104,7 +106,7 @@ export const TeamBoardView: React.FC = () => {
                   "flex h-9 cursor-pointer flex-row items-center gap-2 rounded-full border border-border bg-card px-3 text-card-foreground"
                 }
               >
-                <span className={"text-sm"}>Tylko moje zadania</span>
+                <span className={"text-sm"}>{t("onlyMyTasks")}</span>
 
                 <Switch
                   id="only-mine-switch"
@@ -125,7 +127,7 @@ export const TeamBoardView: React.FC = () => {
                   onClick={onEditClick}
                   data-testid="edit-board"
                 >
-                  Edytuj
+                  {t("common:edit")}
                 </Button>
               )}
             </div>
@@ -176,7 +178,7 @@ export const TeamBoardView: React.FC = () => {
               headerRight={
                 <Button
                   size={"icon"}
-                  aria-label={"Dodaj zadanie"}
+                  aria-label={t("addTask")}
                   data-testid="board-add-task"
                   onClick={() => onCreateCardClick(column.id)}
                 >
@@ -195,14 +197,12 @@ export const TeamBoardView: React.FC = () => {
                       data-testid="board-empty"
                       className={"max-w-none p-4 shadow-none"}
                       illustration={"cassette"}
-                      title={"Czysta kaseta"}
-                      description={
-                        "Na tablicy nie ma zadań. Action pointy z retro trafią tu same, możesz też dodać zadanie ręcznie."
-                      }
+                      title={t("emptyTitle")}
+                      description={t("emptyDescription")}
                       action={
                         <Button onClick={() => onCreateCardClick(column.id)}>
                           <PlusIcon />
-                          Dodaj zadanie
+                          {t("addTask")}
                         </Button>
                       }
                     />
@@ -307,7 +307,7 @@ export const TeamBoardView: React.FC = () => {
                               className={
                                 "transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-focus-within/card:opacity-100"
                               }
-                              aria-label={"Usuń zadanie"}
+                              aria-label={t("deleteTask")}
                               data-testid="card-delete"
                               onClick={() => deleteTask(task.id)}
                             >

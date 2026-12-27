@@ -1,7 +1,7 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { ROOM_STATES, type RoomState } from "shared/model/retro/stages";
 import { cn } from "@/lib/utils";
-import { STAGE_INFO } from "./stages";
 
 /** Width of one stage on the scale; the needle always sits in the middle. */
 const STAGE_WIDTH = 128;
@@ -23,6 +23,7 @@ export const StageDial: React.FC<StageDialProps> = ({
   hasWarmup,
   className,
 }) => {
+  const { t } = useTranslation("retro");
   const stages = ROOM_STATES.filter((stage) => hasWarmup || stage !== "warmup");
   const index = Math.max(0, stages.indexOf(roomState));
 
@@ -37,7 +38,7 @@ export const StageDial: React.FC<StageDialProps> = ({
         }
       >
         <ol
-          aria-label="Etapy retrospektywy"
+          aria-label={t("stageDial")}
           className={
             "absolute inset-y-0 left-1/2 m-0 flex list-none p-0 transition-transform duration-500 ease-[cubic-bezier(.4,1.4,.5,1)] motion-reduce:transition-none bg-[repeating-linear-gradient(90deg,rgba(205,184,152,0.3)_0_1px,transparent_1px_12.8px)] bg-[length:100%_6px] bg-bottom bg-no-repeat"
           }
@@ -58,7 +59,7 @@ export const StageDial: React.FC<StageDialProps> = ({
               style={{ width: STAGE_WIDTH }}
             >
               {i < index && <span aria-hidden>✓&nbsp;</span>}
-              {STAGE_INFO[stage].name}
+              {t(`stages.${stage}.name`)}
             </li>
           ))}
         </ol>

@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { useCardContext } from "@/components/molecules/card/CardContext";
 import { cn, urlRegex } from "@/lib/utils";
 
@@ -40,6 +41,7 @@ export const EditableText = forwardRef<EditableTextRef, EditableTextProps>(
     },
     ref,
   ) => {
+    const { t } = useTranslation("components");
     const { isEditingText, setIsEditingText } = useCardContext();
     const [editingText, setEditingText] = useState(text);
 
@@ -120,7 +122,7 @@ export const EditableText = forwardRef<EditableTextRef, EditableTextProps>(
     if (isEditingText) {
       return (
         <textarea
-          aria-label="Edit text"
+          aria-label={t("card.editText")}
           data-testid="editable-text-input"
           ref={(el) => el?.focus()}
           className={cn(

@@ -7,6 +7,7 @@ import {
   LogOutIcon,
   SettingsIcon,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 import {
@@ -28,6 +29,7 @@ const menuItemClassName =
   "h-9 cursor-pointer gap-3 rounded-lg px-3 text-sm font-medium transition-colors [&_svg]:text-current";
 
 export const Menu = ({ onOpenPreferences }: MenuProps) => {
+  const { t } = useTranslation("menu");
   const navigate = useNavigate();
   const { user, logout } = useUser();
 
@@ -84,14 +86,14 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
           onClick={useChangelogStore.getState().showHistory}
         >
           <ClapperboardIcon className="text-current" />
-          Co nowego
+          {t("whatsNew")}
         </DropdownMenuItem>
         <DropdownMenuItem
           className={menuItemClassName}
           onSelect={onOpenPreferences}
         >
           <SettingsIcon className="text-current" />
-          Ustawienia
+          {t("settings")}
         </DropdownMenuItem>
       </DropdownMenuGroup>
 
@@ -101,27 +103,30 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
         <DropdownMenuItem className={menuItemClassName} asChild>
           <Link to="/team/create">
             <HandshakeIcon className="text-current" />
-            Stwórz zespół
+            {t("createTeam")}
           </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem className={menuItemClassName} asChild>
           <Link to="/gramophone">
             <Disc3Icon className="text-current" />
-            Gramofon
+            {t("gramophone")}
           </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem className={menuItemClassName} asChild>
           <Link to="/about">
-            <InfoIcon className="text-current" />O aplikacji
+            <InfoIcon className="text-current" />
+            {t("about")}
           </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem className={menuItemClassName} asChild>
-          <Link to="mailto:contact@retromachine.eu?subject=Bug retromachine&body=Opis błędu:">
+          <Link
+            to={`mailto:contact@retromachine.eu?subject=${t("bugSubject")}&body=${t("bugBody")}`}
+          >
             <BugIcon className="text-current" />
-            Zgłoś błąd
+            {t("reportBug")}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>
@@ -134,11 +139,11 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
         onSelect={onLogoutClick}
       >
         <LogOutIcon className="text-current" />
-        Wyloguj
+        {t("signOut")}
       </DropdownMenuItem>
 
       <p className="px-2 pb-0.5 pt-2.5 text-center text-xs font-medium text-muted-foreground">
-        Wersja {APP_VERSION}
+        {t("version", { version: APP_VERSION })}
       </p>
     </DropdownMenuContent>
   );

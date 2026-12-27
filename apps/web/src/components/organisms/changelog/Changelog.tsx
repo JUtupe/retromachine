@@ -1,5 +1,7 @@
 import { ClapperboardIcon } from "lucide-react";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import type { Language } from "shared/model/language";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,6 +21,8 @@ import {
 import { APP_VERSION } from "@/utils/version";
 
 export function Changelog() {
+  const { t, i18n } = useTranslation("changelog");
+  const language = i18n.language as Language;
   const { user } = useUser();
   const {
     open,
@@ -58,11 +62,11 @@ export function Changelog() {
             />
           </div>
           <div className="min-w-0 pr-5">
-            <DialogTitle className="text-2xl font-bold">Co nowego</DialogTitle>
+            <DialogTitle className="text-2xl font-bold">
+              {t("title")}
+            </DialogTitle>
             <DialogDescription className="mt-2">
-              {history
-                ? "Historia zmian w aplikacji."
-                : "Zobacz, co zmieniło się w najnowszej wersji."}
+              {t(history ? "historyDescription" : "latestDescription")}
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -73,14 +77,16 @@ export function Changelog() {
                 <Badge variant="outline" className="font-mono">
                   v{release.version}
                 </Badge>
-                {release.version === APP_VERSION && <Badge>Nowość</Badge>}
+                {release.version === APP_VERSION && (
+                  <Badge>{t("currentVersion")}</Badge>
+                )}
               </div>
-              <h3 className="font-semibold">{release.title}</h3>
+              <h3 className="font-semibold">{release.title[language]}</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 {release.changes.map((change) => (
-                  <li key={change} className="flex gap-2">
+                  <li key={change[language]} className="flex gap-2">
                     <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                    {change}
+                    {change[language]}
                   </li>
                 ))}
               </ul>
@@ -100,15 +106,15 @@ export function Changelog() {
                   onCheckedChange={(checked) => setDisabled(checked === true)}
                   aria-describedby="changelog-preference-description"
                 />
-                Nie pokazuj ponownie
+                {t("doNotShowAgain")}
               </label>
               <p id="changelog-preference-description" className="pl-6">
-                Nowości zawsze znajdziesz w menu.
+                {t("alwaysInMenu")}
               </p>
             </div>
             <Button className="shrink-0" onClick={() => setOpen(false)}>
               <ClapperboardIcon />
-              Zrozumiano
+              {t("confirm")}
             </Button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -119,7 +125,7 @@ export function Changelog() {
                 className="h-auto p-0 text-xs text-muted-foreground"
                 onClick={showHistory}
               >
-                Historia zmian
+                {t("showHistory")}
               </Button>
             )}
           </div>

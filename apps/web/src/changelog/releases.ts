@@ -1,65 +1,129 @@
+import type { Language } from "shared/model/language";
+
+type Localized = Record<Language, string>;
+
 export interface Release {
   version: string;
-  title: string;
-  changes: string[];
+  title: Localized;
+  changes: Localized[];
 }
 
 // Newest first. Use stable major.minor.patch versions; see docs/changelog.md.
 export const releases: Release[] = [
   {
     version: "1.34.0",
-    title: "Rozgrzewki na telewizorze",
+    title: { pl: "Rozgrzewki na telewizorze", en: "Warm-ups on TV" },
     changes: [
-      "Rozgrzewki to teraz osiem minigier wbudowanych w retro — prowadzący losuje kanał, a cały zespół gra jednocześnie myszką, palcem albo na klawiaturze",
-      "Swój głos możesz cofnąć także z karty, która trafiła do grupy",
-      "Usunięcie głównej karty z grupy nie chowa już pozostałych, a zmiany nazw i kolejności kolumn nie giną",
-      "Zadania na tablicy mają stałą kolejność — od najstarszego — i nie zmieniają miejsca po edycji",
+      {
+        pl: "Rozgrzewki to teraz osiem minigier wbudowanych w retro — prowadzący losuje kanał, a cały zespół gra jednocześnie myszką, palcem albo na klawiaturze",
+        en: "Warm-ups are now eight minigames built into the retro — the facilitator draws a channel and the whole team plays at once with a mouse, a finger or the keyboard",
+      },
+      {
+        pl: "Swój głos możesz cofnąć także z karty, która trafiła do grupy",
+        en: "You can now also take back your vote from a card that ended up in a group",
+      },
+      {
+        pl: "Usunięcie głównej karty z grupy nie chowa już pozostałych, a zmiany nazw i kolejności kolumn nie giną",
+        en: "Deleting the main card of a group no longer hides the others, and changes to the names and order of columns no longer get lost",
+      },
+      {
+        pl: "Zadania na tablicy mają stałą kolejność — od najstarszego — i nie zmieniają miejsca po edycji",
+        en: "Tasks on the board keep a fixed order — oldest first — and stay where they are after an edit",
+      },
     ],
   },
   {
     version: "1.33.0",
-    title: "Kasety w archiwum i nowy stół do Pokera",
+    title: {
+      pl: "Kasety w archiwum i nowy stół do Pokera",
+      en: "Tapes in the archive and a new Poker table",
+    },
     changes: [
-      "Archiwum wygląda teraz jak kolekcja kaset — na każdej zobaczysz datę retro oraz liczbę kart, tematów i głosów",
-      "Podsumowanie retro zachowuje karty i action pointy z chwili zakończenia, więc późniejsze zmiany na tablicy już go nie zmienią",
-      "W podsumowaniu nowych retrospektyw sprawdzisz też, kto na nich był",
-      "W Pokerze siedzicie wokół stołu, a po odkryciu kart od razu widać najczęstszy wybór i rozrzut głosów, a w taliach liczbowych także średnią",
-      "Wróciło animowane tło",
+      {
+        pl: "Archiwum wygląda teraz jak kolekcja kaset — na każdej zobaczysz datę retro oraz liczbę kart, tematów i głosów",
+        en: "The archive now looks like a collection of tapes — each one shows the date of the retro and the number of cards, topics and votes",
+      },
+      {
+        pl: "Podsumowanie retro zachowuje karty i action pointy z chwili zakończenia, więc późniejsze zmiany na tablicy już go nie zmienią",
+        en: "The retro summary keeps the cards and action points as they were when the retro ended, so later changes on the board no longer affect it",
+      },
+      {
+        pl: "W podsumowaniu nowych retrospektyw sprawdzisz też, kto na nich był",
+        en: "Summaries of new retrospectives also show who was there",
+      },
+      {
+        pl: "W Pokerze siedzicie wokół stołu, a po odkryciu kart od razu widać najczęstszy wybór i rozrzut głosów, a w taliach liczbowych także średnią",
+        en: "In Poker you now sit around a table, and once the cards are revealed you see the most common pick and the spread of votes right away, plus the average in decks with numbers",
+      },
+      { pl: "Wróciło animowane tło", en: "The animated background is back" },
     ],
   },
   {
     version: "1.30.0",
-    title: "Własne talie w Pokerze",
+    title: { pl: "Własne talie w Pokerze", en: "Your own decks in Poker" },
     changes: [
-      "Każdy zespół może dodać własną talię kart do Planning Pokera — wystarczy podać nazwę i karty oddzielone przecinkami",
-      "Talie zespołu można edytować i usuwać, a zmiany od razu widzą wszyscy przy stole",
-      "Poker zapamiętuje ostatnio wybraną talię zespołu i używa jej przy kolejnych wejściach",
+      {
+        pl: "Każdy zespół może dodać własną talię kart do Planning Pokera — wystarczy podać nazwę i karty oddzielone przecinkami",
+        en: "Every team can add its own deck to Planning Poker — just enter a name and the cards, separated by commas",
+      },
+      {
+        pl: "Talie zespołu można edytować i usuwać, a zmiany od razu widzą wszyscy przy stole",
+        en: "Team decks can be edited and deleted, and everyone at the table sees the changes right away",
+      },
+      {
+        pl: "Poker zapamiętuje ostatnio wybraną talię zespołu i używa jej przy kolejnych wejściach",
+        en: "Poker remembers which of your team's decks was used last and starts with it next time",
+      },
     ],
   },
   {
     version: "1.28.0",
-    title: "Planning Poker",
+    title: { pl: "Planning Poker", en: "Planning Poker" },
     changes: [
-      "Dodaliśmy Planning Poker do zespołów — wybierz talię kart i głosuj na estymację",
-      "Karty uczestników są synchronizowane na żywo i można je wspólnie odkryć przy stole",
-      "Odświeżyliśmy wygląd zespołów i retrospektyw",
-      "Retrospektywę możesz rozpocząć od opcjonalnej rozgrzewki — wybierz ją wcześniej lub wylosuj wspólnie z zespołem",
+      {
+        pl: "Dodaliśmy Planning Poker do zespołów — wybierz talię kart i głosuj na estymację",
+        en: "We added Planning Poker to teams — pick a deck and vote on estimates",
+      },
+      {
+        pl: "Karty uczestników są synchronizowane na żywo i można je wspólnie odkryć przy stole",
+        en: "Everyone's cards are synced live and can be revealed together at the table",
+      },
+      {
+        pl: "Odświeżyliśmy wygląd zespołów i retrospektyw",
+        en: "We gave teams and retrospectives a fresh look",
+      },
+      {
+        pl: "Retrospektywę możesz rozpocząć od opcjonalnej rozgrzewki — wybierz ją wcześniej lub wylosuj wspólnie z zespołem",
+        en: "You can start a retrospective with an optional warm-up — pick one beforehand or draw it together with your team",
+      },
     ],
   },
   {
     version: "1.27.0",
-    title: "Edycja kolumn",
+    title: { pl: "Edycja kolumn", en: "Editing columns" },
     changes: [
-      "Kolumny możesz teraz edytować także podczas trwania retrospektywy",
-      "Gdy ktoś rozpocznie retrospektywę, pozostali członkowie zespołu zobaczą powiadomienie z możliwością szybkiego dołączenia",
+      {
+        pl: "Kolumny możesz teraz edytować także podczas trwania retrospektywy",
+        en: "You can now edit columns during a retrospective too",
+      },
+      {
+        pl: "Gdy ktoś rozpocznie retrospektywę, pozostali członkowie zespołu zobaczą powiadomienie z możliwością szybkiego dołączenia",
+        en: "When someone starts a retrospective, the rest of the team gets a notification with a quick way to join",
+      },
     ],
   },
   {
     version: "1.26.0",
-    title: "Co nowego?",
+    title: { pl: "Co nowego?", en: "What's new?" },
     changes: [
-      "Od teraz przy aktualizacjach zobaczysz co zmieniło się w retromachinie",
-      "Aktywne retrospektywy są teraz odporne na restart usługi",
+      {
+        pl: "Od teraz przy aktualizacjach zobaczysz co zmieniło się w retromachinie",
+        en: "From now on, every update shows you what has changed in Retromachine",
+      },
+      {
+        pl: "Aktywne retrospektywy są teraz odporne na restart usługi",
+        en: "Active retrospectives now survive a restart of the service",
+      },
     ],
   },
 ];

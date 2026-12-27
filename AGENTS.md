@@ -8,6 +8,7 @@ This is an npm workspaces monorepo coordinated by Turborepo.
 - `apps/api/`: NestJS backend. Features live in `src/<feature>` with controllers, services, modules, gateways, and converters. Prisma schema and migrations are in `apps/api/prisma`.
 - `packages/shared/`: contracts and domain types shared by both apps.
 - `apps/web/e2e/`: Playwright specs, fixtures, helpers, and page objects.
+- `apps/web/src/i18n/`: Polish and English texts. Never hard-code a text that a user can see; follow `docs/i18n.md`.
 - `docs/`: project-maintenance documentation.
 
 Keep feature code in its owning workspace; put cross-app contracts in `packages/shared` rather than duplicating types.
@@ -22,6 +23,7 @@ Use Node 26+ (see `.nvmrc`) and npm 11. Copy `.env.template` to `.env` before lo
 - `npm run build`: generate Prisma artifacts and build all workspaces.
 - `npm test`: run workspace test tasks, including Playwright end-to-end tests.
 - `npm test --workspace=api`: run backend unit tests (wraps Jest with `--experimental-vm-modules`, needed for the ESM-only NestJS 12 packages).
+- `npm run test:unit --workspace=web`: run web unit tests (Vitest), such as the check that no translation is missing.
 - `npm run test:db --workspace=api`: run backend tests against the migrated local database.
 - `npm run typecheck --workspace=api` (or `web`): check types, with backend specs and stories included. Rebuild `packages/shared` first if it changed.
 - `npm run format`: apply Biome formatting, import organization, and lint fixes.

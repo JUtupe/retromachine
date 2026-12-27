@@ -15,6 +15,7 @@ import {
 import { UserService } from "@/api/User.service";
 import { CONSENT_KEY } from "@/store/useAnalyticsConsentStore";
 import { DISABLED_KEY, VERSION_KEY } from "@/store/useChangelogStore";
+import { LANGUAGE_KEY } from "@/store/useLanguageStore";
 
 interface UserContext {
   user: UserWithTeamsResponse | null;
@@ -117,9 +118,12 @@ export const UserContextProvider: React.FC<React.PropsWithChildren> = ({
 
   const logout = useCallback(async () => {
     // Choices tied to the browser, not to the signed-in user.
-    const keptEntries = [VERSION_KEY, DISABLED_KEY, CONSENT_KEY].map(
-      (key) => [key, localStorage.getItem(key)] as const,
-    );
+    const keptEntries = [
+      VERSION_KEY,
+      DISABLED_KEY,
+      CONSENT_KEY,
+      LANGUAGE_KEY,
+    ].map((key) => [key, localStorage.getItem(key)] as const);
     try {
       await logoutSession();
     } finally {

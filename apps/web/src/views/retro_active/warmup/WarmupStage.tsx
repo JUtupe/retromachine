@@ -1,10 +1,10 @@
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import type { WarmupProgressCommand } from "shared/model/retro/retro.commands";
 import type { WarmupGameId, WarmupRound } from "shared/model/warmup/warmup";
 import type { WarmupProgressListener } from "@/context/retro/RetroContext.context";
 import { createStage, type Stage, type StagePerson } from "./stage/createStage";
-import { WARMUP_CHANNELS } from "./warmupChannels";
 
 export interface WarmupStageProps {
   gameId: WarmupGameId;
@@ -20,6 +20,7 @@ export interface WarmupStageProps {
 /** The TV screen during a game. Give it the round id as `key`. */
 export function WarmupStage(props: WarmupStageProps) {
   const { gameId, round, isFinished } = props;
+  const { t } = useTranslation("warmup");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<Stage>(null);
   const isCalm = useReducedMotion() ?? false;
@@ -67,12 +68,11 @@ export function WarmupStage(props: WarmupStageProps) {
     else stageRef.current?.sync(round.players);
   }, [isFinished, round]);
 
-  const { name, control } = WARMUP_CHANNELS[gameId];
   return (
     <canvas
       ref={canvasRef}
       tabIndex={0}
-      aria-label={`${name}. ${control}.`}
+      aria-label={`${t(`channels.${gameId}.name`)}. ${t(`channels.${gameId}.control`)}.`}
       data-testid="warmup-stage"
       className="block size-full touch-none outline-none"
     />

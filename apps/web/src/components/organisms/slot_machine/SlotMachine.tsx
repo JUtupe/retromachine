@@ -18,6 +18,7 @@ import React, {
   useState,
 } from "react";
 import ConfettiExplosion from "react-confetti-explosion";
+import { useTranslation } from "react-i18next";
 import slotMachineSound from "@/assets/sounds/slot-machine.wav";
 import slotMachineOpenSound from "@/assets/sounds/slot-machine-open.wav";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
@@ -90,6 +91,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   highlightedUserId = null,
   userPool: teamUsers,
 }) => {
+  const { t } = useTranslation("slotMachine");
   const { playAudio } = useAudio();
 
   const highlightedUser = useMemo(
@@ -172,7 +174,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   size={"icon"}
                   className={"absolute top-4 left-4"}
                   variant={"destructive"}
-                  aria-label={"Schowaj maszynę losującą"}
+                  aria-label={t("hide")}
                   onClick={() => {
                     onHideMachine?.();
                   }}
@@ -188,7 +190,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 {hasConfetti && (
                   <ConfettiExplosion className={"my-auto"} zIndex={100} />
                 )}
-                Losowanko
+                {t("title")}
               </span>
 
               <div
@@ -243,8 +245,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               >
                 <button
                   type="button"
-                  aria-label={"Pociągnij dźwignię i wylosuj osobę"}
-                  title={"Pociągnij w dół albo naciśnij Enter"}
+                  aria-label={t("lever")}
+                  title={t("leverHint")}
                   data-testid="slot-machine-lever"
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {

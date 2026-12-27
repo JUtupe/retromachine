@@ -1,6 +1,8 @@
 import type React from "react";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router";
+import { DEFAULT_LANGUAGE } from "shared/model/language";
+import { i18n, loadLanguage } from "@/i18n";
 import { PrivacyPolicyView } from "@/views/auth/privacy_policy/PrivacyPolicyView";
 import { HeroView } from "@/views/hero/HeroView";
 
@@ -14,14 +16,17 @@ const PAGES: Record<string, () => React.ReactNode> = {
   "/privacy": () => <PrivacyPolicyView />,
 };
 
+// The same language as index.html.
+await loadLanguage(DEFAULT_LANGUAGE);
+await i18n.changeLanguage(DEFAULT_LANGUAGE);
+
 export const prerenderedPaths = Object.keys(PAGES);
 
 export function render(url: string): string {
   const page = PAGES[url];
   if (!page) throw new Error(`No prerendered page for ${url}`);
 
-  // The wrapper lets index.html hide this markup for signed-in users until
-  // the client replaces it.
+  // The wrapper lets index.html hide this markup until the client replaces it.
   return renderToString(
     <div data-prerendered style={{ display: "contents" }}>
       <StaticRouter location={url}>{page()}</StaticRouter>

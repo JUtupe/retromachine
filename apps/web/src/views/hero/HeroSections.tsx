@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import DyskusjaActionPointyImage from "@/assets/images/hero/dyskusja-action-pointy.webp?url";
 import DyskusjaActionPointyNocImage from "@/assets/images/hero/dyskusja-action-pointy-noc.webp?url";
@@ -10,590 +11,535 @@ import RozgrzewkaTelewizorImage from "@/assets/images/hero/rozgrzewka-telewizor.
 import TablicaZadanImage from "@/assets/images/hero/tablica-zadan.webp?url";
 import { CookieSettingsButton } from "@/components/organisms/cookie_consent/CookieSettingsButton";
 
-export const HeroTopBar = () => (
-  <header className="hm-top">
-    <div className="hm-wrap">
-      <Link
-        className="hm-logo hm-script"
-        to="/"
-        aria-label="Retromachine, strona główna"
-      >
-        Retromachine
-      </Link>
-      <nav className="hm-nav" aria-label="Sekcje strony">
-        <a href="#jak-to-dziala">Jak to działa</a>
-        <a href="#funkcje">Funkcje</a>
-        <a href="#planning-poker">Planning poker</a>
-        <a href="#faq">FAQ</a>
-      </nav>
-      <div className="hm-top-cta">
-        <Link className="hm-btn hm-btn--ghost" to="/signin">
-          Zaloguj się
-        </Link>
-        <Link className="hm-btn hm-btn--primary" to="/signin">
-          Zacznij za darmo
-        </Link>
-      </div>
-    </div>
-  </header>
-);
+export const HeroTopBar = () => {
+  const { t } = useTranslation("hero");
 
-export const HeroIntro = () => (
-  <div className="hm-hero">
-    <div className="hm-wrap">
-      <div className="hm-hero-copy">
-        <span className="hm-eyebrow">Narzędzie do retrospektyw po polsku</span>
-        <h1>
-          Retrospektywy online, na które <em>zespół czeka</em>
-        </h1>
-        <p className="hm-lead">
-          Retromachine prowadzi zespół przez całe retro: od rozgrzewki, przez
-          prywatną refleksję, grupowanie i głosowanie, aż po action pointy,
-          które same trafiają na tablicę zadań. Działa w przeglądarce, bez
-          instalacji.
-        </p>
-        <div className="hm-ctas">
-          <Link className="hm-btn hm-btn--primary" to="/signin">
-            Zacznij retro za darmo
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
+  return (
+    <header className="hm-top">
+      <div className="hm-wrap">
+        <Link className="hm-logo hm-script" to="/" aria-label={t("home")}>
+          Retromachine
+        </Link>
+        <nav className="hm-nav" aria-label={t("nav.label")}>
+          <a href="#jak-to-dziala">{t("nav.howItWorks")}</a>
+          <a href="#funkcje">{t("nav.features")}</a>
+          <a href="#planning-poker">{t("nav.planningPoker")}</a>
+          <a href="#faq">{t("nav.faq")}</a>
+        </nav>
+        <div className="hm-top-cta">
+          <Link className="hm-btn hm-btn--ghost" to="/signin">
+            {t("signIn")}
           </Link>
-          <a className="hm-btn hm-btn--ghost" href="#jak-to-dziala">
-            Zobacz, jak to działa
-          </a>
-        </div>
-        <p className="hm-micro">
-          Logujesz się kontem Google. Zespół zapraszasz jednym linkiem.
-        </p>
-      </div>
-
-      <figure className="hm-cabinet">
-        <span className="hm-knob" aria-hidden></span>
-        <img
-          src={GlosowanieImage}
-          width="1600"
-          height="1000"
-          fetchPriority="high"
-          alt="Głosowanie w Retromachine: karty zespołu w czterech kolumnach szablonu Gorący balon, z licznikiem głosów przy każdym temacie"
-        />
-        <figcaption className="hm-dial">
-          <ol aria-label="Etapy retrospektywy">
-            <li>Rozgrzewka</li>
-            <li>Refleksja</li>
-            <li>Grupowanie</li>
-            <li aria-current="step">Teraz: głosowanie</li>
-            <li>Dyskusja</li>
-          </ol>
-          <span
-            className="hm-num"
-            role="timer"
-            aria-label="Zostały 2 minuty 30 sekund"
-          >
-            02:30
-          </span>
-        </figcaption>
-      </figure>
-    </div>
-  </div>
-);
-
-export const HeroStrip = () => (
-  <div className="hm-strip">
-    <div className="hm-wrap">
-      <ul>
-        <li>Bez instalacji, w przeglądarce</li>
-        <li>Prowadzący steruje etapami na żywo</li>
-        <li>
-          <span>
-            <span className="hm-num">21</span> gotowych szablonów retro
-          </span>
-        </li>
-        <li>Tryb dzienny i nocny</li>
-      </ul>
-    </div>
-  </div>
-);
-
-export const HowItWorksSection = () => (
-  <section className="hm-section" id="jak-to-dziala" aria-labelledby="hm-how">
-    <div className="hm-wrap">
-      <p className="hm-kicker" aria-hidden>
-        Krok po kroku
-      </p>
-      <h2 id="hm-how">Jak przebiega retrospektywa w Retromachine</h2>
-      <p className="hm-section-lead">
-        Sześć etapów prowadzi zespół od luźnego startu do konkretnych zadań.
-        Prowadzący przełącza etapy, a wszyscy widzą zmiany na żywo.
-      </p>
-
-      <ol className="hm-steps">
-        <li>
-          <span className="hm-num">01</span>
-          <h3>Rozgrzewka</h3>
-          <p>
-            Telewizor losuje minigrę na start, np. unikanie kokosów albo
-            pompowanie balonu. Minuta zabawy rozluźnia atmosferę.
-          </p>
-        </li>
-        <li>
-          <span className="hm-num">02</span>
-          <h3>Prywatna refleksja</h3>
-          <p>
-            Każdy pisze swoje karty w spokoju. Zespół widzi tylko, ile kart
-            powstało, więc nikt nie sugeruje się innymi.
-          </p>
-        </li>
-        <li>
-          <span className="hm-num">03</span>
-          <h3>Grupowanie</h3>
-          <p>
-            Podobne karty przeciągasz jedna na drugą. Trzy wersje „niestabilnych
-            testów” stają się jednym tematem.
-          </p>
-        </li>
-        <li className="hm-now">
-          <span className="hm-num">04</span>
-          <h3>Głosowanie</h3>
-          <p>
-            Każdy ma pulę głosów i rozdziela ją na tematy, które naprawdę bolą.
-            Licznik pokazuje, ile głosów zostało.
-          </p>
-        </li>
-        <li>
-          <span className="hm-num">05</span>
-          <h3>Dyskusja</h3>
-          <p>
-            Tematy ustawiają się od najczęściej wybieranych. Zegar z przyciskiem{" "}
-            <span className="hm-num">+30</span> pilnuje czasu rozmowy.
-          </p>
-        </li>
-        <li>
-          <span className="hm-num">06</span>
-          <h3>Action pointy</h3>
-          <p>
-            Ustalenia zapisujecie od razu. Po zakończeniu retro trafiają na
-            tablicę zadań zespołu.
-          </p>
-        </li>
-      </ol>
-
-      <div className="hm-rows">
-        <div className="hm-row">
-          <div className="hm-row-copy">
-            <p className="hm-kicker">Rozgrzewka</p>
-            <h3>Minigry zamiast niezręcznej ciszy</h3>
-            <p>
-              Osiem krótkich gier czeka w telewizorze z pokrętłem. Wybierz jedną
-              przy tworzeniu retro albo wylosujcie ją wspólnie. Cały zespół gra
-              naraz, na tym samym ekranie, bez zakładania pokoi i bez
-              instalacji.
-            </p>
-          </div>
-          <figure className="hm-shot">
-            <img
-              src={RozgrzewkaTelewizorImage}
-              width="1600"
-              height="1000"
-              loading="lazy"
-              decoding="async"
-              alt="Telewizor z rozgrzewką w Retromachine: sześcioro graczy ucieka na plaży przed spadającymi kokosami, obok pokrętło kanałów"
-            />
-            <figcaption>
-              Kanał 7: Kokosy. Kto ostatni na plaży, wygrywa.
-            </figcaption>
-          </figure>
-        </div>
-
-        <div className="hm-row hm-row--flip">
-          <div className="hm-row-copy">
-            <p className="hm-kicker">Refleksja</p>
-            <h3>Prywatna refleksja, wspólne wnioski</h3>
-            <p>
-              Podczas pisania widzisz tylko swoje karty i liczbę kart reszty
-              zespołu. Treść odkrywa się dla wszystkich dopiero na etapie
-              grupowania, więc każdy głos waży tyle samo.
-            </p>
-            <ul className="hm-checks">
-              <li>
-                Kolumny z jednego z <span className="hm-num">21</span> szablonów
-                albo własne
-              </li>
-              <li>Przełącznik „gotowe” pokazuje, kto już skończył</li>
-              <li>
-                Wrzutki zapisane w trakcie sprintu przeciągasz prosto na tablicę
-              </li>
-            </ul>
-          </div>
-          <figure className="hm-shot">
-            <img
-              src={RefleksjaPrywatnaImage}
-              width="1600"
-              height="1000"
-              loading="lazy"
-              decoding="async"
-              alt="Etap refleksji: własne karty uczestniczki w kolumnach Słoneczne niebo, Gorące powietrze, Worki z piaskiem i Burzowe chmury oraz liczniki kart zespołu"
-            />
-            <figcaption>
-              Marta widzi tylko swoje karty i liczniki kart całego zespołu.
-            </figcaption>
-          </figure>
-        </div>
-
-        <div className="hm-row">
-          <div className="hm-row-copy">
-            <p className="hm-kicker">Dyskusja</p>
-            <h3>Rozmowa o tym, co naprawdę ważne</h3>
-            <p>
-              Retromachine ustawia tematy według liczby głosów. Omawiany temat
-              widzą wszyscy, a action pointy dopisujecie w panelu obok, zanim
-              ktokolwiek zdąży zapomnieć, co ustaliliście.
-            </p>
-          </div>
-          <figure className="hm-shot">
-            <img
-              src={DyskusjaActionPointyImage}
-              width="1600"
-              height="1000"
-              loading="lazy"
-              decoding="async"
-              alt="Etap dyskusji: omawiany temat o niestabilnych testach e2e z czterema głosami i trzy action pointy w panelu po prawej"
-            />
-            <figcaption>
-              Temat z największą liczbą głosów i trzy action pointy.
-            </figcaption>
-          </figure>
+          <Link className="hm-btn hm-btn--primary" to="/signin">
+            {t("startFree")}
+          </Link>
         </div>
       </div>
-    </div>
-  </section>
-);
+    </header>
+  );
+};
 
-export const BoardSection = () => (
-  <section className="hm-section hm-band" aria-labelledby="hm-board">
-    <div className="hm-wrap">
-      <div className="hm-row hm-row--flip">
-        <div className="hm-row-copy">
-          <p className="hm-kicker">Po retro</p>
-          <h2 id="hm-board">
-            Action pointy, które nie giną w czeluściach Slacka
-          </h2>
-          <p>
-            Każde ustalenie z retrospektywy trafia na tablicę zadań zespołu. Na
-            kolejnym retro od razu widać, co udało się domknąć, a co utknęło.
-          </p>
-          <ul className="hm-checks">
-            <li>Kolumny tablicy nazywasz po swojemu</li>
-            <li>Każde zadanie ma właściciela</li>
-            <li>Filtr „Tylko moje” pokazuje Twoje zadania</li>
-          </ul>
+export const HeroIntro = () => {
+  const { t } = useTranslation("hero");
+
+  return (
+    <div className="hm-hero">
+      <div className="hm-wrap">
+        <div className="hm-hero-copy">
+          <span className="hm-eyebrow">{t("intro.eyebrow")}</span>
+          <h1>
+            <Trans t={t} i18nKey="intro.title" components={{ em: <em /> }} />
+          </h1>
+          <p className="hm-lead">{t("intro.lead")}</p>
+          <div className="hm-ctas">
+            <Link className="hm-btn hm-btn--primary" to="/signin">
+              {t("startRetro")}
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+            <a className="hm-btn hm-btn--ghost" href="#jak-to-dziala">
+              {t("intro.seeHow")}
+            </a>
+          </div>
+          <p className="hm-micro">{t("intro.signInNote")}</p>
         </div>
-        <figure className="hm-shot">
+
+        <figure className="hm-cabinet">
+          <span className="hm-knob" aria-hidden></span>
           <img
-            src={TablicaZadanImage}
+            src={GlosowanieImage}
             width="1600"
             height="1000"
-            loading="lazy"
-            decoding="async"
-            alt="Tablica zadań zespołu z kolumnami Do zrobienia, W toku, Wstrzymane i Zrobione, z action pointami przypisanymi do Marty, Kuby i Oli"
+            fetchPriority="high"
+            alt={t("intro.imageAlt")}
           />
-          <figcaption>
-            Tablica zadań zespołu Płatności po retrospektywie.
+          <figcaption className="hm-dial">
+            <ol aria-label={t("stages.label")}>
+              <li>{t("stages.warmup")}</li>
+              <li>{t("stages.reflection")}</li>
+              <li>{t("stages.grouping")}</li>
+              <li aria-current="step">{t("stages.votingNow")}</li>
+              <li>{t("stages.discussion")}</li>
+            </ol>
+            <span
+              className="hm-num"
+              role="timer"
+              aria-label={t("intro.timeLeft")}
+            >
+              02:30
+            </span>
           </figcaption>
         </figure>
       </div>
     </div>
-  </section>
-);
+  );
+};
 
-export const FeaturesSection = () => (
-  <section className="hm-section" id="funkcje" aria-labelledby="hm-more">
-    <div className="hm-wrap">
-      <p className="hm-kicker">Funkcje</p>
-      <h2 id="hm-more">Więcej niż tablica z karteczkami</h2>
-      <p className="hm-section-lead">
-        Wszystko, czego potrzebuje zespół zwinny między jednym sprintem a
-        drugim, w jednym miejscu.
-      </p>
+export const HeroStrip = () => {
+  const { t } = useTranslation("hero");
 
-      <div className="hm-grid">
-        <article className="hm-tile hm-tile--wide" id="planning-poker">
-          <div className="hm-tile-media">
+  return (
+    <div className="hm-strip">
+      <div className="hm-wrap">
+        <ul>
+          <li>{t("strip.browser")}</li>
+          <li>{t("strip.facilitator")}</li>
+          <li>
+            <span>
+              <Trans
+                t={t}
+                i18nKey="strip.templates"
+                components={{ num: <span className="hm-num" /> }}
+              />
+            </span>
+          </li>
+          <li>{t("strip.themes")}</li>
+        </ul>
+      </div>
+    </div>
+  );
+};
+
+export const HowItWorksSection = () => {
+  const { t } = useTranslation("hero");
+
+  return (
+    <section className="hm-section" id="jak-to-dziala" aria-labelledby="hm-how">
+      <div className="hm-wrap">
+        <p className="hm-kicker" aria-hidden>
+          {t("howItWorks.kicker")}
+        </p>
+        <h2 id="hm-how">{t("howItWorks.title")}</h2>
+        <p className="hm-section-lead">{t("howItWorks.lead")}</p>
+
+        <ol className="hm-steps">
+          <li>
+            <span className="hm-num">01</span>
+            <h3>{t("stages.warmup")}</h3>
+            <p>{t("howItWorks.steps.warmup")}</p>
+          </li>
+          <li>
+            <span className="hm-num">02</span>
+            <h3>{t("howItWorks.steps.reflectionTitle")}</h3>
+            <p>{t("howItWorks.steps.reflection")}</p>
+          </li>
+          <li>
+            <span className="hm-num">03</span>
+            <h3>{t("stages.grouping")}</h3>
+            <p>{t("howItWorks.steps.grouping")}</p>
+          </li>
+          <li className="hm-now">
+            <span className="hm-num">04</span>
+            <h3>{t("stages.voting")}</h3>
+            <p>{t("howItWorks.steps.voting")}</p>
+          </li>
+          <li>
+            <span className="hm-num">05</span>
+            <h3>{t("stages.discussion")}</h3>
+            <p>
+              <Trans
+                t={t}
+                i18nKey="howItWorks.steps.discussion"
+                components={{ num: <span className="hm-num" /> }}
+              />
+            </p>
+          </li>
+          <li>
+            <span className="hm-num">06</span>
+            <h3>{t("howItWorks.steps.actionPointsTitle")}</h3>
+            <p>{t("howItWorks.steps.actionPoints")}</p>
+          </li>
+        </ol>
+
+        <div className="hm-rows">
+          <div className="hm-row">
+            <div className="hm-row-copy">
+              <p className="hm-kicker">{t("stages.warmup")}</p>
+              <h3>{t("howItWorks.warmup.title")}</h3>
+              <p>{t("howItWorks.warmup.text")}</p>
+            </div>
+            <figure className="hm-shot">
+              <img
+                src={RozgrzewkaTelewizorImage}
+                width="1600"
+                height="1000"
+                loading="lazy"
+                decoding="async"
+                alt={t("howItWorks.warmup.imageAlt")}
+              />
+              <figcaption>{t("howItWorks.warmup.caption")}</figcaption>
+            </figure>
+          </div>
+
+          <div className="hm-row hm-row--flip">
+            <div className="hm-row-copy">
+              <p className="hm-kicker">{t("stages.reflection")}</p>
+              <h3>{t("howItWorks.reflection.title")}</h3>
+              <p>{t("howItWorks.reflection.text")}</p>
+              <ul className="hm-checks">
+                <li>
+                  <Trans
+                    t={t}
+                    i18nKey="howItWorks.reflection.columns"
+                    components={{ num: <span className="hm-num" /> }}
+                  />
+                </li>
+                <li>{t("howItWorks.reflection.ready")}</li>
+                <li>{t("howItWorks.reflection.notes")}</li>
+              </ul>
+            </div>
+            <figure className="hm-shot">
+              <img
+                src={RefleksjaPrywatnaImage}
+                width="1600"
+                height="1000"
+                loading="lazy"
+                decoding="async"
+                alt={t("howItWorks.reflection.imageAlt")}
+              />
+              <figcaption>{t("howItWorks.reflection.caption")}</figcaption>
+            </figure>
+          </div>
+
+          <div className="hm-row">
+            <div className="hm-row-copy">
+              <p className="hm-kicker">{t("stages.discussion")}</p>
+              <h3>{t("howItWorks.discussion.title")}</h3>
+              <p>{t("howItWorks.discussion.text")}</p>
+            </div>
+            <figure className="hm-shot">
+              <img
+                src={DyskusjaActionPointyImage}
+                width="1600"
+                height="1000"
+                loading="lazy"
+                decoding="async"
+                alt={t("howItWorks.discussion.imageAlt")}
+              />
+              <figcaption>{t("howItWorks.discussion.caption")}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export const BoardSection = () => {
+  const { t } = useTranslation("hero");
+
+  return (
+    <section className="hm-section hm-band" aria-labelledby="hm-board">
+      <div className="hm-wrap">
+        <div className="hm-row hm-row--flip">
+          <div className="hm-row-copy">
+            <p className="hm-kicker">{t("board.kicker")}</p>
+            <h2 id="hm-board">{t("board.title")}</h2>
+            <p>{t("board.text")}</p>
+            <ul className="hm-checks">
+              <li>{t("board.columns")}</li>
+              <li>{t("board.owner")}</li>
+              <li>{t("board.filter")}</li>
+            </ul>
+          </div>
+          <figure className="hm-shot">
             <img
-              src={PlanningPokerImage}
+              src={TablicaZadanImage}
               width="1600"
               height="1000"
               loading="lazy"
               decoding="async"
-              alt="Planning poker online w Retromachine: stół z kartami trzech osób i talia kart do estymacji"
+              alt={t("board.imageAlt")}
             />
-          </div>
-          <div className="hm-tile-body">
-            <span className="hm-tag">Planning poker online</span>
-            <h3>Estymacja przy wspólnym stole</h3>
-            <p>
-              Każdy wybiera kartę, a wyniki odkrywacie razem. Zespół może dodać
-              własną talię, np. rozmiary koszulek albo ciąg Fibonacciego.
-            </p>
-          </div>
-        </article>
-        <article className="hm-tile">
-          <div className="hm-tile-media">
-            <img
-              src={LosowankoImage}
-              width="1100"
-              height="950"
-              loading="lazy"
-              decoding="async"
-              alt="Losowanko: automat z dźwignią, który wylosował osobę z zespołu"
-            />
-          </div>
-          <div className="hm-tile-body">
-            <span className="hm-tag">Losowanko</span>
-            <h3>Kto dziś prowadzi daily?</h3>
-            <p>
-              Pociągasz za dźwignię, bębny się kręcą, a automat wskazuje jedną
-              osobę z zespołu.
-            </p>
-          </div>
-        </article>
-        <article className="hm-tile">
-          <div className="hm-tile-media">
-            <img
-              src={GramofonImage}
-              width="900"
-              height="733"
-              loading="lazy"
-              decoding="async"
-              alt="Gramofon w Retromachine z położoną płytą i trzema płytami do wyboru"
-            />
-          </div>
-          <div className="hm-tile-body">
-            <span className="hm-tag">Gramofon</span>
-            <h3>Muzyka do pisania kart</h3>
-            <p>
-              Kładziesz płytę na gramofonie i w tle gra lo-fi, muzyka do
-              skupienia albo melodia z windy.
-            </p>
-          </div>
-        </article>
-        <article className="hm-tile hm-tile--text">
-          <div className="hm-tile-body">
-            <span className="hm-bigdigit">21</span>
-            <h3>Gotowych szablonów retro</h3>
-            <p>
-              Start, Stop, Continue, 4L, KALM, Glad Sad Mad, Gorący balon i
-              wiele innych. Możesz też ułożyć własne kolumny.
-            </p>
-          </div>
-        </article>
-        <article className="hm-tile hm-tile--text">
-          <div className="hm-tile-body">
-            <span className="hm-tag">Wrzutki</span>
-            <h3>Obserwacje zapisane w trakcie sprintu</h3>
-            <p>
-              Wpadło Ci coś do głowy we wtorek? Zapisz wrzutkę. Widzisz ją tylko
-              Ty, dopóki nie przeciągniesz jej na retro.
-            </p>
-          </div>
-        </article>
+            <figcaption>{t("board.caption")}</figcaption>
+          </figure>
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
-export const NightSection = () => (
-  <section className="hm-section hm-night" aria-labelledby="hm-night">
-    <div className="hm-wrap">
-      <div className="hm-row">
-        <div className="hm-row-copy">
-          <p className="hm-kicker">Tryb nocny</p>
-          <h2 id="hm-night">Retro po godzinach w trybie nocnym</h2>
-          <p>
-            Ciepłe, przygaszone kolory w stylu starego wzmacniacza. Retromachine
-            dopasowuje motyw do ustawień systemu, a przełącznik masz zawsze w
-            menu.
-          </p>
+export const FeaturesSection = () => {
+  const { t } = useTranslation("hero");
+
+  return (
+    <section className="hm-section" id="funkcje" aria-labelledby="hm-more">
+      <div className="hm-wrap">
+        <p className="hm-kicker">{t("features.kicker")}</p>
+        <h2 id="hm-more">{t("features.title")}</h2>
+        <p className="hm-section-lead">{t("features.lead")}</p>
+
+        <div className="hm-grid">
+          <article className="hm-tile hm-tile--wide" id="planning-poker">
+            <div className="hm-tile-media">
+              <img
+                src={PlanningPokerImage}
+                width="1600"
+                height="1000"
+                loading="lazy"
+                decoding="async"
+                alt={t("features.planningPoker.imageAlt")}
+              />
+            </div>
+            <div className="hm-tile-body">
+              <span className="hm-tag">{t("features.planningPoker.tag")}</span>
+              <h3>{t("features.planningPoker.title")}</h3>
+              <p>{t("features.planningPoker.text")}</p>
+            </div>
+          </article>
+          <article className="hm-tile">
+            <div className="hm-tile-media">
+              <img
+                src={LosowankoImage}
+                width="1100"
+                height="950"
+                loading="lazy"
+                decoding="async"
+                alt={t("features.slotMachine.imageAlt")}
+              />
+            </div>
+            <div className="hm-tile-body">
+              <span className="hm-tag">{t("features.slotMachine.tag")}</span>
+              <h3>{t("features.slotMachine.title")}</h3>
+              <p>{t("features.slotMachine.text")}</p>
+            </div>
+          </article>
+          <article className="hm-tile">
+            <div className="hm-tile-media">
+              <img
+                src={GramofonImage}
+                width="900"
+                height="733"
+                loading="lazy"
+                decoding="async"
+                alt={t("features.gramophone.imageAlt")}
+              />
+            </div>
+            <div className="hm-tile-body">
+              <span className="hm-tag">{t("features.gramophone.tag")}</span>
+              <h3>{t("features.gramophone.title")}</h3>
+              <p>{t("features.gramophone.text")}</p>
+            </div>
+          </article>
+          <article className="hm-tile hm-tile--text">
+            <div className="hm-tile-body">
+              <span className="hm-bigdigit">21</span>
+              <h3>{t("features.templates.title")}</h3>
+              <p>{t("features.templates.text")}</p>
+            </div>
+          </article>
+          <article className="hm-tile hm-tile--text">
+            <div className="hm-tile-body">
+              <span className="hm-tag">{t("features.notes.tag")}</span>
+              <h3>{t("features.notes.title")}</h3>
+              <p>{t("features.notes.text")}</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export const NightSection = () => {
+  const { t } = useTranslation("hero");
+
+  return (
+    <section className="hm-section hm-night" aria-labelledby="hm-night">
+      <div className="hm-wrap">
+        <div className="hm-row">
+          <div className="hm-row-copy">
+            <p className="hm-kicker">{t("night.kicker")}</p>
+            <h2 id="hm-night">{t("night.title")}</h2>
+            <p>{t("night.text")}</p>
+            <div className="hm-ctas">
+              <Link className="hm-btn hm-btn--primary" to="/signin">
+                {t("night.tryFree")}
+              </Link>
+            </div>
+          </div>
+          <figure className="hm-shot">
+            <img
+              src={DyskusjaActionPointyNocImage}
+              width="1600"
+              height="1000"
+              loading="lazy"
+              decoding="async"
+              alt={t("night.imageAlt")}
+            />
+            <figcaption>{t("night.caption")}</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export const FaqSection = () => {
+  const { t } = useTranslation("hero");
+
+  return (
+    <section className="hm-section" id="faq" aria-labelledby="hm-faq">
+      <div className="hm-wrap hm-faq">
+        <div>
+          <p className="hm-kicker">{t("faq.kicker")}</p>
+          <h2 id="hm-faq">{t("faq.title")}</h2>
+          <p className="hm-section-lead">{t("faq.lead")}</p>
+        </div>
+        <div className="hm-faq-list">
+          <details open>
+            <summary>{t("faq.free.question")}</summary>
+            <p>{t("faq.free.answer")}</p>
+          </details>
+          <details>
+            <summary>{t("faq.invite.question")}</summary>
+            <p>{t("faq.invite.answer")}</p>
+          </details>
+          <details>
+            <summary>{t("faq.install.question")}</summary>
+            <p>{t("faq.install.answer")}</p>
+          </details>
+          <details>
+            <summary>{t("faq.cards.question")}</summary>
+            <p>{t("faq.cards.answer")}</p>
+          </details>
+          <details>
+            <summary>{t("faq.planningPoker.question")}</summary>
+            <p>{t("faq.planningPoker.answer")}</p>
+          </details>
+          <details>
+            <summary>{t("faq.actionPoints.question")}</summary>
+            <p>{t("faq.actionPoints.answer")}</p>
+          </details>
+          <details>
+            <summary>{t("faq.data.question")}</summary>
+            <p>
+              <Trans
+                t={t}
+                i18nKey="faq.data.answer"
+                components={{ privacy: <Link to="/privacy" /> }}
+              />
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export const FinalCta = () => {
+  const { t } = useTranslation("hero");
+
+  return (
+    <div className="hm-final">
+      <div className="hm-wrap">
+        <div className="hm-final-box">
+          <p className="hm-kicker">{t("final.kicker")}</p>
+          <h2>{t("final.title")}</h2>
+          <p>{t("final.text")}</p>
           <div className="hm-ctas">
-            <Link className="hm-btn hm-btn--primary" to="/signin">
-              Wypróbuj za darmo
+            <Link className="hm-btn hm-btn--cream" to="/signin">
+              {t("startRetro")}
             </Link>
+            <a className="hm-btn hm-btn--ghost" href="#planning-poker">
+              {t("final.seePlanningPoker")}
+            </a>
           </div>
         </div>
-        <figure className="hm-shot">
-          <img
-            src={DyskusjaActionPointyNocImage}
-            width="1600"
-            height="1000"
-            loading="lazy"
-            decoding="async"
-            alt="Etap dyskusji w trybie nocnym: ciemne tło, karty zespołu i panel action pointów"
-          />
-          <figcaption>Ten sam etap dyskusji w trybie nocnym.</figcaption>
-        </figure>
       </div>
     </div>
-  </section>
-);
+  );
+};
 
-export const FaqSection = () => (
-  <section className="hm-section" id="faq" aria-labelledby="hm-faq">
-    <div className="hm-wrap hm-faq">
-      <div>
-        <p className="hm-kicker">FAQ</p>
-        <h2 id="hm-faq">Najczęstsze pytania</h2>
-        <p className="hm-section-lead">
-          Nie ma tu odpowiedzi? Załóż zespół i sprawdź w praktyce, pierwsze
-          retro zajmie Ci kilka minut przygotowań.
-        </p>
-      </div>
-      <div className="hm-faq-list">
-        <details open>
-          <summary>Czy Retromachine jest darmowe?</summary>
-          <p>
-            Tak. Zakładasz zespół, zapraszasz ludzi i prowadzicie retrospektywy
-            online bez opłat.
-          </p>
-        </details>
-        <details>
-          <summary>Jak zaprosić zespół na retrospektywę online?</summary>
-          <p>
-            Prowadzący generuje link zaproszenia w ustawieniach zespołu i wysyła
-            go np. na czacie. Osoba z linkiem loguje się kontem Google i od razu
-            dołącza do zespołu.
-          </p>
-        </details>
-        <details>
-          <summary>Czy uczestnicy muszą coś instalować?</summary>
-          <p>
-            Nie. Retromachine działa w przeglądarce na komputerze i na
-            telefonie.
-          </p>
-        </details>
-        <details>
-          <summary>Czy inni widzą moje karty, zanim skończę pisać?</summary>
-          <p>
-            Nie. Podczas refleksji zespół widzi tylko liczbę Twoich kart. Ich
-            treść pojawia się dla wszystkich dopiero na etapie grupowania.
-          </p>
-        </details>
-        <details>
-          <summary>Czy mogę używać Retromachine do planning pokera?</summary>
-          <p>
-            Tak. Każdy zespół ma własny stół do planning pokera online z gotową
-            talią kart i możliwością dodania własnych talii.
-          </p>
-        </details>
-        <details>
-          <summary>Co dzieje się z action pointami po retrospektywie?</summary>
-          <p>
-            Trafiają na tablicę zadań zespołu. Możesz przypisać im właściciela,
-            przesuwać je między kolumnami i rozliczyć na kolejnym retro.
-          </p>
-        </details>
-        <details>
-          <summary>Jakie dane o mnie przechowujecie?</summary>
-          <p>
-            Do logowania potrzebujemy imienia, adresu e-mail i zdjęcia
-            profilowego z konta Google. Szczegóły opisuje{" "}
-            <Link to="/privacy">polityka prywatności</Link>.
-          </p>
-        </details>
-      </div>
-    </div>
-  </section>
-);
+export const HeroFooter = () => {
+  const { t } = useTranslation("hero");
 
-export const FinalCta = () => (
-  <div className="hm-final">
-    <div className="hm-wrap">
-      <div className="hm-final-box">
-        <p className="hm-kicker">Gotowi?</p>
-        <h2>Następne retro może być tym najlepszym</h2>
-        <p>
-          Załóż zespół w minutę i wyślij link zaproszenia. Grę na rozgrzewkę
-          wylosujecie już razem.
-        </p>
-        <div className="hm-ctas">
-          <Link className="hm-btn hm-btn--cream" to="/signin">
-            Zacznij retro za darmo
-          </Link>
-          <a className="hm-btn hm-btn--ghost" href="#planning-poker">
-            Zobacz planning poker
-          </a>
+  return (
+    <footer className="hm-foot">
+      <div className="hm-wrap">
+        <div className="hm-foot-grid">
+          <div className="hm-foot-brand">
+            <Link className="hm-logo hm-script" to="/">
+              Retromachine
+            </Link>
+            <p>{t("footer.about")}</p>
+          </div>
+          <nav aria-label={t("footer.product")}>
+            <h3>{t("footer.product")}</h3>
+            <ul>
+              <li>
+                <a href="#jak-to-dziala">{t("nav.howItWorks")}</a>
+              </li>
+              <li>
+                <a href="#funkcje">{t("nav.features")}</a>
+              </li>
+              <li>
+                <a href="#planning-poker">{t("footer.planningPoker")}</a>
+              </li>
+              <li>
+                <a href="#faq">{t("nav.faq")}</a>
+              </li>
+            </ul>
+          </nav>
+          <nav aria-label={t("footer.account")}>
+            <h3>{t("footer.account")}</h3>
+            <ul>
+              <li>
+                <Link to="/signin">{t("signIn")}</Link>
+              </li>
+              <li>
+                <Link to="/signin">{t("footer.createTeam")}</Link>
+              </li>
+            </ul>
+          </nav>
+          <nav aria-label={t("footer.information")}>
+            <h3>{t("footer.information")}</h3>
+            <ul>
+              <li>
+                <Link to="/privacy">{t("footer.privacy")}</Link>
+              </li>
+              <li>
+                <CookieSettingsButton />
+              </li>
+            </ul>
+          </nav>
+        </div>
+        <div className="hm-foot-bottom">
+          <span>
+            © <span className="hm-num">2026</span> Retromachine
+          </span>
+          <span>retromachine.eu</span>
         </div>
       </div>
-    </div>
-  </div>
-);
-
-export const HeroFooter = () => (
-  <footer className="hm-foot">
-    <div className="hm-wrap">
-      <div className="hm-foot-grid">
-        <div className="hm-foot-brand">
-          <Link className="hm-logo hm-script" to="/">
-            Retromachine
-          </Link>
-          <p>
-            Narzędzie do retrospektyw online i planning pokera dla zespołów
-            zwinnych.
-          </p>
-        </div>
-        <nav aria-label="Produkt">
-          <h3>Produkt</h3>
-          <ul>
-            <li>
-              <a href="#jak-to-dziala">Jak to działa</a>
-            </li>
-            <li>
-              <a href="#funkcje">Funkcje</a>
-            </li>
-            <li>
-              <a href="#planning-poker">Planning poker online</a>
-            </li>
-            <li>
-              <a href="#faq">FAQ</a>
-            </li>
-          </ul>
-        </nav>
-        <nav aria-label="Konto">
-          <h3>Konto</h3>
-          <ul>
-            <li>
-              <Link to="/signin">Zaloguj się</Link>
-            </li>
-            <li>
-              <Link to="/signin">Załóż zespół</Link>
-            </li>
-          </ul>
-        </nav>
-        <nav aria-label="Informacje">
-          <h3>Informacje</h3>
-          <ul>
-            <li>
-              <Link to="/privacy">Polityka prywatności</Link>
-            </li>
-            <li>
-              <CookieSettingsButton />
-            </li>
-          </ul>
-        </nav>
-      </div>
-      <div className="hm-foot-bottom">
-        <span>
-          © <span className="hm-num">2026</span> Retromachine
-        </span>
-        <span>retromachine.eu</span>
-      </div>
-    </div>
-  </footer>
-);
+    </footer>
+  );
+};

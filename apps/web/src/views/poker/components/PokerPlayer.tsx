@@ -1,5 +1,6 @@
 import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import type { ActivePokerUser } from "shared/model/poker/poker.events";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 import {
@@ -32,6 +33,7 @@ export const PokerPlayer: React.FC<PokerPlayerProps> = ({
   className,
   style,
 }) => {
+  const { t } = useTranslation("poker");
   const isFaceUp = cardsRevealed && user.revealedCard !== null;
 
   return (
@@ -48,7 +50,7 @@ export const PokerPlayer: React.FC<PokerPlayerProps> = ({
               "border-2 border-dashed border-input bg-card/80 font-sans font-normal text-muted-foreground text-[length:max(calc(var(--poker-card-height)*0.13),0.5rem)]",
             )}
           >
-            {cardsRevealed ? "brak" : "myśli"}
+            {cardsRevealed ? t("player.noCard") : t("player.thinking")}
           </span>
         )}
 
@@ -58,7 +60,7 @@ export const PokerPlayer: React.FC<PokerPlayerProps> = ({
               <m.span
                 key="back"
                 role="img"
-                aria-label="Karta wybrana"
+                aria-label={t("player.cardPicked")}
                 className={cn(
                   cardClassName,
                   "border-2 border-note bg-secondary bg-[repeating-linear-gradient(45deg,transparent_0_5px,rgba(251,243,226,0.22)_5px_7px)] shadow-md",

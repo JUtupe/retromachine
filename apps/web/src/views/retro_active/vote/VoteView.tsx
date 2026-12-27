@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { getTopics } from "shared/model/retro/topics";
 import {
   Card,
@@ -15,6 +16,7 @@ import { useUser } from "@/context/user/UserContext.hook";
 import { cn } from "@/lib/utils";
 
 export const VoteView = () => {
+  const { t } = useTranslation("retro");
   const { columns, cards, teamUsers, votes, maxVotes, addVote, removeVote } =
     useRetro();
   const { user } = useUser();
@@ -31,7 +33,7 @@ export const VoteView = () => {
         }
         data-testid="vote-pool"
       >
-        <span>Twoja pula głosów:</span>
+        <span>{t("vote.pool")}</span>
         <span aria-hidden className={"flex gap-1"}>
           {Array.from({ length: maxVotes }, (_, i) => (
             <span
@@ -49,9 +51,7 @@ export const VoteView = () => {
         <span className={"font-mono font-semibold"}>
           {votesLeft}/{maxVotes}
         </span>
-        <span className={"text-muted-foreground"}>
-          Na jeden temat możesz oddać kilka głosów.
-        </span>
+        <span className={"text-muted-foreground"}>{t("vote.hint")}</span>
       </div>
       <ColumnTabs columns={columns}>
         {columns?.map((column) => {

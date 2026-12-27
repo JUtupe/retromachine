@@ -86,21 +86,21 @@ describe("poker decks", () => {
   });
 
   test.each([
-    [{ name: "", cards: ["1", "2"] }, "Nazwa talii jest wymagana"],
-    [{ name: "x".repeat(51), cards: ["1", "2"] }, "maksymalnie 50 znaków"],
-    [{ name: "Deck", cards: ["1"] }, "co najmniej 2"],
+    [{ name: "", cards: ["1", "2"] }, "nameRequired"],
+    [{ name: "x".repeat(51), cards: ["1", "2"] }, "nameTooLong"],
+    [{ name: "Deck", cards: ["1"] }, "tooFewCards"],
     [
       { name: "Deck", cards: Array.from({ length: 16 }, (_, i) => `${i}`) },
-      "maksymalnie 15 kart",
+      "tooManyCards",
     ],
-    [{ name: "Deck", cards: ["1", "12345"] }, "za długa"],
-    [{ name: "Deck", cards: ["1", "1"] }, "więcej niż raz"],
-    [{ name: "Deck", cards: "1,2" }, "Nieprawidłowa lista kart"],
-    [{ name: "Deck", cards: ["1", 2] }, "Nieprawidłowa lista kart"],
-    [null, "Nieprawidłowa talia"],
-  ])("rejects invalid request %p", (request, message) => {
+    [{ name: "Deck", cards: ["1", "12345"] }, "cardTooLong"],
+    [{ name: "Deck", cards: ["1", "1"] }, "duplicateCard"],
+    [{ name: "Deck", cards: "1,2" }, "invalidCards"],
+    [{ name: "Deck", cards: ["1", 2] }, "invalidCards"],
+    [null, "invalidDeck"],
+  ])("rejects invalid request %p", (request, code) => {
     expect(() => parsePokerDeckRequest(request)).toThrow(BadRequestException);
-    expect(() => parsePokerDeckRequest(request)).toThrow(message);
+    expect(() => parsePokerDeckRequest(request)).toThrow(code);
   });
 
   describe("remembered deck", () => {

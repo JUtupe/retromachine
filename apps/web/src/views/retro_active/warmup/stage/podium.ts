@@ -27,7 +27,6 @@ export const createPodium = (
   isCalm: boolean,
 ) => {
   const ranked = rankPlayers(players);
-  const title = getWinnerText(ranked);
   const [onPodium, below] = [
     ranked.slice(0, STEPS.length),
     ranked.slice(STEPS.length),
@@ -115,7 +114,7 @@ export const createPodium = (
       }
       drawBelow(painter);
       if (!isCalm) drawConfetti(painter, age);
-      painter.text(title, 200, 34, {
+      painter.text(getWinnerText(ranked), 200, 34, {
         size: 30,
         color: COLORS.cream,
         weight: 800,

@@ -36,8 +36,8 @@ test.describe("changelog initialization", () => {
   test("updates stored version without opening when there are no newer entries", () => {
     releases.splice(0, releases.length, {
       version: "0.1.0",
-      title: "Previous release",
-      changes: ["Previous change"],
+      title: { pl: "Poprzednie wydanie", en: "Previous release" },
+      changes: [{ pl: "Poprzednia zmiana", en: "Previous change" }],
     });
 
     useChangelogStore.getState().initialize();
@@ -49,8 +49,8 @@ test.describe("changelog initialization", () => {
   test("opens when an entry was added since the stored version", () => {
     releases.splice(0, releases.length, {
       version: APP_VERSION,
-      title: "New release",
-      changes: ["New change"],
+      title: { pl: "Nowe wydanie", en: "New release" },
+      changes: [{ pl: "Nowa zmiana", en: "New change" }],
     });
 
     useChangelogStore.getState().initialize();

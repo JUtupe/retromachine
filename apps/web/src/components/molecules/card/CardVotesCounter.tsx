@@ -1,5 +1,6 @@
 import { MinusIcon, PlusIcon } from "lucide-react";
 import type React from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,8 @@ const CardVotesCounter: React.FC<CounterProps> = ({
   onDecrement,
   className,
 }) => {
+  const { t } = useTranslation("components");
+
   const onMinusClick = () => {
     if (count > 0) {
       onDecrement();
@@ -42,7 +45,7 @@ const CardVotesCounter: React.FC<CounterProps> = ({
     >
       <button
         type={"button"}
-        aria-label="Dodaj głos"
+        aria-label={t("card.addVote")}
         aria-disabled={!canIncrement}
         data-testid="vote-add"
         onClick={onPlusClick}
@@ -65,7 +68,7 @@ const CardVotesCounter: React.FC<CounterProps> = ({
 
       <button
         type={"button"}
-        aria-label="Usuń głos"
+        aria-label={t("card.removeVote")}
         aria-disabled={count <= 0}
         data-testid="vote-remove"
         onClick={onMinusClick}

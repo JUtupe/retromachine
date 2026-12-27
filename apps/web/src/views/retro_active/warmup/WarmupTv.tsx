@@ -1,6 +1,8 @@
+import type { TFunction } from "i18next";
 import { DicesIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { WARMUP_GAMES, type WarmupState } from "shared/model/warmup/warmup";
 import { Button } from "@/components/ui/button";
 import { ChannelIdent } from "./tv/ChannelIdent";
@@ -29,24 +31,28 @@ interface WarmupTvProps
   onStart: () => void;
 }
 
-const DRAW_LABELS: Record<WarmupState["status"], string> = {
-  pending: "Losuj",
-  drawing: "Losowanie…",
-  revealed: "Losuj ponownie",
-  playing: "Losuj ponownie",
-  finished: "Losuj ponownie",
-};
+const DRAW_LABELS = {
+  pending: "tv.draw",
+  drawing: "tv.drawing",
+  revealed: "tv.drawAgain",
+  playing: "tv.drawAgain",
+  finished: "tv.drawAgain",
+} as const satisfies Record<WarmupState["status"], string>;
 
 /** What a screen reader hears when the TV changes. */
 const getAnnouncement = (
+  t: TFunction<"warmup">,
   { status, gameId }: WarmupState,
   results: { place: number; name: string; isMe: boolean }[],
 ) => {
-  if (status === "drawing") return "Losowanie trwa…";
+  if (status === "drawing") return t("tv.announcements.drawing");
   if (!gameId) return "";
-  const { name, control } = WARMUP_CHANNELS[gameId];
-  if (status === "revealed") return `Na ekranie: ${name}`;
-  if (status === "playing") return `Zaczynamy: ${name}. ${control}.`;
+  const name = t(`channels.${gameId}.name`);
+  if (status === "revealed") return t("tv.announcements.revealed", { name });
+  if (status === "playing") {
+    const control = t(`channels.${gameId}.control`);
+    return t("tv.announcements.playing", { name, control });
+  }
   return getWinnerText(results);
 };
 
@@ -55,6 +61,7 @@ function TvButtons({
   onDraw,
   onStart,
 }: Pick<WarmupTvProps, "warmup" | "onDraw" | "onStart">) {
+  const { t } = useTranslation("warmup");
   const isBusy = status === "drawing" || status === "playing";
   const isFinished = status === "finished";
   return (
@@ -66,7 +73,7 @@ function TvButtons({
         onClick={onDraw}
       >
         <DicesIcon />
-        {DRAW_LABELS[status]}
+        {t(DRAW_LABELS[status])}
       </Button>
       <Button
         className="h-11 w-full bg-accent text-accent-foreground"
@@ -75,7 +82,7 @@ function TvButtons({
         onClick={onStart}
       >
         {isFinished ? <RotateCcwIcon /> : <PlayIcon />}
-        {isFinished ? "Jeszcze raz" : "Start"}
+        {t(isFinished ? "tv.playAgain" : "tv.start")}
       </Button>
     </div>
   );
@@ -90,6 +97,7 @@ export function WarmupTv({
   onStart,
   ...stageProps
 }: WarmupTvProps) {
+  const { t } = useTranslation("warmup");
   const { status, gameId, round, skippedGames } = warmup;
   const { myId, getPerson, getServerTime } = stageProps;
   const isCalm = useReducedMotion() ?? false;
@@ -148,7 +156,7 @@ export function WarmupTv({
   return (
     <section
       ref={tvRef}
-      aria-label="Telewizor z rozgrzewkami"
+      aria-label={t("tv.label")}
       data-testid="warmup-tv"
       data-status={status}
       className="grid scroll-m-4 grid-cols-[minmax(0,1fr)_9.5rem] gap-3.5 rounded-3xl bg-walnut bg-[repeating-linear-gradient(178deg,transparent_0_13px,rgba(0,0,0,0.07)_13px_14px)] p-3.5 shadow-md max-sm:grid-cols-1 max-sm:gap-2.5 max-sm:p-2.5"
@@ -183,7 +191,7 @@ export function WarmupTv({
           <TvButtons warmup={warmup} onDraw={onDraw} onStart={onStart} />
         ) : (
           <p className="text-balance text-center text-[#fbf3e2] text-sm max-sm:self-center max-sm:text-left">
-            Losuje i uruchamia prowadzący.
+            {t("tv.facilitatorOnly")}
           </p>
         )}
         <div
@@ -197,11 +205,11 @@ export function WarmupTv({
         data-testid="warmup-announcement"
         className="sr-only"
       >
-        {getAnnouncement(warmup, results)}
+        {getAnnouncement(t, warmup, results)}
       </div>
       {gameId && results.length > 0 && (
         <ol
-          aria-label="Wyniki"
+          aria-label={t("tv.results")}
           data-testid="warmup-results"
           className="sr-only"
         >

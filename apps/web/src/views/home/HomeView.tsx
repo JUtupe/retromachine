@@ -1,5 +1,6 @@
 import { HandshakeIcon } from "lucide-react";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { EmptyState } from "@/components/molecules/empty_state/EmptyState";
 import { TeamCard } from "@/components/molecules/team_retro_list/TeamCard";
@@ -58,20 +59,19 @@ export const HomeView: React.FC = () => {
 };
 
 const NoTeamsState: React.FC = () => {
+  const { t } = useTranslation("team");
   const navigate = useNavigate();
 
   return (
     <EmptyState
       className={"m-8"}
       illustration={"radio"}
-      title={"Cisza w eterze"}
-      description={
-        "Nie należysz jeszcze do żadnego zespołu. Załóż własny albo poproś kogoś o link z zaproszeniem."
-      }
+      title={t("home.emptyTitle")}
+      description={t("home.emptyDescription")}
       action={
         <Button onClick={() => navigate("/team/create")}>
           <HandshakeIcon />
-          Stwórz zespół
+          {t("home.createTeam")}
         </Button>
       }
     />

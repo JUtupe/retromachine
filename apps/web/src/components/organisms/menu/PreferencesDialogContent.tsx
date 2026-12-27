@@ -1,11 +1,15 @@
 import {
   ChartColumnIcon,
+  LanguagesIcon,
   MusicIcon,
   SunIcon,
   ThumbsUpIcon,
   Volume1Icon,
 } from "lucide-react";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LANGUAGES } from "shared/model/language";
+import { toast } from "sonner";
 import { isAnalyticsAvailable } from "@/analytics/analytics";
 import readySingleSound from "@/assets/sounds/ready-single.wav";
 import { Button } from "@/components/ui/button";
@@ -28,16 +32,19 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useAudio } from "@/hooks/useAudio";
+import { LANGUAGE_NAMES } from "@/i18n/languages";
 import { useAnalyticsConsentStore } from "@/store/useAnalyticsConsentStore";
+import {
+  type LanguagePreference,
+  useLanguageStore,
+} from "@/store/useLanguageStore";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 
-const items = [
-  { label: "Jasny", value: "light" },
-  { label: "Ciemny", value: "dark" },
-  { label: "Systemowy", value: "system" },
-];
+const THEMES = ["light", "dark", "system"] as const;
+const LANGUAGE_PREFERENCES = ["system", ...LANGUAGES] as const;
 
 export const PreferencesDialogContent = () => {
+  const { t } = useTranslation(["settings", "common"]);
   const {
     volumeLevel,
     setVolumeLevel,
@@ -54,18 +61,18 @@ export const PreferencesDialogContent = () => {
   return (
     <DialogContent showCloseButton={false} onClick={(e) => e.stopPropagation()}>
       <DialogHeader>
-        <DialogTitle>Ustawienia</DialogTitle>
+        <DialogTitle>{t("title")}</DialogTitle>
       </DialogHeader>
 
       <div className={"flex flex-col gap-4 w-full"}>
         <div className={"flex flex-row gap-2 items-center"}>
           <Volume1Icon className={"size-6"} />
-          Efekty dźwiękowe w aplikacji
+          {t("sounds")}
         </div>
 
         <div className={"flex items-center gap-3"}>
           <Slider
-            aria-label={"Głośność efektów"}
+            aria-label={t("soundsVolume")}
             value={[tempVolumeLevel]}
             onValueChange={(value) => {
               setTempVolumeLevel(value as number);
@@ -86,32 +93,31 @@ export const PreferencesDialogContent = () => {
 
         <div className={"flex flex-row gap-2 items-center mt-4"}>
           <MusicIcon className={"size-6"} />
-          Muzyka w aplikacji
+          {t("music")}
         </div>
 
         <MusicPreferenceSlider />
 
+        <LanguagePreferenceSelect />
+
         <div className={"flex flex-row gap-2 items-center mt-4"}>
           <SunIcon className={"size-6"} />
-          Motyw
+          {t("theme")}
         </div>
 
         <Select
           value={theme}
-          itemToStringLabel={(item) => {
-            const found = items.find((i) => i.value === item);
-            return found ? found.label : "";
-          }}
+          itemToStringLabel={(theme) => t(`themes.${theme}`)}
           onValueChange={(theme) => setTheme(theme ?? "system")}
         >
-          <SelectTrigger className="w-45">
-            <SelectValue placeholder="Motyw" />
+          <SelectTrigger className="w-45" aria-label={t("theme")}>
+            <SelectValue placeholder={t("theme")} />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
+              {THEMES.map((theme) => (
+                <SelectItem key={theme} value={theme}>
+                  {t(`themes.${theme}`)}
                 </SelectItem>
               ))}
             </SelectGroup>
@@ -120,7 +126,7 @@ export const PreferencesDialogContent = () => {
 
         <div className={"flex flex-row gap-2 items-center mt-4"}>
           <ThumbsUpIcon className={"size-6"} />
-          Retrospektywa
+          {t("retro")}
         </div>
 
         <div className={"flex flex-row gap-2 items-center"}>
@@ -130,7 +136,7 @@ export const PreferencesDialogContent = () => {
             onCheckedChange={(checked) => setAutoReadyAfterVoting(checked)}
           />
           <Label htmlFor="auto-ready" className={"ml-2"}>
-            Automatyczna gotowość po zagłosowaniu na tematy
+            {t("autoReadyAfterVoting")}
           </Label>
         </div>
 
@@ -141,7 +147,7 @@ export const PreferencesDialogContent = () => {
             onCheckedChange={(checked) => setAutoReadyAfterDraw(checked)}
           />
           <Label htmlFor="auto-ready-draw" className={"ml-2"}>
-            Automatyczna gotowość po wylosowaniu na maszynie losującej
+            {t("autoReadyAfterDraw")}
           </Label>
         </div>
 
@@ -149,20 +155,63 @@ export const PreferencesDialogContent = () => {
       </div>
 
       <DialogFooter>
-        <DialogClose render={<Button variant={"outline"}>Zamknij</Button>} />
+        <DialogClose
+          render={<Button variant={"outline"}>{t("common:close")}</Button>}
+        />
       </DialogFooter>
     </DialogContent>
   );
 };
 
+const LanguagePreferenceSelect = () => {
+  const { t } = useTranslation("settings");
+  const { preference, setPreference } = useLanguageStore();
+
+  const getLabel = (preference: LanguagePreference) =>
+    preference === "system" ? t("languageSystem") : LANGUAGE_NAMES[preference];
+
+  return (
+    <>
+      <div className={"flex flex-row gap-2 items-center mt-4"}>
+        <LanguagesIcon className={"size-6"} />
+        {t("language")}
+      </div>
+
+      <Select
+        value={preference}
+        itemToStringLabel={getLabel}
+        onValueChange={(preference) => {
+          setPreference(preference ?? "system").catch(() =>
+            toast.error(t("languageError")),
+          );
+        }}
+      >
+        <SelectTrigger className="w-45" aria-label={t("language")}>
+          <SelectValue placeholder={t("language")} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {LANGUAGE_PREFERENCES.map((preference) => (
+              <SelectItem key={preference} value={preference}>
+                {getLabel(preference)}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </>
+  );
+};
+
 const AnalyticsPreference = () => {
+  const { t } = useTranslation("settings");
   const { consent, setConsent } = useAnalyticsConsentStore();
 
   return (
     <>
       <div className={"flex flex-row gap-2 items-center mt-4"}>
         <ChartColumnIcon className={"size-6"} />
-        Prywatność
+        {t("privacy")}
       </div>
 
       <div className={"flex flex-row gap-2 items-center"}>
@@ -179,7 +228,7 @@ const AnalyticsPreference = () => {
           htmlFor="analytics-consent"
           className={"ml-2"}
         >
-          Statystyki użycia aplikacji (cookies Google Analytics)
+          {t("analytics")}
         </Label>
       </div>
     </>
@@ -187,6 +236,7 @@ const AnalyticsPreference = () => {
 };
 
 export const MusicPreferenceSlider = () => {
+  const { t } = useTranslation("settings");
   const { musicVolumeLevel, setMusicVolumeLevel } = usePreferencesStore();
   const [tempMusicVolumeLevel, setTempMusicVolumeLevel] =
     useState(musicVolumeLevel);
@@ -195,7 +245,7 @@ export const MusicPreferenceSlider = () => {
   return (
     <div className={"flex items-center gap-3"}>
       <Slider
-        aria-label={"Głośność muzyki"}
+        aria-label={t("musicVolume")}
         value={[tempMusicVolumeLevel]}
         onValueChange={(value) => {
           setTempMusicVolumeLevel(value as number);

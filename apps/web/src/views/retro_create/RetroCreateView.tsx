@@ -2,6 +2,7 @@ import { reorder } from "@atlaskit/pragmatic-drag-and-drop/reorder";
 import { EraserIcon, PlusIcon, RefreshCwIcon, Share2Icon } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 import { MAX_COLUMNS } from "shared/model/limits";
 import type { RetroCreateRequest } from "shared/model/retro/retro.request";
@@ -47,6 +48,7 @@ interface RawColumn {
 }
 
 export const RetroCreateView: React.FC = () => {
+  const { t } = useTranslation(["retro", "common"]);
   const [clicked, setClicked] = useState(false);
   const teamId = new URLSearchParams(location.search).get("teamId") ?? "";
   const { user } = useUser();
@@ -159,24 +161,21 @@ export const RetroCreateView: React.FC = () => {
         navigator.clipboard
           ?.writeText(retroUrl)
           .then(() => {
-            toast.success("Retro gotowe. Link do pokoju jest w schowku.", {
+            toast.success(t("create.started"), {
               duration: 4000,
             });
           })
           .catch(() => {
-            toast.success(
-              "Retro gotowe. Wyślij zespołowi link z paska adresu.",
-              {
-                duration: 4000,
-              },
-            );
+            toast.success(t("create.startedNotCopied"), {
+              duration: 4000,
+            });
           });
 
         navigate(`/retro/${retro.data.id}`);
       })
       .catch((e) => {
         console.log(e);
-        toast.error("Wystąpił błąd");
+        toast.error(t("common:error"));
         setClicked(false);
         navigate("/");
       });
@@ -206,7 +205,7 @@ export const RetroCreateView: React.FC = () => {
     return (
       <>
         <Navbar />
-        Ładowanie…
+        {t("common:loading")}
       </>
     );
   }
@@ -216,7 +215,9 @@ export const RetroCreateView: React.FC = () => {
       <Navbar />
       <ResponsivePageLayout>
         <PageCard>
-          <PageCardHeader>Retrospektywa zespołu {team.name}</PageCardHeader>
+          <PageCardHeader>
+            {t("create.title", { team: team.name })}
+          </PageCardHeader>
 
           <PageCardContent>
             <AvatarGroup className="mb-2 sm:mb-4">
@@ -238,7 +239,7 @@ export const RetroCreateView: React.FC = () => {
             <WarmupChooser warmup={warmup} onChange={setWarmup} />
 
             <section className="mt-4 flex flex-col gap-2">
-              <h2 className="font-medium">Szablon</h2>
+              <h2 className="font-medium">{t("create.template")}</h2>
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Button
@@ -247,7 +248,7 @@ export const RetroCreateView: React.FC = () => {
                     onClick={() => randomizeTemplate()}
                   >
                     <RefreshCwIcon />
-                    Losuj szablon
+                    {t("create.randomizeTemplate")}
                   </Button>
 
                   <Button
@@ -257,7 +258,7 @@ export const RetroCreateView: React.FC = () => {
                     variant={"destructive"}
                   >
                     <EraserIcon />
-                    Wyczyść szablon
+                    {t("create.clearTemplate")}
                   </Button>
                 </div>
 
@@ -267,7 +268,7 @@ export const RetroCreateView: React.FC = () => {
                   onClick={onAddColumn}
                 >
                   <PlusIcon />
-                  Nowa kolumna
+                  {t("create.addColumn")}
                 </Button>
               </div>
 
@@ -312,11 +313,9 @@ export const RetroCreateView: React.FC = () => {
               onClick={onCreateRetroClick}
             >
               <Share2Icon />
-              Rozpocznij retrospektywę
+              {t("create.start")}
             </Button>
-            <span className={"text-sm mx-auto"}>
-              (link zostanie skopiowany do schowka)
-            </span>
+            <span className={"text-sm mx-auto"}>{t("create.startHint")}</span>
           </PageCardContent>
         </PageCard>
       </ResponsivePageLayout>

@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { ReflectionCard, Role, Team } from "generated/prisma/client";
+import { DEFAULT_LANGUAGE, type Language } from "shared/model/language";
 import { ReflectionCardRequest } from "shared/model/team/reflectionCard.request";
 import {
   EditTeamInviteRequest,
@@ -18,6 +19,7 @@ import { JWTUser } from "src/auth/jwt/JWTUser";
 import { PrismaService } from "src/prisma/prisma.service";
 import { RetroGateway } from "../retro/application/retro.gateway";
 import { TeamSocketAccessService } from "../security/team-socket-access.service";
+import { DEFAULT_COLUMN_NAMES } from "./default-board";
 
 @Injectable()
 export class TeamService {
@@ -43,7 +45,7 @@ export class TeamService {
       },
     });
 
-    await this.createTeamBoard(team.id);
+    await this.createTeamBoard(team.id, createTeamDto.language);
 
     return team;
   }
@@ -405,36 +407,22 @@ export class TeamService {
     }
   }
 
-  private async createTeamBoard(teamId: string) {
-    const backlogId = uuid();
+  private async createTeamBoard(
+    teamId: string,
+    language: Language = DEFAULT_LANGUAGE,
+  ) {
+    const columns = DEFAULT_COLUMN_NAMES[language].map((name, order) => ({
+      id: uuid(),
+      name,
+      order,
+    }));
 
     await this.prismaService.board.create({
       data: {
         team_id: teamId,
-        default_column_id: backlogId,
+        default_column_id: columns[0].id,
         BoardColumns: {
-          create: [
-            {
-              id: backlogId,
-              name: "Do zrobienia",
-              order: 0,
-            },
-            {
-              id: uuid(),
-              name: "W trakcie",
-              order: 1,
-            },
-            {
-              id: uuid(),
-              name: "Wstrzymane",
-              order: 2,
-            },
-            {
-              id: uuid(),
-              name: "Zrobione",
-              order: 3,
-            },
-          ],
+          create: columns,
         },
       },
     });

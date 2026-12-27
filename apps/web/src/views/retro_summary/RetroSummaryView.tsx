@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import type { RetroDetailsResponse } from "shared/model/retro/retro.response";
 import { RetroService } from "@/api/Retro.service";
@@ -18,6 +19,7 @@ import { AttendanceSection } from "./components/AttendanceSection";
 import { ColumnsSection } from "./components/ColumnsSection";
 
 export const RetroSummaryView = () => {
+  const { t } = useTranslation(["archive", "common"]);
   const { retroId } = useParams<{ retroId: string }>();
   const [retro, setRetro] = useState<RetroDetailsResponse | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
@@ -42,7 +44,11 @@ export const RetroSummaryView = () => {
         <PageCard className="max-w-6xl">
           <PageCardHeader className={"flex flex-wrap items-baseline gap-x-3"}>
             <span data-testid="summary-header">
-              Retro {retro && dayjs(retro.date).format("DD.MM.YYYY")}
+              {t("summary.title", {
+                date: retro
+                  ? dayjs(retro.date).format(t("common:dateFormat"))
+                  : "",
+              })}
             </span>
             {team && (
               <span className={"text-base font-normal opacity-85"}>
@@ -55,7 +61,7 @@ export const RetroSummaryView = () => {
             {retro ? (
               <RetroSummary retro={retro} />
             ) : hasFailed ? (
-              <p className={"m-0 text-center"}>Nie udało się wczytać retro.</p>
+              <p className={"m-0 text-center"}>{t("summary.loadError")}</p>
             ) : (
               <Spinner className={"size-10 self-center"} />
             )}
@@ -67,15 +73,16 @@ export const RetroSummaryView = () => {
 };
 
 const RetroSummary = ({ retro }: { retro: RetroDetailsResponse }) => {
+  const { t } = useTranslation("archive");
   const navigate = useNavigate();
   const { archive } = retro;
 
   if (!archive) {
     return (
       <div className={"flex flex-col items-center gap-4"}>
-        <p className={"m-0"}>To retro jeszcze trwa.</p>
+        <p className={"m-0"}>{t("summary.stillRunning")}</p>
         <Button onClick={() => navigate(`/retro/${retro.id}/reflection`)}>
-          Dołącz do retro
+          {t("summary.join")}
         </Button>
       </div>
     );
@@ -99,7 +106,7 @@ const RetroSummary = ({ retro }: { retro: RetroDetailsResponse }) => {
         className={"self-end"}
         onClick={() => navigate(`/team/${retro.team_id}/board`)}
       >
-        Powrót do listy zadań
+        {t("summary.backToBoard")}
       </Button>
     </>
   );

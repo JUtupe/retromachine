@@ -13,6 +13,7 @@ import React, {
   useState,
   useTransition,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import type { RetroResponse } from "shared/model/retro/retro.response";
 import { UserInTeamResponse } from "shared/model/user/user.response";
@@ -58,6 +59,7 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
   teamId,
   openReflectionCardsShelfClick,
 }) => {
+  const { t } = useTranslation(["team", "common"]);
   const navigate = useNavigate();
   const { role } = useTeamRole(teamId);
   const [retros, setRetros] = useState<RetroResponse[]>([]);
@@ -130,7 +132,7 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
               onClick={() => navigate(`/team/${teamId}/edit`)}
               size="sm"
             >
-              Edytuj
+              {t("common:edit")}
               <PencilIcon className={"size-4"} />
             </Button>
           )}
@@ -140,7 +142,7 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
             onClick={() => navigate(`/team/${teamId}/archive`)}
             size="sm"
           >
-            Archiwum
+            {t("card.archive")}
             <ArchiveIcon />
           </Button>
           <Button
@@ -149,7 +151,7 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
             onClick={() => openReflectionCardsShelfClick()}
             size="sm"
           >
-            Wrzutki
+            {t("card.notes")}
             <FilePlusIcon className={"size-4"} />
           </Button>
 
@@ -163,10 +165,10 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
                     size="icon"
                     className="max-sm:w-auto"
                   >
-                    <span className="sr-only">Wylosuj osobę</span>
+                    <span className="sr-only">{t("card.drawPerson")}</span>
                     <SlotMachineIcon className={"size-4"} />
                     <span aria-hidden className="sm:hidden">
-                      Losuj
+                      {t("card.drawPersonShort")}
                     </span>
                   </Button>
                 }
@@ -195,9 +197,9 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
                 aria-hidden
                 className={"size-2 animate-pulse rounded-full bg-destructive"}
               />
-              Na antenie
+              {t("card.onAir")}
             </span>
-            Retro w trakcie
+            {t("card.retroInProgress")}
           </Button>
         )}
 
@@ -208,7 +210,7 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
             onClick={() => navigate(`/retro/create?teamId=${teamId}`)}
           >
             <PlusIcon className={"min-size-6 size-6"} />
-            Nowe retro
+            {t("card.newRetro")}
           </Button>
         )}
 
@@ -219,7 +221,7 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
           onClick={() => navigate(`/team/${teamId}/board`)}
         >
           <ClipboardIcon className={"min-size-6 size-6"} />
-          Lista zadań
+          {t("card.taskList")}
         </Button>
 
         <Button
@@ -229,7 +231,7 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
           onClick={() => navigate(`/${teamId}/poker`)}
         >
           <SpadeIcon className={"min-size-6 size-6"} />
-          Planning Poker
+          {t("card.planningPoker")}
         </Button>
       </div>
     </div>
@@ -243,6 +245,7 @@ type SlotMachineDialogContentProps = {
 const SlotMachineDialogContent: React.FC<SlotMachineDialogContentProps> = ({
   teamUsers,
 }) => {
+  const { t } = useTranslation(["team", "common"]);
   const [isDrawing, startDrawingTransition] = useTransition();
 
   const slotMachineRef = useRef<SlotMachineRef>(null);
@@ -277,10 +280,8 @@ const SlotMachineDialogContent: React.FC<SlotMachineDialogContentProps> = ({
   return (
     <DialogContent showCloseButton={false} className={"sm:max-w-150"}>
       <DialogHeader>
-        <DialogTitle>Losowanie</DialogTitle>
-        <DialogDescription>
-          Wybierz losowego członka zespołu, wystarczy pociągnąć za dźwignię
-        </DialogDescription>
+        <DialogTitle>{t("draw.title")}</DialogTitle>
+        <DialogDescription>{t("draw.description")}</DialogDescription>
       </DialogHeader>
 
       <SlotMachine
@@ -316,8 +317,8 @@ const SlotMachineDialogContent: React.FC<SlotMachineDialogContentProps> = ({
       </div>
 
       <div className={"mt-2 gap-2"}>
-        <h3 className={"font-semibold"}>Ustawienia losowania</h3>
-        <p>wybierz kto jest brany pod uwagę w losowaniu</p>
+        <h3 className={"font-semibold"}>{t("draw.settings")}</h3>
+        <p>{t("draw.settingsHint")}</p>
 
         <div className={"flex flex-row flex-wrap gap-2 mt-2"}>
           {teamUsers.map((user) => {
@@ -357,7 +358,7 @@ const SlotMachineDialogContent: React.FC<SlotMachineDialogContentProps> = ({
 
       <DialogFooter>
         <DialogClose
-          render={<Button variant={"destructive"}>Zamknij</Button>}
+          render={<Button variant={"destructive"}>{t("common:close")}</Button>}
         />
       </DialogFooter>
     </DialogContent>

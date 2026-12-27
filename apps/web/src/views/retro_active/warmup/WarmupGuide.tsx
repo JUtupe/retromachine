@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   WARMUP_GAMES,
   type WarmupGameId,
@@ -5,7 +6,6 @@ import {
 } from "shared/model/warmup/warmup";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { WARMUP_CHANNELS } from "./warmupChannels";
 
 interface WarmupGuideProps {
   warmup: WarmupState;
@@ -21,6 +21,7 @@ export function WarmupGuide({
   getPerson,
   onToggleSkip,
 }: WarmupGuideProps) {
+  const { t } = useTranslation("warmup");
   const isBusy = status === "drawing" || status === "playing";
   const currentGame = status === "drawing" ? null : gameId;
 
@@ -30,14 +31,12 @@ export function WarmupGuide({
       className="rounded-lg bg-note p-4 text-note-foreground shadow-sm"
     >
       <h2 id="warmup-guide-title" className="font-bold text-xl leading-tight">
-        Program na dziś
+        {t("guide.title")}
       </h2>
-      <p className="mb-2 text-muted-foreground text-sm">
-        Przed losowaniem możesz skreślić jeden program.
-      </p>
+      <p className="mb-2 text-muted-foreground text-sm">{t("guide.hint")}</p>
       <ol className="grid gap-x-6 md:max-xl:grid-flow-col md:max-xl:grid-cols-2 md:max-xl:grid-rows-4">
         {WARMUP_GAMES.map(({ id }, index) => {
-          const { name, description } = WARMUP_CHANNELS[id];
+          const name = t(`channels.${id}.name`);
           const skippers = Object.keys(skippedGames).filter(
             (userId) => skippedGames[userId] === id,
           );
@@ -75,20 +74,27 @@ export function WarmupGuide({
                 </span>
                 <span className="block text-muted-foreground text-xs leading-snug">
                   {isSkipped
-                    ? `Skreśla: ${skippers.map((userId) => getPerson(userId).name).join(", ")}`
-                    : description}
+                    ? t("guide.skippedBy", {
+                        names: skippers
+                          .map((userId) => getPerson(userId).name)
+                          .join(", "),
+                      })
+                    : t(`channels.${id}.description`)}
                 </span>
               </span>
               <Button
                 variant="outline"
                 size="sm"
                 aria-pressed={isSkippedByMe}
-                aria-label={`${isSkippedByMe ? "Przywróć" : "Skreśl"}: ${name}`}
+                aria-label={t(
+                  isSkippedByMe ? "guide.restoreGame" : "guide.skipGame",
+                  { name },
+                )}
                 data-testid={`warmup-skip-${id}`}
                 disabled={isBusy}
                 onClick={() => onToggleSkip(id)}
               >
-                {isSkippedByMe ? "Przywróć" : "Skreśl"}
+                {t(isSkippedByMe ? "guide.restore" : "guide.skip")}
               </Button>
             </li>
           );

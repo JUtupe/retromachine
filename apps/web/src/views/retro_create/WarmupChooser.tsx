@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   isWarmupGameId,
   WARMUP_GAMES,
@@ -13,17 +14,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { WARMUP_CHANNELS } from "@/views/retro_active/warmup/warmupChannels";
 
 interface Props {
   warmup: WarmupSelection;
   onChange: (warmup: WarmupSelection) => void;
 }
 export function WarmupChooser({ warmup, onChange }: Props) {
+  const { t } = useTranslation(["retro", "warmup"]);
   const isWarmupSelected = warmup.mode === "selected";
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-medium">Rozgrzewka</h2>
+      <h2 className="font-medium">{t("create.warmup.title")}</h2>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Button
           type="button"
@@ -33,8 +34,10 @@ export function WarmupChooser({ warmup, onChange }: Props) {
           className="h-full min-h-16 flex-col items-start gap-1 whitespace-normal p-3 text-left"
           onClick={() => onChange({ mode: "none" })}
         >
-          <span className="font-medium">Bez rozgrzewki</span>
-          <span className="text-xs opacity-75">Pomiń rozgrzewkę</span>
+          <span className="font-medium">{t("create.warmup.none")}</span>
+          <span className="text-xs opacity-75">
+            {t("create.warmup.noneHint")}
+          </span>
         </Button>
 
         <Button
@@ -45,9 +48,9 @@ export function WarmupChooser({ warmup, onChange }: Props) {
           className="h-full min-h-16 flex-col items-start gap-1 whitespace-normal p-3 text-left"
           onClick={() => onChange({ mode: "deferred-random" })}
         >
-          <span className="font-medium">Losuj po starcie</span>
+          <span className="font-medium">{t("create.warmup.random")}</span>
           <span className="text-xs opacity-75">
-            Telewizor wylosuje minigrę dla całego zespołu
+            {t("create.warmup.randomHint")}
           </span>
         </Button>
 
@@ -68,17 +71,19 @@ export function WarmupChooser({ warmup, onChange }: Props) {
               }
             }}
             itemToStringLabel={(gameId) =>
-              isWarmupGameId(gameId) ? WARMUP_CHANNELS[gameId].name : ""
+              isWarmupGameId(gameId) ? t(`warmup:channels.${gameId}.name`) : ""
             }
           >
             <SelectTrigger
               id="warmup-select"
               className="relative h-full min-h-16 w-full flex-col items-start justify-center gap-2 border-0 bg-transparent p-3 pr-8 text-left text-inherit shadow-none hover:bg-transparent focus-visible:ring-0 [&>svg]:absolute [&>svg]:top-3 [&>svg]:right-3"
               data-testid="warmup-select"
-              aria-label="Wybierz rozgrzewkę"
+              aria-label={t("create.warmup.select")}
             >
               <span className="flex w-full flex-col gap-2">
-                <span className="text-sm font-medium">Wybierz rozgrzewkę</span>
+                <span className="text-sm font-medium">
+                  {t("create.warmup.select")}
+                </span>
                 <SelectValue
                   className="min-h-4 w-full flex-none"
                   placeholder="-"
@@ -89,7 +94,7 @@ export function WarmupChooser({ warmup, onChange }: Props) {
               <SelectGroup>
                 {WARMUP_GAMES.map(({ id }) => (
                   <SelectItem key={id} value={id}>
-                    {WARMUP_CHANNELS[id].name}
+                    {t(`warmup:channels.${id}.name`)}
                   </SelectItem>
                 ))}
               </SelectGroup>

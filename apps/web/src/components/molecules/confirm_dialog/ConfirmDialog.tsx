@@ -1,4 +1,5 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +23,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirmed,
   onDismiss,
 }) => {
+  const { t } = useTranslation("common");
+
   return (
     <Dialog
       open
@@ -48,7 +51,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             size={"lg"}
             onClick={onDismiss}
           >
-            Nie
+            {t("no")}
           </Button>
 
           <Button
@@ -58,7 +61,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             autoFocus
             onClick={onConfirmed}
           >
-            Tak
+            {t("yes")}
           </Button>
         </DialogFooter>
       </DialogContent>

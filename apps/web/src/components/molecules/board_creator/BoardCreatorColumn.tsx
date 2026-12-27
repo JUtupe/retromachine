@@ -6,6 +6,7 @@ import {
 import { preventUnhandled } from "@atlaskit/pragmatic-drag-and-drop/prevent-unhandled";
 import { GripVerticalIcon, TrashIcon } from "lucide-react";
 import React, { RefObject, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   MAX_COLUMN_DESCRIPTION_LENGTH,
   MAX_COLUMN_NAME_LENGTH,
@@ -54,6 +55,8 @@ export const BoardCreatorColumnDisplay = ({
   innerRef?: RefObject<HTMLDivElement | null>;
   handleRef?: RefObject<HTMLDivElement | null>;
 }) => {
+  const { t } = useTranslation("components");
+
   return (
     <div ref={outerRef} className="flex flex-shrink-0 flex-row gap-2">
       <div
@@ -86,13 +89,13 @@ export const BoardCreatorColumnDisplay = ({
                 desc: desc,
               });
             }}
-            placeholder="Nazwa kolumny"
-            aria-label="Nazwa kolumny"
+            placeholder={t("column.name")}
+            aria-label={t("column.name")}
           />
 
           <Button
             data-testid={"remove-column"}
-            aria-label={"Usuń kolumnę"}
+            aria-label={t("column.remove")}
             size={"icon"}
             variant={"destructive"}
             onClick={onDelete}
@@ -112,7 +115,7 @@ export const BoardCreatorColumnDisplay = ({
                 desc: e.target.value,
               })
             }
-            placeholder="Opis"
+            placeholder={t("column.description")}
             className="min-h-20 resize-none"
           />
         )}

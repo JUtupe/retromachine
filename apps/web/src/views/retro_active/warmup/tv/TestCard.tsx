@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 const GRID_COLUMNS = Array.from({ length: 11 }, (_, index) => index * 40);
 const GRID_ROWS = Array.from({ length: 8 }, (_, index) => 10 + index * 40);
 const BARS = ["#fbf3e2", "#e2a73a", "#9fd8c6", "#2a7d6c", "#c24e26", "#6f4529"];
@@ -9,10 +11,11 @@ interface TestCardProps {
 
 /** What the TV shows before the first draw. */
 export function TestCard({ presentCount, teamCount }: TestCardProps) {
+  const { t } = useTranslation("warmup");
   const presence =
     teamCount > presentCount
-      ? `W pokoju: ${presentCount} z ${teamCount}`
-      : `W pokoju: ${presentCount}`;
+      ? t("testCard.presentOfTeam", { present: presentCount, team: teamCount })
+      : t("testCard.present", { present: presentCount });
 
   return (
     <svg
@@ -20,7 +23,7 @@ export function TestCard({ presentCount, teamCount }: TestCardProps) {
       preserveAspectRatio="xMidYMid slice"
       className="block size-full"
       role="img"
-      aria-label={`Obraz kontrolny. Zaraz zaczynamy. ${presence}`}
+      aria-label={t("testCard.label", { presence })}
       data-testid="warmup-test-card"
     >
       <rect width="400" height="300" fill="#8f8371" />
@@ -59,10 +62,10 @@ export function TestCard({ presentCount, teamCount }: TestCardProps) {
       />
       <g textAnchor="middle" fill="#2a1d14" fontSize="14" fontWeight="500">
         <text x="200" y="66">
-          Zaraz zaczynamy
+          {t("testCard.startingSoon")}
         </text>
         <text x="200" y="189" fill="#ffe1a0" fontSize="25" fontWeight="700">
-          Rozgrzewka
+          {t("title")}
         </text>
         <text x="200" y="238">
           {presence}

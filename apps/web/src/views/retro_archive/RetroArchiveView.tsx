@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useParams } from "react-router";
 import type { RetroResponse } from "shared/model/retro/retro.response";
 import { RetroService } from "@/api/Retro.service";
@@ -17,6 +18,7 @@ import { RetroTape } from "@/views/retro_archive/components/RetroTape";
 const tapeColors: CassetteColor[] = ["teal", "mustard", "tangerine"];
 
 export const RetroArchiveView = () => {
+  const { t } = useTranslation("archive");
   const { teamId } = useParams<{ teamId: string }>();
   const team = useTeam(teamId ?? "");
   const [retros, setRetros] = useState<RetroResponse[]>([]);
@@ -43,7 +45,8 @@ export const RetroArchiveView = () => {
       <ResponsivePageLayout>
         <PageCard className="max-w-6xl">
           <PageCardHeader className={"text-2xl"} data-testid="archive-header">
-            Archiwum{team ? ` · ${team.name}` : ""}
+            {t("title")}
+            {team ? ` · ${team.name}` : ""}
           </PageCardHeader>
 
           {isLoaded && retros.length === 0 && (
@@ -52,10 +55,8 @@ export const RetroArchiveView = () => {
                 data-testid="archive-empty"
                 className={"shadow-none"}
                 illustration={"crate"}
-                title={"Pusta skrzynka"}
-                description={
-                  "Po zakończeniu retro znajdziesz tu jego podsumowanie: karty, głosy i action pointy."
-                }
+                title={t("empty.title")}
+                description={t("empty.description")}
               />
             </PageCardContent>
           )}

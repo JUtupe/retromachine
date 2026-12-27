@@ -12,6 +12,8 @@ export default defineConfig({
   reporter: process.env.CI ? "list" : "html",
   use: {
     baseURL: "http://localhost:8080",
+    // The specs look for the Polish texts.
+    locale: "pl-PL",
     trace: "on-first-retry",
   },
   timeout: 30_000,

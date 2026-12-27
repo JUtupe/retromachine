@@ -1,5 +1,6 @@
 import { AxiosError } from "axios";
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { TeamResponse } from "shared/model/team/team.response";
 import { toast } from "sonner";
@@ -9,8 +10,10 @@ import { TeamService } from "@/api/Team.service";
 import { AnimatedBackground } from "@/components/organisms/animated_background/AnimatedBackground";
 import Navbar from "@/components/organisms/navbar/Navbar";
 import { Button } from "@/components/ui/button";
+import { i18n } from "@/i18n";
 
 export const InviteView: React.FC = () => {
+  const { t } = useTranslation(["auth", "common"]);
   const { inviteKey } = useParams<{ inviteKey: string }>();
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamResponse>();
@@ -26,7 +29,7 @@ export const InviteView: React.FC = () => {
       })
       .catch((e) => {
         if ((e as AxiosError)?.response?.status === 400) {
-          toast.error("Jesteś już członkiem tego zespołu");
+          toast.error(i18n.t("auth:invite.alreadyMember"));
         } else {
           navigate("/404");
         }
@@ -58,7 +61,7 @@ export const InviteView: React.FC = () => {
           });
       })
       .catch(() => {
-        toast.error("Nie udało się dołączyć do zespołu");
+        toast.error(t("invite.joinError"));
       });
   };
 
@@ -75,21 +78,22 @@ export const InviteView: React.FC = () => {
         >
           <div className={"bg-walnut px-5 py-4 text-secondary-foreground"}>
             <h1 id={"invite-title"} className={"m-0 text-lg font-semibold"}>
-              Zaproszenie do zespołu
+              {t("invite.title")}
             </h1>
           </div>
 
           <div className={"flex flex-col items-center gap-4 p-6 text-center"}>
             {team === undefined && (
-              <span className={"text-muted-foreground"}>Ładowanie…</span>
+              <span className={"text-muted-foreground"}>
+                {t("common:loading")}
+              </span>
             )}
             {team && (
               <>
-                <p className={"m-0"}>Dołączasz do zespołu</p>
+                <p className={"m-0"}>{t("invite.joining")}</p>
                 <p className={"m-0 text-3xl font-semibold"}>{team.name}</p>
                 <p className={"m-0 text-sm text-muted-foreground"}>
-                  Po dołączeniu zobaczysz tablicę zadań zespołu, a jeśli trwa
-                  retro, od razu do niego trafisz.
+                  {t("invite.description")}
                 </p>
 
                 <Button
@@ -98,7 +102,7 @@ export const InviteView: React.FC = () => {
                   onClick={onJoinTeamPress}
                   data-testid={"join-team-button"}
                 >
-                  Dołącz do zespołu
+                  {t("invite.join")}
                 </Button>
               </>
             )}

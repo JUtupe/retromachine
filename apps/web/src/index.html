@@ -28,14 +28,18 @@
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="manifest" href="/site.webmanifest" />
     <script>
-      // Hide the prerendered landing page for returning users before the app
-      // mounts (it would otherwise flash before the dashboard renders).
+      // Hide the prerendered page before the app mounts when it would only
+      // flash: for returning users, who get the dashboard, and for people who
+      // do not use the app in Polish (see useLanguageStore.ts).
       try {
-        if (localStorage.getItem("Bearer")) document.documentElement.dataset.auth = "1";
+        const language = localStorage.getItem("retromachina:language") || navigator.language;
+        if (localStorage.getItem("Bearer") || !/^pl/i.test(language)) {
+          document.documentElement.dataset.hidePrerendered = "1";
+        }
       } catch (_) {}
     </script>
     <style>
-      html[data-auth] [data-prerendered] { display: none; }
+      html[data-hide-prerendered] [data-prerendered] { display: none; }
     </style>
     <script type="application/ld+json">
       {

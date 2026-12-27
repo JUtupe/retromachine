@@ -1,9 +1,9 @@
 import { CircleHelpIcon } from "lucide-react";
 import type React from "react";
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { RoomState } from "shared/model/retro/stages";
 import { cn } from "@/lib/utils";
-import { STAGE_INFO } from "./stages";
 
 interface StageHelpProps {
   roomState: RoomState;
@@ -20,9 +20,10 @@ export const StageHelp: React.FC<StageHelpProps> = ({
   roomState,
   className,
 }) => {
+  const { t } = useTranslation("retro");
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const stage = STAGE_INFO[roomState];
+  const stageName = t(`stages.${roomState}.name`);
 
   return (
     <div
@@ -59,12 +60,12 @@ export const StageHelp: React.FC<StageHelpProps> = ({
           }
         >
           <CircleHelpIcon aria-hidden="true" className={"size-4"} />
-          <span>{stage.name}</span>
+          <span>{stageName}</span>
         </button>
 
         <section
           id={panelId}
-          aria-label={`Pomoc: ${stage.name}`}
+          aria-label={t("stageHelp.label", { stage: stageName })}
           data-testid="stage-help-content"
           inert={!open}
           className={cn(
@@ -72,16 +73,16 @@ export const StageHelp: React.FC<StageHelpProps> = ({
             open && "pointer-events-auto shadow-lg",
           )}
         >
-          <h2 className={"m-0 mb-2 text-base font-semibold"}>{stage.name}</h2>
+          <h2 className={"m-0 mb-2 text-base font-semibold"}>{stageName}</h2>
           <dl
             className={"m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm"}
           >
-            <dt className={"font-semibold"}>Ty</dt>
-            <dd className={"m-0"}>{stage.you}</dd>
-            <dt className={"font-semibold"}>Prowadzący</dt>
-            <dd className={"m-0"}>{stage.facilitator}</dd>
-            <dt className={"font-semibold"}>Wskazówka</dt>
-            <dd className={"m-0"}>{stage.tip}</dd>
+            <dt className={"font-semibold"}>{t("stageHelp.you")}</dt>
+            <dd className={"m-0"}>{t(`stages.${roomState}.you`)}</dd>
+            <dt className={"font-semibold"}>{t("stageHelp.facilitator")}</dt>
+            <dd className={"m-0"}>{t(`stages.${roomState}.facilitator`)}</dd>
+            <dt className={"font-semibold"}>{t("stageHelp.tip")}</dt>
+            <dd className={"m-0"}>{t(`stages.${roomState}.tip`)}</dd>
           </dl>
         </section>
       </div>

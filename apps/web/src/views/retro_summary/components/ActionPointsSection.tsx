@@ -1,4 +1,5 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import type {
   RetroArchive,
   RetroArchiveActionPoint,
@@ -19,42 +20,46 @@ interface ActionPointsSectionProps {
 export const ActionPointsSection: React.FC<ActionPointsSectionProps> = ({
   source,
   actionPoints,
-}) => (
-  <SummarySection
-    title={"Action pointy"}
-    hint={
-      source === "snapshot"
-        ? "Tak, jak je zapisano na koniec retro. Zmiany na tablicy ich nie ruszają."
-        : "Przebieg tego retro się nie zachował. To zadania z niego, które są dziś na tablicy."
-    }
-    data-testid="summary-action-points"
-  >
-    {actionPoints.length === 0 ? (
-      <p className={"m-0 text-sm text-muted-foreground"}>
-        Brak action pointów.
-      </p>
-    ) : (
-      <div className={"grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"}>
-        {sortByOwner(actionPoints).map(({ id, text, owner }) => (
-          <Card id={id} key={id}>
-            <CardContent text={text} />
-            <CardAuthor
-              author={
-                owner
-                  ? {
-                      id: owner.id,
-                      name: getPersonName(owner),
-                      avatar: owner.avatar_link ?? "",
-                    }
-                  : undefined
-              }
-            />
-          </Card>
-        ))}
-      </div>
-    )}
-  </SummarySection>
-);
+}) => {
+  const { t } = useTranslation("archive");
+
+  return (
+    <SummarySection
+      title={t("summary.actionPoints.title")}
+      hint={
+        source === "snapshot"
+          ? t("summary.actionPoints.fromSnapshot")
+          : t("summary.actionPoints.fromBoard")
+      }
+      data-testid="summary-action-points"
+    >
+      {actionPoints.length === 0 ? (
+        <p className={"m-0 text-sm text-muted-foreground"}>
+          {t("summary.actionPoints.empty")}
+        </p>
+      ) : (
+        <div className={"grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"}>
+          {sortByOwner(actionPoints).map(({ id, text, owner }) => (
+            <Card id={id} key={id}>
+              <CardContent text={text} />
+              <CardAuthor
+                author={
+                  owner
+                    ? {
+                        id: owner.id,
+                        name: getPersonName(owner, t),
+                        avatar: owner.avatar_link ?? "",
+                      }
+                    : undefined
+                }
+              />
+            </Card>
+          ))}
+        </div>
+      )}
+    </SummarySection>
+  );
+};
 
 /** One person's action points next to each other, those without an owner last. */
 const sortByOwner = (actionPoints: RetroArchiveActionPoint[]) => {

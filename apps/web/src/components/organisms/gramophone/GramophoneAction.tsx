@@ -1,6 +1,7 @@
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { Disc3Icon } from "lucide-react";
 import React, { createRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { GramophonePlayer } from "@/components/organisms/gramophone/GramophonePlayer";
 import { useVinylStopOnDrop } from "@/components/organisms/gramophone/useVinylStopOnDrop";
 import { Vinyl } from "@/components/organisms/gramophone/Vinyl";
@@ -12,6 +13,7 @@ import useClickOutside from "@/hooks/useClickOutside";
 import { cn } from "@/lib/utils";
 
 export const GramophoneAction: React.FC = () => {
+  const { t } = useTranslation("gramophone");
   const [isOpen, setIsOpen] = useState(false);
   const { currentVinyl, playVinyl, stopVinyl } = useGramophone();
 
@@ -21,7 +23,7 @@ export const GramophoneAction: React.FC = () => {
     <NavbarAction>
       <Button
         size={"icon"}
-        aria-label="Otwórz gramofon"
+        aria-label={t("open")}
         onClick={() => {
           setIsOpen(true);
         }}
@@ -58,6 +60,7 @@ const GramophoneModal: React.FC<{
   activeVinyl: Vinyl | null;
   onVinylChanged: (vinyl: Vinyl | null) => void;
 }> = ({ onDismiss, activeVinyl, onVinylChanged }) => {
+  const { t } = useTranslation("gramophone");
   const gramophonePopover = createRef<HTMLDivElement>();
 
   useClickOutside(gramophonePopover, onDismiss);
@@ -76,7 +79,7 @@ const GramophoneModal: React.FC<{
           <div
             className={"flex text-3xl font-harlow-solid-italic items-center"}
           >
-            Gramofon
+            {t("title")}
           </div>
 
           <GramophonePlayer

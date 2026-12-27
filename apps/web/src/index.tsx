@@ -5,8 +5,11 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/600.css";
 import { App } from "@/App";
 import "@/index.css";
+import { useLanguageStore } from "@/store/useLanguageStore";
 
 const container = document.getElementById("root");
 const root = createRoot(container!);
 
-root.render(<App />);
+// The first render needs the texts of the chosen language.
+const { preference, setPreference } = useLanguageStore.getState();
+void setPreference(preference).then(() => root.render(<App />));
