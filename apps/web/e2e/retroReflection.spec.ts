@@ -1,12 +1,6 @@
 import { expect, test } from "../playwright/fixtures";
-import {
-  createRetro,
-  createTeamWithMember,
-  joinRetro,
-} from "./helpers/retroSetup";
+import { joinRetro, startRetro } from "./helpers/retroSetup";
 import { ReflectionPage } from "./pages/ReflectionPage";
-
-test.use({ permissions: ["clipboard-write", "clipboard-read"] });
 
 test.describe("reflection", () => {
   test.describe.configure({ timeout: 90_000 });
@@ -14,11 +8,7 @@ test.describe("reflection", () => {
   let member: ReflectionPage;
 
   test.beforeEach(async ({ firstUser, secondUser }) => {
-    const { teamName } = await createTeamWithMember(
-      firstUser.page,
-      secondUser.page,
-    );
-    const retroId = await createRetro(firstUser.page, teamName);
+    const { retroId } = await startRetro(firstUser, secondUser);
     await joinRetro(secondUser.page, retroId);
     owner = new ReflectionPage(firstUser.page);
     member = new ReflectionPage(secondUser.page);

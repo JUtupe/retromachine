@@ -1,15 +1,8 @@
 import { expect, test } from "../playwright/fixtures";
-import {
-  createRetro,
-  createTeam,
-  createTeamWithMember,
-  joinRetro,
-} from "./helpers/retroSetup";
+import { joinRetro, startRetro } from "./helpers/retroSetup";
 import { DiscussPage } from "./pages/DiscussPage";
 import { HomePage } from "./pages/HomePage";
 import { VotePage } from "./pages/VotePage";
-
-test.use({ permissions: ["clipboard-write", "clipboard-read"] });
 
 /** Alpha: 2 votes, Beta: 1, Gamma: 0 -> discussion order Alpha, Beta, Gamma. */
 async function setupVoted(admin: VotePage) {
@@ -26,8 +19,7 @@ async function setupVoted(admin: VotePage) {
 test("starts with the most voted topic and orders the sidebar", async ({
   firstUser,
 }) => {
-  const { teamName } = await createTeam(firstUser.page);
-  await createRetro(firstUser.page, teamName);
+  await startRetro(firstUser);
   const admin = new VotePage(firstUser.page);
   await setupVoted(admin);
   await admin.gotoStage("discuss");
@@ -49,11 +41,7 @@ test("badge is shown only to voters of the topic", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
-  const retroId = await createRetro(firstUser.page, teamName);
+  const { retroId } = await startRetro(firstUser, secondUser);
   const admin = new VotePage(firstUser.page);
   await admin.createCard("Alpha", 0);
   await admin.createCard("Beta", 1);
@@ -86,11 +74,7 @@ test("action point lifecycle: create, edit, owner, unassign, delete", async ({
   firstUser,
   secondUser,
 }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
-  const retroId = await createRetro(firstUser.page, teamName);
+  const { retroId } = await startRetro(firstUser, secondUser);
   const admin = new VotePage(firstUser.page);
   await admin.createCard("Alpha", 0);
   await admin.gotoStage("group");
@@ -149,8 +133,7 @@ test("action point lifecycle: create, edit, owner, unassign, delete", async ({
 });
 
 test("shows only action points of the current topic", async ({ firstUser }) => {
-  const { teamName } = await createTeam(firstUser.page);
-  await createRetro(firstUser.page, teamName);
+  await startRetro(firstUser);
   const admin = new VotePage(firstUser.page);
   await setupVoted(admin);
   await admin.gotoStage("discuss");
@@ -182,8 +165,7 @@ test("shows only action points of the current topic", async ({ firstUser }) => {
 test("prev on the first topic returns to the vote phase", async ({
   firstUser,
 }) => {
-  const { teamName } = await createTeam(firstUser.page);
-  await createRetro(firstUser.page, teamName);
+  await startRetro(firstUser);
   const admin = new VotePage(firstUser.page);
   await setupVoted(admin);
   await admin.gotoStage("discuss");
@@ -193,11 +175,7 @@ test("prev on the first topic returns to the vote phase", async ({
 });
 
 test("member cannot navigate topics", async ({ firstUser, secondUser }) => {
-  const { teamName } = await createTeamWithMember(
-    firstUser.page,
-    secondUser.page,
-  );
-  const retroId = await createRetro(firstUser.page, teamName);
+  const { retroId } = await startRetro(firstUser, secondUser);
   const admin = new VotePage(firstUser.page);
   await setupVoted(admin);
   await admin.gotoStage("discuss");
@@ -212,8 +190,7 @@ test("member cannot navigate topics", async ({ firstUser, secondUser }) => {
 test("action point appears as a task on the team board", async ({
   firstUser,
 }) => {
-  const { teamName } = await createTeam(firstUser.page);
-  await createRetro(firstUser.page, teamName);
+  const { teamName } = await startRetro(firstUser);
   const admin = new VotePage(firstUser.page);
   await admin.createCard("Alpha", 0);
   await admin.gotoStage("group");

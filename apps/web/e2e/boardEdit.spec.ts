@@ -1,20 +1,17 @@
 import { randomUUID as uuid } from "node:crypto";
-import type { Page } from "@playwright/test";
-import { expect, test } from "../playwright/fixtures";
+import { expect, type TestUser, test } from "../playwright/fixtures";
 import { dragColumn } from "./helpers/dragColumn";
-import { createTeam, createTeamWithMember } from "./helpers/retroSetup";
+import { createTeam } from "./helpers/retroSetup";
 import { BoardEditPage } from "./pages/BoardEditPage";
 import { BoardPage } from "./pages/BoardPage";
 import { HomePage } from "./pages/HomePage";
 
-test.use({ permissions: ["clipboard-write", "clipboard-read"] });
-
-const setup = async (page: Page) => {
-  const { teamName } = await createTeam(page);
+const setup = async (user: TestUser) => {
+  const { page } = user;
+  const { teamId, teamName } = await createTeam(user);
   await new HomePage(page).gotoTaskList(teamName);
   const board = new BoardPage(page);
   await board.waitForLoaded();
-  const teamId = board.teamId();
   const edit = new BoardEditPage(page);
   await edit.goto(teamId);
   return { teamId, board, edit };
@@ -26,7 +23,7 @@ const names = (edit: BoardEditPage) =>
     .evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
 
 test("can add a column and save the board", async ({ firstUser }) => {
-  const { board, edit } = await setup(firstUser.page);
+  const { board, edit } = await setup(firstUser);
   const initial = await edit.columns.count();
   const name = uuid().slice(0, 30);
 
@@ -40,7 +37,7 @@ test("can add a column and save the board", async ({ firstUser }) => {
 });
 
 test("can rename a column", async ({ firstUser }) => {
-  const { board, edit } = await setup(firstUser.page);
+  const { board, edit } = await setup(firstUser);
   const name = uuid().slice(0, 30);
 
   await edit.renameColumn(0, name);
@@ -51,7 +48,7 @@ test("can rename a column", async ({ firstUser }) => {
 });
 
 test("can reorder columns", async ({ firstUser }) => {
-  const { board, edit } = await setup(firstUser.page);
+  const { board, edit } = await setup(firstUser);
   const first = uuid().slice(0, 30);
   const second = uuid().slice(0, 30);
   await edit.renameColumn(0, first);
@@ -73,7 +70,7 @@ test("can reorder columns", async ({ firstUser }) => {
 });
 
 test("new column button is disabled at six columns", async ({ firstUser }) => {
-  const { edit } = await setup(firstUser.page);
+  const { edit } = await setup(firstUser);
 
   while ((await edit.columns.count()) < 6) {
     await edit.addColumn(uuid().slice(0, 20));
@@ -89,7 +86,7 @@ test("new column button is disabled at six columns", async ({ firstUser }) => {
 test("removing a column moves its tasks to the default column", async ({
   firstUser,
 }) => {
-  const { teamId, board, edit } = await setup(firstUser.page);
+  const { teamId, board, edit } = await setup(firstUser);
   const lastIndex = (await edit.columns.count()) - 1;
   expect(lastIndex).toBeGreaterThan(0);
 
@@ -109,7 +106,7 @@ test("removing a column moves its tasks to the default column", async ({
 });
 
 test("the default column cannot be removed", async ({ firstUser }) => {
-  const { edit } = await setup(firstUser.page);
+  const { edit } = await setup(firstUser);
   const count = await edit.columns.count();
 
   await edit.removeColumn(0);
@@ -118,10 +115,7 @@ test("the default column cannot be removed", async ({ firstUser }) => {
 });
 
 test("a member cannot save the board", async ({ firstUser, secondUser }) => {
-  await createTeamWithMember(firstUser.page, secondUser.page);
-  const board = new BoardPage(secondUser.page);
-  await board.waitForLoaded();
-  const teamId = board.teamId();
+  const { teamId } = await createTeam(firstUser, secondUser);
 
   const edit = new BoardEditPage(secondUser.page);
   await edit.goto(teamId);

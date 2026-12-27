@@ -36,12 +36,6 @@ export class BoardPage {
     }).toPass({ timeout: 25_000 });
   }
 
-  teamId(): string {
-    const id = this.page.url().match(/\/team\/([^/]+)\/board/)?.[1];
-    if (!id) throw new Error(`Cannot read team id from ${this.page.url()}`);
-    return id;
-  }
-
   column(index: number) {
     return this.columns.nth(index);
   }

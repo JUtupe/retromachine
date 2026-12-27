@@ -1,21 +1,13 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "../playwright/fixtures";
-import {
-  createRetro,
-  createTeam,
-  createTeamWithMember,
-  joinRetro,
-} from "./helpers/retroSetup";
+import { expect, type TestUser, test } from "../playwright/fixtures";
+import { joinRetro, startRetro } from "./helpers/retroSetup";
 import { HomePage } from "./pages/HomePage";
 import { RetroActivePage } from "./pages/RetroActivePage";
 import { RetroSummaryPage } from "./pages/RetroSummaryPage";
 
-test.use({ permissions: ["clipboard-write", "clipboard-read"] });
-
-async function startRetroWithMember(admin: Page, member: Page) {
-  const { teamName } = await createTeamWithMember(admin, member);
-  const retroId = await createRetro(admin, teamName);
-  await joinRetro(member, retroId);
+async function startRetroWithMember(admin: TestUser, member: TestUser) {
+  const { teamName, retroId } = await startRetro(admin, member);
+  await joinRetro(member.page, retroId);
   return { teamName, retroId };
 }
 
@@ -31,7 +23,7 @@ test.describe("phase navigation", () => {
     firstUser,
     secondUser,
   }) => {
-    await startRetroWithMember(firstUser.page, secondUser.page);
+    await startRetroWithMember(firstUser, secondUser);
     const admin = new RetroActivePage(firstUser.page);
     const member = new RetroActivePage(secondUser.page);
 
@@ -47,8 +39,7 @@ test.describe("phase navigation", () => {
   });
 
   test("next-stage is disabled without cards", async ({ firstUser }) => {
-    const { teamName } = await createTeam(firstUser.page);
-    await createRetro(firstUser.page, teamName);
+    await startRetro(firstUser);
     const admin = new RetroActivePage(firstUser.page);
 
     await expect(admin.nextStageButtonLocator).toBeDisabled();
@@ -59,8 +50,7 @@ test.describe("phase navigation", () => {
   test("prev-stage is disabled in reflection and returns from group", async ({
     firstUser,
   }) => {
-    const { teamName } = await createTeam(firstUser.page);
-    await createRetro(firstUser.page, teamName);
+    await startRetro(firstUser);
     const admin = new RetroActivePage(firstUser.page);
 
     await expect(admin.prevStageButtonLocator).toBeDisabled();
@@ -73,8 +63,7 @@ test.describe("phase navigation", () => {
 
 test.describe("timer", () => {
   test("admin adds 30 seconds and clears the timer", async ({ firstUser }) => {
-    const { teamName } = await createTeam(firstUser.page);
-    await createRetro(firstUser.page, teamName);
+    await startRetro(firstUser);
     const admin = new RetroActivePage(firstUser.page);
 
     await expect(admin.timerDisplayLocator).toHaveText("--:--");
@@ -86,8 +75,7 @@ test.describe("timer", () => {
   });
 
   test("admin sets the timer via the popover", async ({ firstUser }) => {
-    const { teamName } = await createTeam(firstUser.page);
-    await createRetro(firstUser.page, teamName);
+    await startRetro(firstUser);
     const page = firstUser.page;
     const admin = new RetroActivePage(page);
 
@@ -102,7 +90,7 @@ test.describe("timer", () => {
     firstUser,
     secondUser,
   }) => {
-    await startRetroWithMember(firstUser.page, secondUser.page);
+    await startRetroWithMember(firstUser, secondUser);
     const admin = new RetroActivePage(firstUser.page);
     const member = new RetroActivePage(secondUser.page);
 
@@ -125,7 +113,7 @@ test.describe("timer", () => {
     firstUser,
     secondUser,
   }) => {
-    await startRetroWithMember(firstUser.page, secondUser.page);
+    await startRetroWithMember(firstUser, secondUser);
     const admin = new RetroActivePage(firstUser.page);
     const member = new RetroActivePage(secondUser.page);
 
@@ -143,8 +131,7 @@ test.describe("finishing a retro", () => {
   test("declining the dialog keeps everyone in the retro", async ({
     firstUser,
   }) => {
-    const { teamName } = await createTeam(firstUser.page);
-    await createRetro(firstUser.page, teamName);
+    await startRetro(firstUser);
     const admin = new RetroActivePage(firstUser.page);
 
     await admin.finishRetroButtonLocator.click();
@@ -161,8 +148,8 @@ test.describe("finishing a retro", () => {
     secondUser,
   }) => {
     const { teamName, retroId } = await startRetroWithMember(
-      firstUser.page,
-      secondUser.page,
+      firstUser,
+      secondUser,
     );
     const admin = new RetroActivePage(firstUser.page);
 
@@ -185,7 +172,7 @@ test.describe("summary", () => {
     firstUser,
     secondUser,
   }) => {
-    await startRetroWithMember(firstUser.page, secondUser.page);
+    await startRetroWithMember(firstUser, secondUser);
     const admin = new RetroActivePage(firstUser.page);
 
     await admin.createCard("Summary card");

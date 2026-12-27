@@ -1,14 +1,8 @@
 import { expect, test } from "../playwright/fixtures";
-import {
-  createRetro,
-  createTeamWithMember,
-  joinRetro,
-} from "./helpers/retroSetup";
+import { joinRetro, startRetro } from "./helpers/retroSetup";
 import { GroupPage } from "./pages/GroupPage";
 import { ReactionWheel } from "./pages/ReactionWheel";
 import { SettingsModal } from "./pages/SettingsModal";
-
-test.use({ permissions: ["clipboard-write", "clipboard-read"] });
 
 test.describe("reactions", () => {
   test.describe.configure({ timeout: 90_000 });
@@ -17,11 +11,7 @@ test.describe("reactions", () => {
   let member: ReactionWheel;
 
   test.beforeEach(async ({ firstUser, secondUser }) => {
-    const { teamName } = await createTeamWithMember(
-      firstUser.page,
-      secondUser.page,
-    );
-    const retroId = await createRetro(firstUser.page, teamName);
+    const { retroId } = await startRetro(firstUser, secondUser);
     await joinRetro(secondUser.page, retroId);
 
     ownerRetro = new GroupPage(firstUser.page);

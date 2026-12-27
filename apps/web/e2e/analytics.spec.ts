@@ -1,8 +1,12 @@
+import { randomUUID as uuid } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../playwright/fixtures";
 import { toRouteTemplate } from "../src/analytics/routes";
-import { createRetro, createTeamWithMember } from "./helpers/retroSetup";
+import { HomePage } from "./pages/HomePage";
+import { InvitationAcceptPage } from "./pages/InvitationAcceptPage";
 import { RetroActivePage } from "./pages/RetroActivePage";
+import { RetroCreatePage } from "./pages/RetroCreatePage";
+import { TeamCreatePage } from "./pages/team_form/TeamCreatePage";
 
 const MEASUREMENT_ID = "G-E2ETEST";
 const CONSENT_KEY = "retromachina:analytics-consent";
@@ -170,7 +174,7 @@ test.describe("signed-in user", () => {
     firstUser: { page },
   }) => {
     await enableAnalytics(page);
-    // The test users share one session, so it must not really end.
+    // Only the consent matters here, so the session does not really end.
     await page.route("**/auth/logout", (route) =>
       route.fulfill({
         status: 204,
@@ -215,10 +219,18 @@ test.describe("signed-in user", () => {
       );
     }
 
-    const { teamName } = await createTeamWithMember(
-      firstUser.page,
-      secondUser.page,
-    );
+    // Through the pages, not the API: the events come from the app.
+    const teamName = uuid();
+    const teamCreate = new TeamCreatePage(firstUser.page);
+    await teamCreate.goto();
+    await teamCreate.fillTeamName(teamName);
+    await teamCreate.generateInvitationLink();
+    const invitationLink = await teamCreate.copyInvitationLink();
+    await teamCreate.saveTeam();
+    await expect(firstUser.page).toHaveURL("/");
+    await secondUser.page.goto(invitationLink);
+    await new InvitationAcceptPage(secondUser.page).acceptInvitation();
+    await expect(secondUser.page).toHaveURL(/\/.*\/board/);
     await expect
       .poll(() => readEvents(firstUser.page))
       .toContain("team_created");
@@ -231,7 +243,11 @@ test.describe("signed-in user", () => {
       ...(await readCommands(secondUser.page)),
     );
 
-    const retroId = await createRetro(firstUser.page, teamName);
+    await new HomePage(firstUser.page).gotoCreateRetro(teamName);
+    await new RetroCreatePage(firstUser.page).createRetro();
+    await expect(firstUser.page).toHaveURL(/\/retro\/.+\/reflection/);
+    const retroId = firstUser.page.url().match(/\/retro\/([^/]+)\//)?.[1] ?? "";
+    expect(retroId).not.toBe("");
     await secondUser.page.goto(`/retro/${retroId}/reflection`);
     await expect(secondUser.page.getByTestId("retro-toolbar")).toBeVisible();
     await expect
