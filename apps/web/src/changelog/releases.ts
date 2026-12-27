@@ -7,6 +7,16 @@ export interface Release {
 // Newest first. Use stable major.minor.patch versions; see docs/changelog.md.
 export const releases: Release[] = [
   {
+    version: "1.34.0",
+    title: "Rozgrzewki na telewizorze",
+    changes: [
+      "Rozgrzewki to teraz osiem minigier wbudowanych w retro — prowadzący losuje kanał, a cały zespół gra jednocześnie myszką, palcem albo na klawiaturze",
+      "Swój głos możesz cofnąć także z karty, która trafiła do grupy",
+      "Usunięcie głównej karty z grupy nie chowa już pozostałych, a zmiany nazw i kolejności kolumn nie giną",
+      "Zadania na tablicy mają stałą kolejność — od najstarszego — i nie zmieniają miejsca po edycji",
+    ],
+  },
+  {
     version: "1.33.0",
     title: "Kasety w archiwum i nowy stół do Pokera",
     changes: [
