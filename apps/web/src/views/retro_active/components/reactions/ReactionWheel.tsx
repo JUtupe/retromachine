@@ -14,18 +14,22 @@ import type { OpenWheel } from "./useReactionWheel";
 import "./reactions.css";
 
 const WHEEL_ID = "reaction-wheel";
-/** In pixels, as the wheel is just as big on a phone. */
+/** Coordinates in the SVG viewBox. */
 const SIZE = 256;
 const MIDDLE = SIZE / 2;
 const SEAT_DISTANCE = 86;
 const SEAT_COUNT = 6;
 
+/** Both the SVG holes and the buttons scale with the wheel's rendered size. */
+const asPercent = (coordinate: number) =>
+  `${(Math.round(coordinate) / SIZE) * 100}%`;
+
 /** Seats go clockwise from the top. */
 const getSeat = (index: number) => {
   const angle = (index / SEAT_COUNT) * 2 * Math.PI - Math.PI / 2;
   return {
-    left: Math.round(MIDDLE + Math.cos(angle) * SEAT_DISTANCE),
-    top: Math.round(MIDDLE + Math.sin(angle) * SEAT_DISTANCE),
+    left: asPercent(MIDDLE + Math.cos(angle) * SEAT_DISTANCE),
+    top: asPercent(MIDDLE + Math.sin(angle) * SEAT_DISTANCE),
   };
 };
 const SEATS = Array.from({ length: SEAT_COUNT }, (_, index) => getSeat(index));

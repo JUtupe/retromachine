@@ -24,6 +24,12 @@ test.describe("reactions", () => {
     await expect(secondUser.page).toHaveURL(/\/group/);
   });
 
+  test("reaction buttons stay centered in their holes with larger text", async () => {
+    await owner.page.addStyleTag({ content: "html { font-size: 20px }" });
+    await owner.open();
+    await owner.expectButtonsCentered();
+  });
+
   test("a tomato hits a card and a person on the screens of the team", async () => {
     await owner.open();
     await owner.dropOn("tomato", ownerRetro.card("Long meetings"));

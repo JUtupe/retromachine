@@ -32,6 +32,25 @@ export class ReactionWheel {
     await expect(this.wheelLocator).toBeVisible();
   }
 
+  async expectButtonsCentered() {
+    const offsets = await this.wheelLocator.evaluate((wheel) => {
+      const center = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      const holes = wheel.querySelectorAll(
+        ".reaction-wheel-disc > svg > circle",
+      );
+      return Array.from(wheel.querySelectorAll("button"), (button, index) => {
+        const hole = center(holes[index]);
+        const point = center(button);
+        return Math.hypot(point.x - hole.x, point.y - hole.y);
+      });
+    });
+    expect(offsets).toHaveLength(6);
+    expect(Math.max(...offsets)).toBeLessThan(1);
+  }
+
   /** Opens it with the key, which also aims at `target`. */
   async aimAt(target: Locator) {
     await target.hover();
