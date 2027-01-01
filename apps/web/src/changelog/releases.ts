@@ -11,28 +11,6 @@ export interface Release {
 // Newest first. Use stable major.minor.patch versions; see docs/changelog.md.
 export const releases: Release[] = [
   {
-    version: "1.37.0",
-    title: { pl: "Organizacje", en: "Organizations" },
-    changes: [
-      {
-        pl: "Możesz założyć organizację i zebrać w niej swoje zespoły — znajdziesz ją w menu konta",
-        en: "You can create an organization and gather your teams in it — you will find it in the account menu",
-      },
-      {
-        pl: "Każda organizacja ma własny adres, np. nazwa.retromachine.eu. Logujesz się raz, a dotychczasowe linki dalej działają",
-        en: "Every organization has an address of its own, e.g. name.retromachine.eu. You sign in once, and the links you already have keep working",
-      },
-      {
-        pl: "Właściciel i administratorzy zarządzają członkami i zespołami w jednym miejscu, ale nie widzą retrospektyw zespołów, do których nie należą",
-        en: "The owner and admins manage members and teams in one place, but do not see the retrospectives of teams they are not in",
-      },
-      {
-        pl: "Istniejący zespół przeniesiesz jednym przyciskiem razem z jego członkami. Konto może należeć tylko do jednej organizacji",
-        en: "You can move an existing team with one button, together with its members. An account can belong to only one organization",
-      },
-    ],
-  },
-  {
     version: "1.36.0",
     title: {
       pl: "Zaproszenia do zespołów",
