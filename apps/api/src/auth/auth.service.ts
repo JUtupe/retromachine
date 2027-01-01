@@ -19,6 +19,7 @@ export class AuthService {
       },
     });
 
+    const isNewUser = !queryUser;
     if (!queryUser) {
       const email = normalizeEmail(user.email);
       queryUser = await this.prismaService.user.create({
@@ -66,6 +67,7 @@ export class AuthService {
       });
     }
 
-    return this.sessions.create(queryUser);
+    const session = await this.sessions.create(queryUser);
+    return { ...session, is_new_user: isNewUser };
   }
 }

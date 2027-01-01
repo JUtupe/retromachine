@@ -1,6 +1,7 @@
 import { Controller, Get, Response, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type { Response as ExpressResponse } from "express";
+import type { LoginResponse } from "shared/model/auth/auth.interface";
 import { User } from "src/auth/jwt/jwtuser.decorator";
 import { SENSITIVE_THROTTLE } from "../security/http-throttler.guard";
 import { AuthService } from "./auth.service";
@@ -41,6 +42,7 @@ export class AuthController {
     return response.json({
       access_token: session.access_token,
       expires_at: session.expires_at,
-    });
+      is_new_user: session.is_new_user,
+    } satisfies LoginResponse);
   }
 }
