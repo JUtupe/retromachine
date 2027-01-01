@@ -1,4 +1,5 @@
 import { expect, test } from "../playwright/fixtures";
+import { recordDragPreviews } from "./helpers/recordDragPreviews";
 import { joinRetro, startRetro } from "./helpers/retroSetup";
 import { GroupPage } from "./pages/GroupPage";
 import { ReflectionPage } from "./pages/ReflectionPage";
@@ -57,6 +58,36 @@ test.describe("group", () => {
         view.groupContaining("Owner card", "Member card"),
       ).toHaveCount(0);
       await expect(view.cardsLocator).toHaveCount(3);
+    }
+  });
+
+  test("shows what moves while a card is dragged", async ({ firstUser }) => {
+    const previews = await recordDragPreviews(firstUser.page);
+    await owner.mergeCard("Member card", "Owner card");
+    await expect(
+      owner.groupContaining("Owner card", "Member card"),
+    ).toHaveCount(1);
+    // The first card of a group takes the whole group with it.
+    await owner.dropInColumn("Owner card", 1);
+    await expect(owner.cardsInColumn(1)).toHaveCount(2);
+    // Any other card leaves the group alone.
+    await owner.dropInColumn("Member card", 0);
+    await expect(owner.cardsInColumn(1)).toHaveCount(1);
+
+    await expect.poll(() => previews().length).toBe(3);
+    const [single, group, child] = previews();
+    expect(single.text).toContain("Member card");
+    expect(single.text).not.toContain("2 karty");
+    expect(group.text).toContain("Owner card");
+    expect(group.text).toContain("2 karty");
+    expect(child.text).toContain("Member card");
+    expect(child.text).not.toContain("2 karty");
+    // Windows fades previews above this size.
+    for (const { width, height } of previews()) {
+      expect(width).toBeGreaterThan(0);
+      expect(width).toBeLessThanOrEqual(280);
+      expect(height).toBeGreaterThan(0);
+      expect(height).toBeLessThanOrEqual(280);
     }
   });
 

@@ -1,11 +1,12 @@
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { draggable } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
-import { scrollJustEnoughIntoView } from "@atlaskit/pragmatic-drag-and-drop/element/scroll-just-enough-into-view";
 import React, { useEffect, useRef, useState } from "react";
 import invariant from "tiny-invariant";
 import dropCardAudio from "@/assets/sounds/card-drop.wav";
 import pickCardAudio from "@/assets/sounds/card-pick.wav";
+import type { DragPreviewCard } from "@/components/molecules/dragndrop/CardDragPreview";
 import { getCard } from "@/components/molecules/dragndrop/dragndrop";
+import { useCardDragPreview } from "@/components/molecules/dragndrop/useCardDragPreview";
 import { useAudio } from "@/hooks/useAudio";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,8 @@ interface DraggableCardProps {
   parentCardId: string | null;
   cardId: string;
   columnId: string;
+  /** The cards that move: the whole group for its first card, else just this one. */
+  previewCards: DragPreviewCard[];
   children?: React.ReactNode;
   changeOpacityOnDrag?: boolean;
 }
@@ -23,6 +26,7 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
   parentCardId,
   cardId,
   columnId,
+  previewCards,
   className,
   changeOpacityOnDrag = false,
 }) => {
@@ -30,6 +34,8 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
   const [dragging, setDragging] = useState<boolean>(false);
 
   const { playAudio } = useAudio();
+  const { onGenerateDragPreview, dragPreview } =
+    useCardDragPreview(previewCards);
 
   useEffect(() => {
     const element = ref.current;
@@ -48,26 +54,30 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
           playAudio(dropCardAudio).then();
         },
         getInitialData: () => getCard({ cardId, columnId, parentCardId }),
-        onGenerateDragPreview({ source }) {
-          scrollJustEnoughIntoView({ element: source.element });
-        },
+        onGenerateDragPreview,
       }),
     );
-  }, [playAudio, cardId, columnId, parentCardId]);
+  }, [playAudio, cardId, columnId, parentCardId, onGenerateDragPreview]);
 
   return (
     <div
       ref={ref}
       className={cn(
         "cursor-grab relative",
-        // don't show opacity when dragging first card in group so that opacity is not applied twice to first card in group
-        dragging && (changeOpacityOnDrag || parentCardId !== null)
-          ? "opacity-25"
-          : "opacity-100",
+        // The first card of a group gets no style of its own: CardGroup fades
+        // the whole group, and the opacity must not be applied twice.
+        dragging && changeOpacityOnDrag && "opacity-25",
+        // Cards of a group overlap, so a card taken out of it leaves an opaque
+        // slot; a transparent one would show the text of the card below.
+        dragging &&
+          !changeOpacityOnDrag &&
+          parentCardId !== null &&
+          "rounded-xl bg-card outline-1 -outline-offset-1 outline-dashed outline-input *:opacity-25",
         className,
       )}
     >
       {children}
+      {dragPreview}
     </div>
   );
 };
