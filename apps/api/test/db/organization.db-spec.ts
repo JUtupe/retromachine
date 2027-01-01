@@ -34,6 +34,7 @@ describe("organizations in PostgreSQL", () => {
   const organizationIds: string[] = [];
 
   beforeAll(async () => {
+    process.env.ORGANIZATION_CREATION_ENABLED = "true";
     prisma = await connect();
     teamService = new TeamService(
       prisma,
@@ -117,6 +118,48 @@ describe("organizations in PostgreSQL", () => {
     });
     return id;
   };
+
+  describe("creating turned off", () => {
+    beforeEach(() => {
+      delete process.env.ORGANIZATION_CREATION_ENABLED;
+    });
+    afterEach(() => {
+      process.env.ORGANIZATION_CREATION_ENABLED = "true";
+    });
+
+    const canCreate = async (id: string) =>
+      (await new UserController(prisma, abilities).getUser(await signedIn(id)))
+        .can_create_organization;
+
+    it("refuses a new organization and tells the web app", async () => {
+      const id = await newUser();
+
+      await expect(newOrganization(id)).rejects.toThrow(ForbiddenException);
+      expect(await getPlace(id)).toEqual(nowhere);
+      expect(await canCreate(id)).toBe(false);
+
+      process.env.ORGANIZATION_CREATION_ENABLED = "true";
+      expect(await canCreate(id)).toBe(true);
+      await newOrganization(id);
+      expect(await canCreate(id)).toBe(false);
+    });
+
+    it("keeps the existing organizations working", async () => {
+      process.env.ORGANIZATION_CREATION_ENABLED = "true";
+      const { ownerId, organization } = await setup();
+      delete process.env.ORGANIZATION_CREATION_ENABLED;
+
+      await expect(
+        organizations.edit(await signedIn(ownerId), organization.id, {
+          name: "Renamed",
+          slug: organization.slug,
+        }),
+      ).resolves.toMatchObject({ name: "Renamed" });
+      await expect(newTeam(ownerId)).resolves.toMatchObject({
+        organization_id: organization.id,
+      });
+    });
+  });
 
   describe("one account, one organization", () => {
     it("makes the creator the owner and shows the organization to them", async () => {

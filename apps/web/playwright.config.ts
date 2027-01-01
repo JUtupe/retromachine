@@ -4,8 +4,11 @@ import { defineConfig, devices } from "@playwright/test";
 const server = {
   stdout: "ignore",
   stderr: "pipe",
-  // All test traffic comes from one IP, which would trip the API rate limits.
-  env: { RATE_LIMIT_DISABLED: "true" },
+  env: {
+    // All test traffic comes from one IP, which would trip the API rate limits.
+    RATE_LIMIT_DISABLED: "true",
+    ORGANIZATION_CREATION_ENABLED: "true",
+  },
 } as const;
 
 export default defineConfig({

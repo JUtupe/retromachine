@@ -44,6 +44,29 @@ test("creates an organization and explains a wrong address", async ({
   await expect(firstUser.page.getByTestId("delete-organization")).toBeVisible();
 });
 
+test("offers no new organizations when the server has them turned off", async ({
+  firstUser: { page },
+}) => {
+  await page.route("**/users/@me", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), can_create_organization: false },
+    });
+  });
+
+  await page.goto("/organization/create");
+
+  await expect(page).toHaveURL("/");
+  await page.getByTestId("user-menu-trigger").click();
+  await expect(
+    page.getByRole("menuitem", { name: "Stwórz zespół" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Załóż organizację" }),
+  ).toHaveCount(0);
+});
+
 test("changes the name of the organization", async ({ firstUser }) => {
   await postOrganization(firstUser);
   const organization = new OrganizationPage(firstUser.page);

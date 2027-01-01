@@ -141,7 +141,7 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
           </Link>
         </DropdownMenuItem>
 
-        {user && !organization && (
+        {user?.can_create_organization && (
           <DropdownMenuItem className={menuItemClassName} asChild>
             <Link to="/organization/create">
               <Building2Icon className="text-current" />
