@@ -54,6 +54,7 @@ describe("slugs in requests", () => {
     "nordwind",
     "studio-piksel",
     "a1b",
+    "retro-fani",
   ])("accepts the organization %j", async (slug) => {
     await expect(
       invalid(Object.assign(new OrganizationRequest(), { name: "Name", slug })),
@@ -63,6 +64,10 @@ describe("slugs in requests", () => {
   it.each([
     "www",
     "api",
+    "mta-sts",
+    "retromachine",
+    "retromachina-pomoc",
+    "retro-machine",
     "ab",
     "Nordwind",
     "nord.wind",

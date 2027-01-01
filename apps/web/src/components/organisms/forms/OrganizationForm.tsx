@@ -8,9 +8,9 @@ import {
 } from "shared/model/organization/organization.request";
 import type { OrganizationResponse } from "shared/model/organization/organization.response";
 import {
+  isReservedOrganizationSlug,
   MAX_ORGANIZATION_SLUG_LENGTH,
   MIN_ORGANIZATION_SLUG_LENGTH,
-  RESERVED_ORGANIZATION_SLUGS,
   toSlug,
 } from "shared/model/slug";
 import { getOrganizationConflict } from "@/api/Organization.service";
@@ -33,7 +33,7 @@ const toOrganizationSlug = (text: string) =>
 
 const validateSlug = (slug: string): SlugError | undefined => {
   if (slug.length < MIN_ORGANIZATION_SLUG_LENGTH) return "slugTooShort";
-  if (RESERVED_ORGANIZATION_SLUGS.includes(slug)) return "slugReserved";
+  if (isReservedOrganizationSlug(slug)) return "slugReserved";
   return undefined;
 };
 

@@ -1,9 +1,15 @@
-import { IsNotIn, IsString, Length, Matches } from "class-validator";
 import {
+  IsNotIn,
+  IsString,
+  Length,
+  Matches,
+  ValidateBy,
+} from "class-validator";
+import {
+  isReservedOrganizationSlug,
   MAX_ORGANIZATION_SLUG_LENGTH,
   MAX_TEAM_SLUG_LENGTH,
   MIN_ORGANIZATION_SLUG_LENGTH,
-  RESERVED_ORGANIZATION_SLUGS,
   RESERVED_TEAM_SLUGS,
   SLUG_PATTERN,
 } from "./slug";
@@ -19,7 +25,13 @@ export const IsOrganizationSlug = () =>
     IsString(),
     Length(MIN_ORGANIZATION_SLUG_LENGTH, MAX_ORGANIZATION_SLUG_LENGTH),
     Matches(SLUG_PATTERN),
-    IsNotIn([...RESERVED_ORGANIZATION_SLUGS]),
+    ValidateBy({
+      name: "isFreeForOrganizations",
+      validator: {
+        validate: (slug) => !isReservedOrganizationSlug(slug),
+        defaultMessage: () => "$property is reserved",
+      },
+    }),
   );
 
 export const IsTeamSlug = () =>
