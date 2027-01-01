@@ -8,13 +8,11 @@ import {
   getOrganizationConflict,
   OrganizationService,
 } from "@/api/Organization.service";
-import {
-  hasHigherRole,
-  RoleSelect,
-} from "@/components/molecules/role_select/RoleSelect";
+import { RoleSelect } from "@/components/molecules/role_select/RoleSelect";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/context/confirm/ConfirmContext.hook";
+import { hasHigherRole } from "@/lib/roles";
 import { showError } from "@/lib/showError";
 
 interface OrganizationMembersProps {

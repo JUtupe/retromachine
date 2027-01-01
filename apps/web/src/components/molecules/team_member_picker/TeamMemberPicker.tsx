@@ -5,10 +5,7 @@ import { useTranslation } from "react-i18next";
 import { normalizeEmail } from "shared/model/user/email";
 import type { UserRole } from "shared/model/user/user.role";
 import { toast } from "sonner";
-import {
-  hasHigherRole,
-  RoleSelect,
-} from "@/components/molecules/role_select/RoleSelect";
+import { RoleSelect } from "@/components/molecules/role_select/RoleSelect";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamData } from "@/hooks/useTeamData";
 import { useTeamRole } from "@/hooks/useTeamRole";
+import { hasHigherRole } from "@/lib/roles";
 import { showError } from "@/lib/showError";
 import { useTeamStore } from "@/store/useTeamStore";
 

@@ -63,10 +63,10 @@ const MoveTeamContent: React.FC<{
 }> = ({ teams, onMoved }) => {
   const { t } = useTranslation(["organization", "common"]);
   const { user, refreshUser } = useUser();
-  const [teamId, setTeamId] = useState<string | undefined>(teams[0]?.id);
+  const [chosenId, setChosenId] = useState<string>();
   const [conflictingEmails, setConflictingEmails] = useState<string[]>([]);
   const [isMoving, setIsMoving] = useState(false);
-  const team = teams.find(({ id }) => id === teamId);
+  const team = teams.find(({ id }) => id === chosenId) ?? teams[0];
 
   const onMove = async () => {
     if (!team) return;
@@ -95,12 +95,12 @@ const MoveTeamContent: React.FC<{
 
       {teams.length > 1 ? (
         <Select
-          value={teamId}
+          value={team?.id}
           itemToStringLabel={(id) =>
             teams.find((team) => team.id === id)?.name ?? ""
           }
           onValueChange={(id) => {
-            setTeamId(id ?? undefined);
+            setChosenId(id ?? undefined);
             setConflictingEmails([]);
           }}
         >
