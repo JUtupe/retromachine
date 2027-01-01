@@ -1,7 +1,9 @@
 import {
   BugIcon,
+  Building2Icon,
   ClapperboardIcon,
   Disc3Icon,
+  DoorOpenIcon,
   HandshakeIcon,
   InfoIcon,
   LogOutIcon,
@@ -18,6 +20,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { useUser } from "@/context/user/UserContext.hook";
+import { useLeaveOrganization } from "@/hooks/useLeaveOrganization";
 import { useChangelogStore } from "@/store/useChangelogStore";
 import { APP_VERSION } from "@/utils/version";
 
@@ -29,9 +32,11 @@ const menuItemClassName =
   "h-9 cursor-pointer gap-3 rounded-lg px-3 text-sm font-medium transition-colors [&_svg]:text-current";
 
 export const Menu = ({ onOpenPreferences }: MenuProps) => {
-  const { t } = useTranslation("menu");
+  const { t } = useTranslation(["menu", "organization", "team"]);
   const navigate = useNavigate();
   const { user, logout } = useUser();
+  const onLeaveOrganization = useLeaveOrganization();
+  const organization = user?.organization;
 
   const onLogoutClick = async () => {
     await logout();
@@ -80,6 +85,47 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
 
       <DropdownMenuSeparator className="mx-1 my-2" />
 
+      {organization && (
+        <>
+          <DropdownMenuGroup
+            className="space-y-0.5"
+            aria-labelledby="menu-organization"
+          >
+            <div
+              id="menu-organization"
+              data-testid="menu-organization"
+              className="flex min-w-0 flex-col px-3 py-1"
+            >
+              <span className="truncate text-sm font-semibold">
+                {organization.name}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {t(`team:roles.${organization.role}`)}
+              </span>
+            </div>
+            {organization.role !== "USER" && (
+              <DropdownMenuItem className={menuItemClassName} asChild>
+                <Link to="/organization">
+                  <Building2Icon className="text-current" />
+                  {t("organization:settings.title")}
+                </Link>
+              </DropdownMenuItem>
+            )}
+            {organization.role !== "OWNER" && (
+              <DropdownMenuItem
+                className={menuItemClassName}
+                onSelect={onLeaveOrganization}
+              >
+                <DoorOpenIcon className="text-current" />
+                {t("organization:leaving.title")}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
+
+          <DropdownMenuSeparator className="mx-1 my-2" />
+        </>
+      )}
+
       <DropdownMenuGroup className="space-y-0.5">
         <DropdownMenuItem
           className={menuItemClassName}
@@ -106,6 +152,15 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
             {t("createTeam")}
           </Link>
         </DropdownMenuItem>
+
+        {user && !organization && (
+          <DropdownMenuItem className={menuItemClassName} asChild>
+            <Link to="/organization/create">
+              <Building2Icon className="text-current" />
+              {t("organization:create.title")}
+            </Link>
+          </DropdownMenuItem>
+        )}
 
         <DropdownMenuItem className={menuItemClassName} asChild>
           <Link to="/gramophone">

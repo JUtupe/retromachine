@@ -9,6 +9,7 @@ import { gramophone } from "@/i18n/locales/pl/gramophone";
 import { hero } from "@/i18n/locales/pl/hero";
 import { menu } from "@/i18n/locales/pl/menu";
 import { notifications } from "@/i18n/locales/pl/notifications";
+import { organization } from "@/i18n/locales/pl/organization";
 import { poker } from "@/i18n/locales/pl/poker";
 import { privacy } from "@/i18n/locales/pl/privacy";
 import { retro } from "@/i18n/locales/pl/retro";
@@ -30,6 +31,7 @@ export const pl = {
   hero,
   menu,
   notifications,
+  organization,
   poker,
   privacy,
   retro,

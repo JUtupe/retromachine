@@ -29,6 +29,16 @@ const InviteView = lazy(() =>
     default: m.InviteView,
   })),
 );
+const OrganizationCreateView = lazy(() =>
+  import("@/views/organization/OrganizationCreateView").then((m) => ({
+    default: m.OrganizationCreateView,
+  })),
+);
+const OrganizationView = lazy(() =>
+  import("@/views/organization/OrganizationView").then((m) => ({
+    default: m.OrganizationView,
+  })),
+);
 const PokerView = lazy(() =>
   import("@/views/poker/PokerView").then((m) => ({ default: m.PokerView })),
 );
@@ -113,6 +123,23 @@ export const AppRouter: React.FC = () => {
                   showFallbackWhileLoading={!hasStoredSession()}
                 >
                   <HomeView />
+                </RequireAuth>
+              }
+            />
+
+            <Route
+              path="/organization"
+              element={
+                <RequireAuth>
+                  <OrganizationView />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/organization/create"
+              element={
+                <RequireAuth>
+                  <OrganizationCreateView />
                 </RequireAuth>
               }
             />

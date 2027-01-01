@@ -5,6 +5,7 @@ import { InviteResponse } from "shared/model/invite/Invite.response";
 import type { TeamRequest } from "shared/model/team/team.request";
 import { TeamResponse } from "shared/model/team/team.response";
 import { UserInTeamResponse } from "shared/model/user/user.response";
+import { DangerZone } from "@/components/molecules/danger_zone/DangerZone";
 import {
   PageCardContent,
   PageCardHeader,
@@ -13,6 +14,7 @@ import { TeamMemberPicker } from "@/components/molecules/team_member_picker/Team
 import { TeamInviteLinkInput } from "@/components/organisms/forms/TeamInviteLinkInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useUser } from "@/context/user/UserContext.hook";
 
 interface TeamFormProps {
   team: TeamResponse | null;
@@ -30,6 +32,7 @@ export const TeamForm: React.FC<TeamFormProps> = ({
   deletable,
 }) => {
   const { t } = useTranslation(["team", "common"]);
+  const { user } = useUser();
   const [name, setName] = useState<string>(team?.name || "");
   const [inviteKey, setInviteKey] = useState<string | undefined>(
     team?.invite_key || "",
@@ -60,6 +63,11 @@ export const TeamForm: React.FC<TeamFormProps> = ({
             onChange={(event) => setName(event.target.value)}
             placeholder={t("form.name")}
           />
+          {!team && user?.organization && (
+            <p className={"text-sm text-muted-foreground wrap-anywhere"}>
+              {t("form.organizationHint", { name: user.organization.name })}
+            </p>
+          )}
         </div>
 
         <TeamInviteLinkInput
@@ -88,20 +96,10 @@ export const TeamForm: React.FC<TeamFormProps> = ({
         </div>
 
         {deletable && (
-          <section
-            aria-labelledby="team-danger-zone"
-            className={
-              "flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-dashed border-destructive/60 p-3"
-            }
+          <DangerZone
+            title={t("form.dangerZone")}
+            hint={t("form.dangerZoneHint")}
           >
-            <div className={"flex flex-col"}>
-              <h2 id="team-danger-zone" className={"font-semibold"}>
-                {t("form.dangerZone")}
-              </h2>
-              <p className={"text-sm text-muted-foreground"}>
-                {t("form.dangerZoneHint")}
-              </p>
-            </div>
             <Button
               data-testid={"remove-team"}
               variant={"destructive"}
@@ -109,7 +107,7 @@ export const TeamForm: React.FC<TeamFormProps> = ({
             >
               {t("form.delete")}
             </Button>
-          </section>
+          </DangerZone>
         )}
       </PageCardContent>
     </>

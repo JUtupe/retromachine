@@ -43,6 +43,7 @@ export const team = {
     createTitle: "Stwórz nowy zespół",
     editTitle: "Zarządzanie zespołem",
     name: "Nazwa zespołu",
+    organizationHint: "Zespół powstanie w organizacji {{name}}.",
     unsavedLinkHint: "Link zacznie działać po zapisaniu zespołu.",
     members: "Członkowie",
     dangerZone: "Strefa niebezpieczna",

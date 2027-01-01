@@ -6,3 +6,9 @@ export interface TeamResponse {
   slug: string | null;
   invite_key?: string | null;
 }
+
+/** What a person with the invitation link sees before they join. */
+export interface InvitedTeamResponse extends TeamResponse {
+  /** Joining the team joins this organization as well. */
+  organization_name: string | null;
+}

@@ -608,4 +608,38 @@ describe("organizations in PostgreSQL", () => {
     ).resolves.toMatchObject({ organization_id: null, slug: null });
     expect(await getMembers(team.id)).toEqual({ [ownerId]: "OWNER" });
   });
+
+  describe("an invitation link", () => {
+    const openLink = async (teamId: string, userId: string) => {
+      const invite_key = randomUUID();
+      await prisma.team.update({
+        where: { id: teamId },
+        data: { invite_key },
+      });
+      return teams.getTeamByInviteKey(await signedIn(userId), { invite_key });
+    };
+
+    it("tells which organization one joins", async () => {
+      const { ownerId, organization } = await setup();
+      const team = await newTeam(ownerId);
+
+      await expect(
+        openLink(team.id, await newUser("guest")),
+      ).resolves.toMatchObject({
+        organization_id: organization.id,
+        organization_name: "Nordwind",
+      });
+    });
+
+    it("names no organization for a team without one", async () => {
+      const team = await newTeam(await newUser("owner"));
+
+      await expect(
+        openLink(team.id, await newUser("guest")),
+      ).resolves.toMatchObject({
+        organization_id: null,
+        organization_name: null,
+      });
+    });
+  });
 });

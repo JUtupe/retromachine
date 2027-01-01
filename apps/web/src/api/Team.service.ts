@@ -8,17 +8,23 @@ import type {
 } from "shared/model/poker/poker.types";
 import {
   EditTeamInviteRequest,
+  MoveTeamToOrganizationRequest,
   TeamRequest,
   TeamUserRequest,
 } from "shared/model/team/team.request";
-import type { TeamResponse } from "shared/model/team/team.response";
+import type {
+  InvitedTeamResponse,
+  TeamResponse,
+} from "shared/model/team/team.response";
 import { axiosInstance } from "@/api/AxiosInstance";
 
 const getTeamById = async (teamId: string): Promise<TeamResponse> => {
   return axiosInstance.get(`teams/${teamId}`).then((res) => res.data);
 };
 
-const getTeamByInviteKey = async (inviteKey: string): Promise<TeamResponse> => {
+const getTeamByInviteKey = async (
+  inviteKey: string,
+): Promise<InvitedTeamResponse> => {
   return axiosInstance
     .get("teams", {
       params: {
@@ -88,6 +94,16 @@ const deleteTeam = async (teamId: string): Promise<void> => {
   return axiosInstance.delete(`teams/${teamId}`);
 };
 
+/** To the organization of the signed-in user. */
+const moveTeamToOrganization = async (
+  teamId: string,
+  request: MoveTeamToOrganizationRequest = {},
+): Promise<TeamResponse> => {
+  return axiosInstance
+    .put(`teams/${teamId}/organization`, request)
+    .then((res) => res.data);
+};
+
 const getPokerDecks = async (teamId: string): Promise<PokerDeckResponse[]> =>
   axiosInstance.get(`teams/${teamId}/poker_decks`).then((res) => res.data);
 
@@ -125,6 +141,7 @@ export const TeamService = {
   editTeam,
   editTeamInvitation,
   deleteTeam,
+  moveTeamToOrganization,
   getPokerDecks,
   createPokerDeck,
   updatePokerDeck,

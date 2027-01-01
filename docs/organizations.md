@@ -3,8 +3,9 @@
 An organization groups teams. An account belongs to at most one organization, and
 a team can also exist without any.
 
-The API is ready, but the web app does not use it yet. The next steps are the
-screens, the subdomains (`<slug>.retromachine.eu`) and the logo.
+In the web app, `/organization/create` creates one and `/organization` is for its
+managers. The next steps are the subdomains (`<slug>.retromachine.eu`) and the logo;
+until then the address is only reserved.
 
 ## Rules
 
@@ -16,7 +17,8 @@ screens, the subdomains (`<slug>.retromachine.eu`) and the logo.
   409 and the invitation stays.
 - A user with an organization creates teams only in it. Teams they had before stay
   outside until the owner moves them with `PUT /teams/:id/organization`. The move
-  takes all members along, or fails with the e-mails of those who belong elsewhere.
+  takes all members along without asking them, or fails with the e-mails of those who
+  belong elsewhere.
 - Leaving removes the member from all teams of the organization. Their teams go to
   an admin of the team, or else to another member. The last owner cannot leave.
 - Deleting an organization keeps its teams and their members.

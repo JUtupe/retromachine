@@ -5,17 +5,14 @@ import { useTranslation } from "react-i18next";
 import { normalizeEmail } from "shared/model/user/email";
 import type { UserRole } from "shared/model/user/user.role";
 import { toast } from "sonner";
+import {
+  hasHigherRole,
+  RoleSelect,
+} from "@/components/molecules/role_select/RoleSelect";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamData } from "@/hooks/useTeamData";
 import { useTeamRole } from "@/hooks/useTeamRole";
@@ -198,30 +195,12 @@ const TeamMember: React.FC<UserProps> = ({
         </Badge>
       )}
 
-      <Select
-        value={role}
-        onValueChange={(value) => value && onRoleChange?.(value)}
-        itemToStringLabel={(role) => t(`roles.${role}`)}
-      >
-        <SelectTrigger
-          disabled={!onRoleChange}
-          aria-label={t("members.role")}
-          data-testid="member-role-select"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {ROLES_HIERARCHY.map((role) => (
-            <SelectItem
-              key={role}
-              value={role}
-              disabled={hasHigherRole(maxRole, role)}
-            >
-              {t(`roles.${role}`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <RoleSelect
+        role={role}
+        maxRole={maxRole}
+        label={t("members.role")}
+        onRoleChange={onRoleChange}
+      />
 
       {!!onDelete && (
         <Button
@@ -236,16 +215,4 @@ const TeamMember: React.FC<UserProps> = ({
       )}
     </div>
   );
-};
-
-const ROLES_HIERARCHY: UserRole[] = ["OWNER", "ADMIN", "USER"];
-const hasHigherRole = (first: UserRole, second: UserRole): boolean => {
-  const firstIndex = ROLES_HIERARCHY.indexOf(first);
-  const secondIndex = ROLES_HIERARCHY.indexOf(second);
-
-  if (firstIndex === -1 || secondIndex === -1) {
-    throw new Error(`Unknown role: ${firstIndex === -1 ? first : second}`);
-  }
-
-  return firstIndex > secondIndex;
 };
