@@ -256,9 +256,14 @@ export const TeamBoardView: React.FC = () => {
                     return 0;
                   })
                   .map((task) => {
-                    const author = teamUsers.find(
+                    const owner = teamUsers.find(
                       (user) => user.id === task.ownerId,
                     );
+                    const author = owner && {
+                      avatar: owner.avatar_link,
+                      name: owner.nick,
+                      id: owner.id,
+                    };
 
                     return (
                       <DraggableCard
@@ -266,6 +271,10 @@ export const TeamBoardView: React.FC = () => {
                         parentCardId={null}
                         cardId={task.id}
                         columnId={column.id}
+                        previewCards={[
+                          { id: task.id, text: task.text, author },
+                        ]}
+                        changeOpacityOnDrag
                         className={
                           filters.showOnlyMyTasks && task.ownerId !== user.id
                             ? "opacity-30"
@@ -281,15 +290,7 @@ export const TeamBoardView: React.FC = () => {
                             }
                           />
                           <CardAuthor
-                            author={
-                              author && task.ownerId
-                                ? {
-                                    avatar: author.avatar_link,
-                                    name: author.nick,
-                                    id: task.ownerId,
-                                  }
-                                : undefined
-                            }
+                            author={author}
                             teamUsers={teamUsers.map((user) => ({
                               id: user.id,
                               name: user.nick,

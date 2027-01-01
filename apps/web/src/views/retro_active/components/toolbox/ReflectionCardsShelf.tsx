@@ -26,6 +26,7 @@ import {
   getReflectionCard,
   isCard,
 } from "@/components/molecules/dragndrop/dragndrop";
+import { useCardDragPreview } from "@/components/molecules/dragndrop/useCardDragPreview";
 import { Button } from "@/components/ui/button";
 import { useAudio } from "@/hooks/useAudio";
 import useClickOutside from "@/hooks/useClickOutside";
@@ -236,6 +237,9 @@ const DraggableReflectionCard: React.FC<{
   const { playAudio } = useAudio();
 
   const [isDragging, setIsDragging] = useState(false);
+  const { onGenerateDragPreview, dragPreview } = useCardDragPreview([
+    { id, text, author: null },
+  ]);
 
   useEffect(() => {
     if (!enableDrag) {
@@ -249,6 +253,7 @@ const DraggableReflectionCard: React.FC<{
       draggable({
         element: element,
         getInitialData: () => getReflectionCard({ reflectionCardId: id }),
+        onGenerateDragPreview,
         onDragStart: () => {
           playAudio(cardPickSound).then();
           setIsDragging(true);
@@ -259,7 +264,7 @@ const DraggableReflectionCard: React.FC<{
         },
       }),
     );
-  }, [id]);
+  }, [id, onGenerateDragPreview]);
 
   return (
     <LazyMotion features={domAnimation}>
@@ -289,6 +294,7 @@ const DraggableReflectionCard: React.FC<{
           </CardActions>
         </Card>
       </m.div>
+      {dragPreview}
     </LazyMotion>
   );
 };

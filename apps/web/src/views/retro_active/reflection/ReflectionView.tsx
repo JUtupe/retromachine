@@ -161,6 +161,11 @@ export const ReflectionView: React.FC = () => {
                       const user = teamUsers.find(
                         (user) => user.id === card.authorId,
                       );
+                      const author = {
+                        avatar: user?.avatar_link || "",
+                        name: user?.nick || "",
+                        id: card.authorId,
+                      };
 
                       return (
                         <DraggableCard
@@ -168,6 +173,9 @@ export const ReflectionView: React.FC = () => {
                           parentCardId={card.parentCardId}
                           cardId={card.id}
                           columnId={column.id}
+                          previewCards={[
+                            { id: card.id, text: card.text, author },
+                          ]}
                           changeOpacityOnDrag
                         >
                           <Card id={card.id} key={card.id}>
@@ -177,13 +185,7 @@ export const ReflectionView: React.FC = () => {
                               maxLength={MAX_CARD_TEXT_LENGTH}
                               onSave={(text) => updateCard(card.id, text)}
                             />
-                            <CardAuthor
-                              author={{
-                                avatar: user?.avatar_link || "",
-                                name: user?.nick || "",
-                                id: card.authorId,
-                              }}
-                            />
+                            <CardAuthor author={author} />
                             <CardActions>
                               <Button
                                 size={"icon"}

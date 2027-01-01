@@ -13,6 +13,7 @@ import { ColumnTabs } from "@/components/molecules/column_tabs/ColumnTabs";
 import { CardGroup } from "@/components/molecules/dragndrop/CardGroup";
 import { ColumnCards } from "@/components/molecules/dragndrop/ColumnCards";
 import { DraggableCard } from "@/components/molecules/dragndrop/DraggableCard";
+import { GroupLabel } from "@/components/molecules/dragndrop/GroupLabel";
 import { SLOT_MACHINE_ANIMATION_DURATION } from "@/components/organisms/slot_machine/SlotMachine";
 import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -77,19 +78,30 @@ export const GroupView: React.FC = () => {
                         (card) => card.authorId === delayedHighlightedUserId,
                       );
 
+                    const topicCards = topic.cards.map((card) => {
+                      const user = teamUsers.find(
+                        (user) => user.id === card.authorId,
+                      );
+
+                      return {
+                        id: card.id,
+                        parentCardId: card.parentCardId,
+                        text: card.text,
+                        author: {
+                          avatar: user?.avatar_link || "",
+                          name: user?.nick || "",
+                          id: card.authorId,
+                        },
+                      };
+                    });
+
                     return (
                       <div key={topic.id} className={"flex flex-col gap-1"}>
                         {topic.cards.length > 1 && (
-                          <span
-                            className={
-                              "self-start rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground"
-                            }
+                          <GroupLabel
+                            count={topic.cards.length}
                             data-testid="group-label"
-                          >
-                            {t("group.topicCards", {
-                              count: topic.cards.length,
-                            })}
-                          </span>
+                          />
                         )}
                         <CardGroup
                           parentCardId={topic.id}
@@ -100,32 +112,21 @@ export const GroupView: React.FC = () => {
                           )}
                           onCardDropped={moveCard}
                         >
-                          {topic.cards.map((card, index) => {
-                            const user = teamUsers.find(
-                              (user) => user.id === card.authorId,
-                            );
-
-                            return (
-                              <DraggableCard
-                                key={card.id}
-                                parentCardId={card.parentCardId}
-                                cardId={card.id}
-                                columnId={column.id}
-                                className={cn(index === 0 ? "mt-0" : "-mt-20")}
-                              >
-                                <Card id={card.id}>
-                                  <CardContent text={card.text} />
-                                  <CardAuthor
-                                    author={{
-                                      avatar: user?.avatar_link || "",
-                                      name: user?.nick || "",
-                                      id: card.authorId,
-                                    }}
-                                  />
-                                </Card>
-                              </DraggableCard>
-                            );
-                          })}
+                          {topicCards.map((card, index) => (
+                            <DraggableCard
+                              key={card.id}
+                              parentCardId={card.parentCardId}
+                              cardId={card.id}
+                              columnId={column.id}
+                              previewCards={index === 0 ? topicCards : [card]}
+                              className={cn(index === 0 ? "mt-0" : "-mt-20")}
+                            >
+                              <Card id={card.id}>
+                                <CardContent text={card.text} />
+                                <CardAuthor author={card.author} />
+                              </Card>
+                            </DraggableCard>
+                          ))}
                         </CardGroup>
                       </div>
                     );
