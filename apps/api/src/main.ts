@@ -4,10 +4,10 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { IoAdapter } from "@nestjs/platform-socket.io";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
-import { webOrigin } from "./auth/session/auth-cookies";
 import { ForbiddenExceptionFilter } from "./common/ForbiddenExceptionFilter";
 import { NotFoundExceptionFilter } from "./common/NotFoundExceptionFilter";
 import { PrismaNotFoundExceptionFilter } from "./common/PrismaNotFoundExceptionFilter";
+import { webCors } from "./security/web-cors";
 
 const morgan = require("morgan");
 
@@ -40,10 +40,7 @@ async function bootstrap() {
     new PrismaNotFoundExceptionFilter(),
   );
   app.useWebSocketAdapter(new IoAdapter(app));
-  app.enableCors({
-    origin: webOrigin(),
-    credentials: true,
-  });
+  app.enableCors({ ...webCors, credentials: true });
 
   await app.listen(3000);
 }

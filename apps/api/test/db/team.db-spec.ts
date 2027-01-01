@@ -3,6 +3,7 @@ import { AuthService } from "../../src/auth/auth.service";
 import type { JWTUser } from "../../src/auth/jwt/JWTUser";
 import { BoardController } from "../../src/board/application/board.controller";
 import { BoardService } from "../../src/board/board.service";
+import { InvitesController } from "../../src/invites/invites.controller";
 import type { PrismaService } from "../../src/prisma/prisma.service";
 import { RetroRoom } from "../../src/retro/domain/model/retroRoom.object";
 import { RetroRoomPersistence } from "../../src/retro/domain/retro-room.persistence";
@@ -70,7 +71,7 @@ describe("a team in PostgreSQL", () => {
     ]);
   });
 
-  it("adds an existing user whatever the letter case of the address", async () => {
+  it("invites an existing user instead of adding them", async () => {
     const user = await createUser(prisma, "member");
     userIds.push(user.id);
 
@@ -81,10 +82,16 @@ describe("a team in PostgreSQL", () => {
 
     await expect(
       prisma.teamUsers.count({ where: { team_id: teamId, user_id: user.id } }),
-    ).resolves.toBe(1);
+    ).resolves.toBe(0);
+    await expect(
+      prisma.invite.findMany({
+        where: { team_id: teamId },
+        select: { email: true },
+      }),
+    ).resolves.toEqual([{ email: user.email }]);
   });
 
-  it("accepts an invite when Google returns the address in other letter case", async () => {
+  it("shows an invite when Google returns the address in other letter case", async () => {
     const email = `invited-${teamId}@retromachina.test`;
     await teams.putTeamMember(owner, teamId, { email, role: "ADMIN" });
     const sessions = { create: jest.fn(async (user) => user) };
@@ -101,9 +108,15 @@ describe("a team in PostgreSQL", () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
     userIds.push(user.id);
     await expect(
-      prisma.teamUsers.findMany({ where: { user_id: user.id } }),
-    ).resolves.toEqual([{ team_id: teamId, user_id: user.id, role: "ADMIN" }]);
-    await expect(prisma.invite.count({ where: { email } })).resolves.toBe(0);
+      prisma.teamUsers.count({ where: { user_id: user.id } }),
+    ).resolves.toBe(0);
+    await expect(
+      new InvitesController(
+        prisma,
+        new AuthAbilityFactory(),
+        teams,
+      ).getReceivedInvites(user as unknown as JWTUser),
+    ).resolves.toMatchObject([{ role: "ADMIN", team_name: "Database test" }]);
   });
 
   it("does not open a second account for the same address", async () => {
@@ -134,9 +147,8 @@ describe("a team in PostgreSQL", () => {
     const user = await createUser(prisma, "removed");
     userIds.push(user.id);
     const invited = "pending@retromachina.test";
-    for (const email of [user.email, invited]) {
-      await teams.putTeamMember(owner, teamId, { email, role: "USER" });
-    }
+    await teams.addUserToTeam(user.id, teamId, "USER");
+    await teams.putTeamMember(owner, teamId, { email: invited, role: "USER" });
 
     for (const email of [user.email, invited]) {
       await teams.deleteTeamMember(owner, teamId, email.toUpperCase());

@@ -55,7 +55,6 @@ import type { MessageHandlers } from "shared/model/socket";
 import type { WarmupState } from "shared/model/warmup/warmup";
 import { type Namespace, Socket } from "socket.io";
 import { PrismaService } from "../../prisma/prisma.service";
-import { gatewayCors } from "../../security/gateway-cors";
 import { createCommandDecorator } from "../../security/socket-command";
 import {
   authenticateSocket,
@@ -66,6 +65,7 @@ import {
 } from "../../security/socket-handshake";
 import { TeamSocketGuard } from "../../security/team-socket.guard";
 import { TeamSocketAccessService } from "../../security/team-socket-access.service";
+import { webCors } from "../../security/web-cors";
 import {
   canOwnTask,
   rejectTaskCommand,
@@ -99,7 +99,7 @@ const getUserRoomId = (retroId: string, userId: string) =>
 @Injectable()
 @UseGuards(TeamSocketGuard, RetroCommandGuard)
 @UseFilters(RetroWsExceptionFilter)
-@WebSocketGateway(3001, { cors: gatewayCors, namespace: "retro" })
+@WebSocketGateway(3001, { cors: webCors, namespace: "retro" })
 export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Namespace<

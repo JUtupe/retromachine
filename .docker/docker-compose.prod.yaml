@@ -66,6 +66,7 @@ services:
       - JWT_SECRET
       - DATABASE_URL
       - CALLBACK_URL
+      - ORGANIZATION_CREATION_ENABLED
     ports:
       - "127.0.0.1:3000:3000"
       - "127.0.0.1:3001:3001"

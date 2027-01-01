@@ -22,6 +22,7 @@ export const createUser = (prisma: PrismaService, name = "user") => {
       id,
       nick: name,
       email: `${name}-${id}@retromachina.test`,
+      email_verified: true,
       avatar_link: "",
       google_id: id,
     },
@@ -31,9 +32,16 @@ export const createUser = (prisma: PrismaService, name = "user") => {
 /** Removes the teams first: users are kept as long as something needs them. */
 export const cleanUp = async (
   prisma: PrismaService,
-  { teamIds, userIds }: { teamIds: string[]; userIds: string[] },
+  {
+    teamIds,
+    userIds,
+    organizationIds = [],
+  }: { teamIds: string[]; userIds: string[]; organizationIds?: string[] },
 ) => {
   await prisma.team.deleteMany({ where: { id: { in: teamIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  await prisma.organization.deleteMany({
+    where: { id: { in: organizationIds } },
+  });
   await prisma.$disconnect();
 };

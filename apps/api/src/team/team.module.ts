@@ -10,6 +10,6 @@ import { TeamService } from "./team.service";
   imports: [UserModule, RetroModule],
   controllers: [TeamController],
   providers: [TeamService, JwtStrategy, AuthAbilityFactory],
-  exports: [AuthAbilityFactory],
+  exports: [AuthAbilityFactory, TeamService],
 })
 export class TeamModule {}

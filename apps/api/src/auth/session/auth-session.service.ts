@@ -10,6 +10,11 @@ import {
 } from "./access-token.service";
 
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * Tabs on different subdomains share the refresh cookie, but not the lock that
+ * makes them take turns, so the same token can come twice within a moment.
+ */
+export const REFRESH_REUSE_GRACE_MS = 10_000;
 export const hashSecret = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 export const secret = () => randomBytes(32).toString("base64url");
@@ -23,11 +28,11 @@ export class AuthSessionService {
     private readonly jwt: JwtService,
   ) {}
 
-  private issue(
+  private issue<RefreshToken extends string | undefined>(
     user: User,
     sessionId: string,
     sessionExpiresAt: Date,
-    refreshToken: string,
+    refreshToken: RefreshToken,
   ) {
     const expiresAt = Math.min(
       Math.floor(Date.now() / 1000) + ACCESS_TTL_SECONDS,
@@ -71,9 +76,35 @@ export class AuthSessionService {
     return this.issue(user, session.id, session.expires_at, refreshToken);
   }
 
+  /**
+   * Gives a new refresh token for an unused one. A token that was used a moment
+   * ago gives only an access token: the browser already has the new refresh
+   * token, and a stolen one cannot be used to start a session of its own.
+   */
   async refresh(raw: unknown) {
     if (!validSecret(raw)) throw new UnauthorizedException();
     const hash = hashSecret(raw);
+    const record = await this.findLiveToken(hash);
+    const refreshToken = secret();
+    if (await this.claim(hash, record.session_id, refreshToken)) {
+      return this.issue(
+        record.Session.User,
+        record.session_id,
+        record.Session.expires_at,
+        refreshToken,
+      );
+    }
+
+    // Read again: the token or the session has changed in the meantime.
+    const { used_at, session_id, Session } = await this.findLiveToken(hash);
+    if (!used_at || used_at.getTime() + REFRESH_REUSE_GRACE_MS < Date.now()) {
+      await this.revoke(session_id);
+      throw new UnauthorizedException();
+    }
+    return this.issue(Session.User, session_id, Session.expires_at, undefined);
+  }
+
+  private async findLiveToken(hash: string) {
     const record = await this.prisma.authRefreshToken.findUnique({
       where: { hash },
       include: { Session: { include: { User: true } } },
@@ -84,12 +115,12 @@ export class AuthSessionService {
       record.Session.expires_at.getTime() <= Date.now()
     )
       throw new UnauthorizedException();
-    if (record.used_at) {
-      await this.revoke(record.session_id);
-      throw new UnauthorizedException();
-    }
-    const refreshToken = secret();
-    const claimed = await this.prisma.$transaction(async (tx) => {
+    return record;
+  }
+
+  /** Exchanges the token, which only one request can do. */
+  private claim(hash: string, sessionId: string, refreshToken: string) {
+    return this.prisma.$transaction(async (tx) => {
       const result = await tx.authRefreshToken.updateMany({
         where: {
           hash,
@@ -100,20 +131,10 @@ export class AuthSessionService {
       });
       if (result.count !== 1) return false;
       await tx.authRefreshToken.create({
-        data: { hash: hashSecret(refreshToken), session_id: record.session_id },
+        data: { hash: hashSecret(refreshToken), session_id: sessionId },
       });
       return true;
     });
-    if (!claimed) {
-      await this.revoke(record.session_id);
-      throw new UnauthorizedException();
-    }
-    return this.issue(
-      record.Session.User,
-      record.session_id,
-      record.Session.expires_at,
-      refreshToken,
-    );
   }
 
   async logout(raw: unknown) {

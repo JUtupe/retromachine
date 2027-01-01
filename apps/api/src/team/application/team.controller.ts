@@ -20,10 +20,14 @@ import { TeamGetQuery } from "shared/model/team/team.query";
 import {
   EditTeamInviteRequest,
   EditTeamRequest,
+  MoveTeamToOrganizationRequest,
   TeamRequest,
   TeamUserRequest,
 } from "shared/model/team/team.request";
-import { TeamResponse } from "shared/model/team/team.response";
+import {
+  InvitedTeamResponse,
+  TeamResponse,
+} from "shared/model/team/team.response";
 import { JWTUser } from "src/auth/jwt/JWTUser";
 import { JwtGuard } from "src/auth/jwt/jwt.guard";
 import { User } from "src/auth/jwt/jwtuser.decorator";
@@ -150,6 +154,22 @@ export class TeamController {
     return toTeamResponse(updatedTeam, { includeInviteKey: true });
   }
 
+  @UseGuards(JwtGuard)
+  @Put(":id/organization")
+  async moveToOrganization(
+    @User() user: JWTUser,
+    @Param("id") teamId: string,
+    @Body() request: MoveTeamToOrganizationRequest,
+  ): Promise<TeamResponse> {
+    const team = await this.teamService.moveToOrganization(
+      user,
+      teamId,
+      request,
+    );
+
+    return toTeamResponse(team, { includeInviteKey: true });
+  }
+
   @Throttle(SENSITIVE_THROTTLE)
   @UseGuards(JwtGuard)
   @Post("link_invite/:inviteKey/accept")
@@ -178,11 +198,12 @@ export class TeamController {
   async getTeamByInviteKey(
     @User() user: JWTUser,
     @Query() queryParams: TeamGetQuery,
-  ): Promise<TeamResponse> {
+  ): Promise<InvitedTeamResponse> {
     const team = await this.prismaService.team.findUniqueOrThrow({
       where: {
         invite_key: queryParams.invite_key,
       },
+      include: { Organization: true },
     });
 
     const isUserInTeam = user.teams.some((t) => t.id === team.id);
@@ -190,7 +211,10 @@ export class TeamController {
       throw new BadRequestException("User is already in team");
     }
 
-    return toTeamResponse(team);
+    return {
+      ...(await toTeamResponse(team)),
+      organization_name: team.Organization?.name ?? null,
+    };
   }
 
   @UseGuards(JwtGuard)

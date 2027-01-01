@@ -5,6 +5,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { AuthModule } from "./auth/auth.module";
 import { BoardModule } from "./board/board.module";
 import { InvitesModule } from "./invites/invites.module";
+import { OrganizationModule } from "./organization/organization.module";
 import { PokerModule } from "./poker/poker.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RetroModule } from "./retro/retro.module";
@@ -33,6 +34,7 @@ import { UserModule } from "./user/user.module";
     SecurityModule,
     UserModule,
     TeamModule,
+    OrganizationModule,
     TaskModule,
     BoardModule,
     RetroModule,

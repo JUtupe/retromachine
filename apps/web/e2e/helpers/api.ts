@@ -1,4 +1,5 @@
 import { randomUUID as uuid } from "node:crypto";
+import type { OrganizationResponse } from "shared/model/organization/organization.response";
 import type { RetroCreateRequest } from "shared/model/retro/retro.request";
 import type { TestUser } from "../../playwright/fixtures";
 
@@ -60,6 +61,20 @@ export const acceptTeamInvite = async (user: TestUser, team: TeamResponse) => {
     `teams/link_invite/${getInviteKey(team)}/accept`,
     "accept team invite",
   );
+};
+
+export const postOrganization = async (
+  owner: TestUser,
+): Promise<OrganizationResponse> => {
+  const id = uuid();
+  const organization = { name: `Organizacja ${id}`, slug: `e2e-${id}` };
+  const response = await post(
+    owner,
+    "organizations",
+    "create organization",
+    organization,
+  );
+  return response.json() as Promise<OrganizationResponse>;
 };
 
 export const postRetro = async (

@@ -35,8 +35,6 @@ describe("AuthService", () => {
       create: jest.fn(),
       update: jest.fn(),
     },
-    invite: { findMany: jest.fn(), delete: jest.fn() },
-    teamUsers: { create: jest.fn() },
   };
   const sessions = { create: jest.fn() };
   let service: AuthService;
@@ -61,55 +59,45 @@ describe("AuthService", () => {
       data: {
         nick: "New Name",
         avatar_link: googleUser.picture,
+        email_verified: true,
       },
     });
     expect(sessions.create).toHaveBeenCalledWith(updatedUser);
   });
 
-  it("accepts pending invites for a new user with a verified email", async () => {
+  it("stores a new user's email in lower case and whether Google verified it", async () => {
     prismaService.user.findFirst.mockResolvedValue(null);
     prismaService.user.create.mockResolvedValue(existingUser);
-    prismaService.invite.findMany.mockResolvedValue([
-      { id: "invite", team_id: "team", role: "USER" },
-    ]);
 
-    await expect(service.googleAuth(googleUser)).resolves.toMatchObject({
-      is_new_user: true,
-    });
+    for (const emailVerified of [true, false]) {
+      await expect(
+        service.googleAuth({
+          ...googleUser,
+          email: "User@Example.com",
+          emailVerified,
+        }),
+      ).resolves.toMatchObject({ is_new_user: true });
 
-    expect(prismaService.teamUsers.create).toHaveBeenCalledWith({
-      data: { team_id: "team", user_id: existingUser.id, role: "USER" },
-    });
-    expect(prismaService.invite.delete).toHaveBeenCalledWith({
-      where: { id: "invite" },
-    });
+      expect(prismaService.user.create.mock.lastCall?.[0].data).toMatchObject({
+        email: "user@example.com",
+        email_verified: emailVerified,
+      });
+    }
   });
 
-  it("stores and looks up a new user's email in lower case", async () => {
-    prismaService.user.findFirst.mockResolvedValue(null);
-    prismaService.user.create.mockResolvedValue(existingUser);
-    prismaService.invite.findMany.mockResolvedValue([]);
+  it.each([
+    ["User@Example.com", true, true],
+    ["user@example.com", false, false],
+    // The saved address is another one, so nobody has confirmed it.
+    ["new@example.com", true, false],
+  ])("updates whether the saved email is verified (%s, %s)", async (email, emailVerified, expected) => {
+    prismaService.user.findFirst.mockResolvedValue(existingUser);
+    prismaService.user.update.mockResolvedValue(updatedUser);
 
-    await service.googleAuth({ ...googleUser, email: "User@Example.com" });
+    await service.googleAuth({ ...googleUser, email, emailVerified });
 
-    expect(prismaService.user.create.mock.calls[0][0].data.email).toBe(
-      "user@example.com",
+    expect(prismaService.user.update.mock.calls[0][0].data.email_verified).toBe(
+      expected,
     );
-    expect(prismaService.invite.findMany).toHaveBeenCalledWith({
-      where: { email: "user@example.com" },
-    });
-  });
-
-  it("ignores pending invites when Google did not verify the email", async () => {
-    prismaService.user.findFirst.mockResolvedValue(null);
-    prismaService.user.create.mockResolvedValue(existingUser);
-    prismaService.invite.findMany.mockResolvedValue([
-      { id: "invite", team_id: "team", role: "ADMIN" },
-    ]);
-
-    await service.googleAuth({ ...googleUser, emailVerified: false });
-
-    expect(prismaService.invite.findMany).not.toHaveBeenCalled();
-    expect(prismaService.teamUsers.create).not.toHaveBeenCalled();
   });
 });

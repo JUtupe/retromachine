@@ -1,21 +1,30 @@
-import type { InviteResponse } from "shared/model/invite/Invite.response";
+import type {
+  InviteResponse,
+  ReceivedInviteResponse,
+} from "shared/model/invite/Invite.response";
 import type {
   PokerDeckRequest,
   PokerDeckResponse,
 } from "shared/model/poker/poker.types";
 import {
   EditTeamInviteRequest,
+  MoveTeamToOrganizationRequest,
   TeamRequest,
   TeamUserRequest,
 } from "shared/model/team/team.request";
-import type { TeamResponse } from "shared/model/team/team.response";
+import type {
+  InvitedTeamResponse,
+  TeamResponse,
+} from "shared/model/team/team.response";
 import { axiosInstance } from "@/api/AxiosInstance";
 
 const getTeamById = async (teamId: string): Promise<TeamResponse> => {
   return axiosInstance.get(`teams/${teamId}`).then((res) => res.data);
 };
 
-const getTeamByInviteKey = async (inviteKey: string): Promise<TeamResponse> => {
+const getTeamByInviteKey = async (
+  inviteKey: string,
+): Promise<InvitedTeamResponse> => {
   return axiosInstance
     .get("teams", {
       params: {
@@ -49,6 +58,18 @@ const getInvitesByTeamId = async (
   return axiosInstance.get(`invites?team_id=${teamId}`).then((res) => res.data);
 };
 
+const getReceivedInvites = async (): Promise<ReceivedInviteResponse[]> => {
+  return axiosInstance.get("invites/@me").then((res) => res.data);
+};
+
+const acceptReceivedInvite = async (inviteId: string): Promise<void> => {
+  return axiosInstance.post(`invites/${inviteId}/accept`);
+};
+
+const declineReceivedInvite = async (inviteId: string): Promise<void> => {
+  return axiosInstance.delete(`invites/${inviteId}`);
+};
+
 const createTeam = async (team: TeamRequest): Promise<TeamResponse> => {
   return axiosInstance.post("teams", team).then((res) => res.data);
 };
@@ -71,6 +92,16 @@ const editTeamInvitation = async (
 
 const deleteTeam = async (teamId: string): Promise<void> => {
   return axiosInstance.delete(`teams/${teamId}`);
+};
+
+/** To the organization of the signed-in user. */
+const moveTeamToOrganization = async (
+  teamId: string,
+  request: MoveTeamToOrganizationRequest = {},
+): Promise<TeamResponse> => {
+  return axiosInstance
+    .put(`teams/${teamId}/organization`, request)
+    .then((res) => res.data);
 };
 
 const getPokerDecks = async (teamId: string): Promise<PokerDeckResponse[]> =>
@@ -103,10 +134,14 @@ export const TeamService = {
   removeTeamMember: deleteTeamMember,
   acceptTeamInvite,
   getInvitesByTeamId,
+  getReceivedInvites,
+  acceptReceivedInvite,
+  declineReceivedInvite,
   createTeam,
   editTeam,
   editTeamInvitation,
   deleteTeam,
+  moveTeamToOrganization,
   getPokerDecks,
   createPokerDeck,
   updatePokerDeck,

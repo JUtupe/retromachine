@@ -1,5 +1,6 @@
 import {
   ArchiveIcon,
+  Building2Icon,
   ClipboardIcon,
   FilePlusIcon,
   PencilIcon,
@@ -22,6 +23,7 @@ import { RetroService } from "@/api/Retro.service";
 import { UserService } from "@/api/User.service";
 import SlotMachineIcon from "@/assets/icons/slot-machine-icon.svg";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
+import { MoveTeamDialog } from "@/components/organisms/move_team/MoveTeamDialog";
 import {
   SLOT_MACHINE_ANIMATION_DURATION,
   SlotMachine,
@@ -44,8 +46,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useUser } from "@/context/user/UserContext.hook";
 import { useDebounce } from "@/hooks/useDebounce";
-import { useTeamRole } from "@/hooks/useTeamRole";
+import { useTeam, useTeamRole } from "@/hooks/useTeamRole";
 
 const TILE = "flex-row sm:flex-col min-h-20 sm:min-h-24 gap-2 text-base";
 
@@ -60,9 +63,13 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
   teamId,
   openReflectionCardsShelfClick,
 }) => {
-  const { t } = useTranslation(["team", "common"]);
+  const { t } = useTranslation(["team", "common", "organization"]);
   const navigate = useNavigate();
-  const { role } = useTeamRole(teamId);
+  const { user } = useUser();
+  const team = useTeam(teamId);
+  const { role, isOwner } = useTeamRole(teamId);
+  const canMove = isOwner && user?.organization && !team?.organization_id;
+  const [isMoveOpen, setIsMoveOpen] = useState(false);
   const [retros, setRetros] = useState<RetroResponse[]>([]);
   const [teamUsers, setTeamUsers] = useState<UserInTeamResponse[]>();
   const runningRetro = retros.find((retro) => retro.is_running);
@@ -120,65 +127,90 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
           )}
         </div>
 
-        {/* One even row on phones instead of wrapping into an orphaned icon. */}
         <div
           className={
-            "grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap sm:justify-end [&>button]:max-sm:h-auto [&>button]:max-sm:flex-col [&>button]:max-sm:gap-1 [&>button]:max-sm:rounded-lg [&>button]:max-sm:py-2 [&>button]:max-sm:text-xs [&>button>svg]:max-sm:order-first"
+            "flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end"
           }
         >
-          {role !== "USER" && (
+          {canMove && (
             <Button
-              data-testid="edit-team"
+              data-testid="move-team"
               variant="outline"
-              onClick={() => navigate(`/team/${teamId}/edit`)}
               size="sm"
+              onClick={() => setIsMoveOpen(true)}
             >
-              {t("common:edit")}
-              <PencilIcon className={"size-4"} />
+              {t("organization:moving.open")}
+              <Building2Icon className={"size-4"} />
             </Button>
           )}
-          <Button
-            data-testid="retro-archive"
-            variant="outline"
-            onClick={() => navigate(`/team/${teamId}/archive`)}
-            size="sm"
+          {/* One even row on phones instead of wrapping into an orphaned icon. */}
+          <div
+            className={
+              "grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap sm:justify-end [&>button]:max-sm:h-auto [&>button]:max-sm:flex-col [&>button]:max-sm:gap-1 [&>button]:max-sm:rounded-lg [&>button]:max-sm:py-2 [&>button]:max-sm:text-xs [&>button>svg]:max-sm:order-first"
+            }
           >
-            {t("card.archive")}
-            <ArchiveIcon />
-          </Button>
-          <Button
-            data-testid="open-reflection-cards-shelf"
-            variant="outline"
-            onClick={() => openReflectionCardsShelfClick()}
-            size="sm"
-          >
-            {t("card.notes")}
-            <FilePlusIcon className={"size-4"} />
-          </Button>
+            {role !== "USER" && (
+              <Button
+                data-testid="edit-team"
+                variant="outline"
+                onClick={() => navigate(`/team/${teamId}/edit`)}
+                size="sm"
+              >
+                {t("common:edit")}
+                <PencilIcon className={"size-4"} />
+              </Button>
+            )}
+            <Button
+              data-testid="retro-archive"
+              variant="outline"
+              onClick={() => navigate(`/team/${teamId}/archive`)}
+              size="sm"
+            >
+              {t("card.archive")}
+              <ArchiveIcon />
+            </Button>
+            <Button
+              data-testid="open-reflection-cards-shelf"
+              variant="outline"
+              onClick={() => openReflectionCardsShelfClick()}
+              size="sm"
+            >
+              {t("card.notes")}
+              <FilePlusIcon className={"size-4"} />
+            </Button>
 
-          {teamUsers && (
-            <Dialog>
-              <DialogTrigger
-                render={
-                  <Button
-                    data-testid="open-slot-machine"
-                    variant="outline"
-                    size="icon"
-                    className="max-sm:w-auto"
-                  >
-                    <span className="sr-only">{t("card.drawPerson")}</span>
-                    <SlotMachineIcon className={"size-4"} />
-                    <span aria-hidden className="sm:hidden">
-                      {t("card.drawPersonShort")}
-                    </span>
-                  </Button>
-                }
-              />
-              <SlotMachineDialogContent teamUsers={teamUsers ?? []} />
-            </Dialog>
-          )}
+            {teamUsers && (
+              <Dialog>
+                <DialogTrigger
+                  render={
+                    <Button
+                      data-testid="open-slot-machine"
+                      variant="outline"
+                      size="icon"
+                      className="max-sm:w-auto"
+                    >
+                      <span className="sr-only">{t("card.drawPerson")}</span>
+                      <SlotMachineIcon className={"size-4"} />
+                      <span aria-hidden className="sm:hidden">
+                        {t("card.drawPersonShort")}
+                      </span>
+                    </Button>
+                  }
+                />
+                <SlotMachineDialogContent teamUsers={teamUsers ?? []} />
+              </Dialog>
+            )}
+          </div>
         </div>
       </div>
+
+      {canMove && (
+        <MoveTeamDialog
+          teams={[{ id: teamId, name: teamName }]}
+          open={isMoveOpen}
+          onOpenChange={setIsMoveOpen}
+        />
+      )}
 
       <div className={"grid grid-cols-1 gap-2 sm:grid-cols-3"}>
         {runningRetro && (

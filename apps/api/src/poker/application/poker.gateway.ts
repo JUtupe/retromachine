@@ -18,7 +18,6 @@ import type { PokerDeck } from "shared/model/poker/poker.types";
 import type { MessageHandlers } from "shared/model/socket";
 import { Server, Socket } from "socket.io";
 import { PrismaService } from "../../prisma/prisma.service";
-import { gatewayCors } from "../../security/gateway-cors";
 import { createCommandDecorator } from "../../security/socket-command";
 import {
   authenticateSocket,
@@ -28,6 +27,7 @@ import {
 } from "../../security/socket-handshake";
 import { TeamSocketGuard } from "../../security/team-socket.guard";
 import { TeamSocketAccessService } from "../../security/team-socket-access.service";
+import { webCors } from "../../security/web-cors";
 import { PokerRoom } from "../domain/model/pokerRoom.object";
 import {
   findPokerDeck,
@@ -47,7 +47,7 @@ type ConnectedUser = {
 
 @Injectable()
 @UseGuards(TeamSocketGuard)
-@WebSocketGateway(3001, { cors: gatewayCors, namespace: "poker" })
+@WebSocketGateway(3001, { cors: webCors, namespace: "poker" })
 export class PokerGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server<MessageHandlers<PokerCommands>, MessageHandlers<PokerEvents>>;

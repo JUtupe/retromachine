@@ -29,7 +29,8 @@ const GoogleIcon = () => (
 
 export const SignInView: React.FC = () => {
   const { t } = useTranslation("auth");
-  const href = `${process.env.RETRO_WEB_API_URL}google/redirect`;
+  // Google always comes back to the main address, which sends people here again.
+  const href = `${process.env.RETRO_WEB_API_URL}google/redirect?return_to=${encodeURIComponent(window.location.origin)}`;
   const { user } = useUser();
 
   if (user) {

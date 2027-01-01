@@ -47,7 +47,7 @@ app.use(
 // Client-side routes of the app: serve the SPA shell, but keep them out of
 // search results.
 const APP_ROUTES =
-  /^\/(about|signin|loading|gramophone|404|team|retro|invitation|[^/]+\/poker)(\/|$)/;
+  /^\/(about|signin|loading|gramophone|404|organization|team|retro|invitation|[^/]+\/poker)(\/|$)/;
 
 app.get(APP_ROUTES, (_req, res) => {
   res.setHeader("X-Robots-Tag", "noindex");

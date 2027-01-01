@@ -57,7 +57,10 @@ function setup() {
       findFirstOrThrow: jest.fn(),
       deleteMany: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ organization_id: null }]),
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation((run) => run(prisma));
   const retroGateway = {
     handleTeamUserAdded: jest.fn(),
     handleTeamUserRemoved: jest.fn(),
@@ -281,8 +284,15 @@ describe("TeamService authorization and reflection cards", () => {
 
     expect(prisma.teamUsers.update).toHaveBeenCalled();
     expect(socketAccess.revokeUser).toHaveBeenCalledWith(TEAM_ID, "user-1");
-    expect(prisma.teamUsers.create).toHaveBeenCalledWith({
-      data: { team_id: TEAM_ID, user_id: "member-2", role: Role.USER },
+    // An existing account has to agree as well.
+    expect(prisma.teamUsers.create).not.toHaveBeenCalled();
+    expect(prisma.invite.create).toHaveBeenCalledWith({
+      data: {
+        email: "new@example.com",
+        team_id: TEAM_ID,
+        from: OWNER.id,
+        role: Role.USER,
+      },
     });
 
     await expect(
@@ -291,7 +301,7 @@ describe("TeamService authorization and reflection cards", () => {
         role: Role.OWNER,
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.invite.create).not.toHaveBeenCalled();
+    expect(prisma.invite.create).toHaveBeenCalledTimes(1);
   });
 
   it("lets an ADMIN create USER invites and rejects OWNER invites", async () => {

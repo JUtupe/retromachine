@@ -13,6 +13,8 @@ const TRACKED_ROUTES = [
   "/privacy",
   "/gramophone",
   "/404",
+  "/organization",
+  "/organization/create",
   "/team/create",
   "/team/:teamId/edit",
   "/team/:teamId/archive",

@@ -11,6 +11,31 @@ export interface Release {
 // Newest first. Use stable major.minor.patch versions; see docs/changelog.md.
 export const releases: Release[] = [
   {
+    version: "1.36.0",
+    title: {
+      pl: "Zaproszenia do zespołów",
+      en: "Team invitations",
+    },
+    changes: [
+      {
+        pl: "Nikt nie trafi już do zespołu bez swojej zgody — osoba dodana po adresie e-mail zobaczy zaproszenie na stronie głównej i sama zdecyduje, czy dołączyć",
+        en: "Nobody ends up in a team without agreeing any more — a person added by e-mail sees an invitation on the home page and decides whether to join",
+      },
+      {
+        pl: "Zaproszenia, które już czekały, też trzeba teraz przyjąć. Nie wysyłamy e-maili, więc daj znać osobom, które zapraszasz",
+        en: "Invitations that were already waiting now have to be accepted too. We do not send e-mails, so let the people you invite know",
+      },
+      {
+        pl: "W ustawieniach zespołu widać, kto jeszcze nie odpowiedział na zaproszenie. Dołączanie przez link działa jak dotąd",
+        en: "The team settings show who has not answered an invitation yet. Joining with a link works as before",
+      },
+      {
+        pl: "Przeciągane karty i grupy mają teraz mały, wyraźny podgląd, a przy grupie widać cały stos",
+        en: "Dragged cards and groups now have a small, clear preview, and a group shows up as a whole stack",
+      },
+    ],
+  },
+  {
     version: "1.35.0",
     title: {
       pl: "Reakcje i angielska wersja",

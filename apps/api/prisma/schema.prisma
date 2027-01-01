@@ -8,15 +8,34 @@ datasource db {
   provider = "postgresql"
 }
 
-model Team {
-  id            String   @id @default(uuid())
-  name          String
-  invite_key    String?  @unique
-  created_at    DateTime @default(now())
-  updated_at    DateTime @default(now()) @updatedAt
-  /// Last deck chosen at the poker table: a default deck id or a PokerDeck id.
-  poker_deck_id String?
+/// A company or another group of teams. An account belongs to at most one, so
+/// the membership is stored in User, and a second one cannot even be written.
+model Organization {
+  id         String   @id @default(uuid())
+  name       String
+  /// Becomes a subdomain, see organizationSlug in packages/shared.
+  slug       String   @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
+  Users User[]
+  Teams Team[]
+}
+
+model Team {
+  id              String   @id @default(uuid())
+  name            String
+  invite_key      String?  @unique
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now()) @updatedAt
+  /// Last deck chosen at the poker table: a default deck id or a PokerDeck id.
+  poker_deck_id   String?
+  /// Both are set or both are null (Team_organization_check): only teams of an
+  /// organization have a slug.
+  organization_id String?
+  slug            String?
+
+  Organization   Organization?    @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   TeamUser       TeamUsers[]
   Task           Task[]
   Retrospective  Retrospective[]
@@ -25,6 +44,8 @@ model Team {
   ReflectionCard ReflectionCard[]
   WarmupLink     WarmupLink[]
   PokerDeck      PokerDeck[]
+
+  @@unique([organization_id, slug])
 }
 
 // Links to external warmup games. The app no longer reads them since warmups are
@@ -88,20 +109,29 @@ model BoardColumn {
 }
 
 model User {
-  id          String   @id @default(uuid())
-  nick        String
+  id                String   @id @default(uuid())
+  nick              String
   /// Stored trimmed and in lower case, see normalizeEmail in packages/shared.
-  email       String   @unique
-  avatar_link String
-  google_id   String   @unique
-  created_at  DateTime @default(now())
-  updated_at  DateTime @default(now()) @updatedAt
+  email             String   @unique
+  /// Whether Google has confirmed the address. Only then does the user get the
+  /// invitations sent to it.
+  email_verified    Boolean  @default(false)
+  avatar_link       String
+  google_id         String   @unique
+  created_at        DateTime @default(now())
+  updated_at        DateTime @default(now()) @updatedAt
+  /// Both are set or both are null (User_organization_check).
+  organization_id   String?
+  organization_role Role?
 
+  Organization   Organization?    @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   TeamUsers      TeamUsers[]
   Task           Task[]
   Invite         Invite[]
   ReflectionCard ReflectionCard[]
   AuthSessions   AuthSession[]
+
+  @@index([organization_id])
 }
 
 model Task {
@@ -198,9 +228,11 @@ model AuthRefreshToken {
 }
 
 model OAuthState {
-  hash         String   @id @db.VarChar(64)
-  binding_hash String   @db.VarChar(64)
-  expires_at   DateTime
+  hash              String   @id @db.VarChar(64)
+  binding_hash      String   @db.VarChar(64)
+  expires_at        DateTime
+  /// The subdomain that the sign-in started from and goes back to.
+  organization_slug String?
 
   @@index([expires_at])
 }

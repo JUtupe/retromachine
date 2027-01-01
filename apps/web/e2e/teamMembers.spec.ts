@@ -3,7 +3,7 @@ import { createTeam } from "./helpers/retroSetup";
 import { HomePage } from "./pages/HomePage";
 import { TeamEditPage } from "./pages/team_form/TeamEditPage";
 
-test("owner adds an existing user who then sees the team", async ({
+test("an invited user joins only after accepting", async ({
   firstUser,
   secondUser,
 }) => {
@@ -13,12 +13,66 @@ test("owner adds an existing user who then sees the team", async ({
   await edit.waitForMembers();
 
   await edit.addMember(secondUser.email);
-  await expect(edit.memberRow(secondUser.email)).toBeVisible();
-  await edit.saveTeam();
-  await expect(firstUser.page).toHaveURL("/");
+  const row = edit.memberRow(secondUser.email);
+  await expect(row.getByTestId("invited-badge")).toBeVisible();
 
-  await secondUser.page.goto("/");
-  await expect(secondUser.page.getByTestId(`team-${teamName}`)).toBeVisible();
+  const home = new HomePage(secondUser.page);
+  await home.goto();
+  await expect(home.receivedInvite(teamName)).toContainText("E2E First");
+  const card = secondUser.page.getByTestId(`team-${teamName}`);
+  await expect(card).toHaveCount(0);
+
+  await home.acceptInvite(teamName);
+  await expect(card).toBeVisible();
+  await expect(home.receivedInvite(teamName)).toHaveCount(0);
+
+  await firstUser.page.reload();
+  await edit.waitForMembers();
+  await expect(row).toBeVisible();
+  await expect(row.getByTestId("invited-badge")).toHaveCount(0);
+});
+
+test("an invited user can decline", async ({ firstUser, secondUser }) => {
+  const { teamName } = await createTeam(firstUser);
+  await new HomePage(firstUser.page).gotoEditTeam(teamName);
+  const edit = new TeamEditPage(firstUser.page);
+  await edit.waitForMembers();
+  await edit.addMember(secondUser.email);
+  await expect(edit.memberRow(secondUser.email)).toBeVisible();
+
+  const home = new HomePage(secondUser.page);
+  await home.goto();
+  await home.declineInvite(teamName);
+  await expect(home.receivedInvite(teamName)).toHaveCount(0);
+  await expect(secondUser.page.getByTestId(`team-${teamName}`)).toHaveCount(0);
+
+  await firstUser.page.reload();
+  await edit.waitForMembers();
+  await expect(edit.memberRow(secondUser.email)).toHaveCount(0);
+});
+
+test("a withdrawn invitation cannot be accepted", async ({
+  firstUser,
+  secondUser,
+}) => {
+  const { teamName } = await createTeam(firstUser);
+  await new HomePage(firstUser.page).gotoEditTeam(teamName);
+  const edit = new TeamEditPage(firstUser.page);
+  await edit.waitForMembers();
+  await edit.addMember(secondUser.email);
+  await expect(edit.memberRow(secondUser.email)).toBeVisible();
+  const home = new HomePage(secondUser.page);
+  await home.goto();
+  await expect(home.receivedInvite(teamName)).toBeVisible();
+
+  await edit.removeMember(secondUser.email);
+  await expect(edit.memberRow(secondUser.email)).toHaveCount(0);
+  await home.acceptInvite(teamName);
+
+  await expect(
+    secondUser.page.getByText("To zaproszenie nie jest już ważne"),
+  ).toBeVisible();
+  await expect(home.receivedInvite(teamName)).toHaveCount(0);
 });
 
 test("adding a duplicate email shows an error", async ({ firstUser }) => {
@@ -50,7 +104,7 @@ test("letter case does not tell emails apart", async ({
 
   await edit.addMember(secondUser.email.replace("e2e", "E2E"));
   await expect(
-    firstUser.page.getByText("Użytkownik o podanym adresie email już istnieje"),
+    firstUser.page.getByText("Ta osoba ma już zaproszenie do zespołu"),
   ).toBeVisible();
   await expect(edit.memberRow(secondUser.email)).toHaveCount(1);
 });

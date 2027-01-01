@@ -18,6 +18,7 @@ export class GoogleGuard extends AuthGuard("google") {
       return {
         state: await this.states.begin(
           context.switchToHttp().getResponse<Response>(),
+          request.query.return_to,
         ),
       };
     }

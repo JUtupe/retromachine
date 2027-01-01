@@ -10,7 +10,11 @@ import {
   JWT_AUDIENCE,
   JWT_ISSUER,
 } from "./access-token.service";
-import { AuthSessionService, hashSecret } from "./auth-session.service";
+import {
+  AuthSessionService,
+  hashSecret,
+  REFRESH_REUSE_GRACE_MS,
+} from "./auth-session.service";
 import { OAuthStateService } from "./oauth-state.service";
 import { SessionController } from "./session.controller";
 
@@ -33,7 +37,12 @@ const setup = () => {
   };
   const states = new Map<
     string,
-    { hash: string; binding_hash: string; expires_at: Date }
+    {
+      hash: string;
+      binding_hash: string;
+      expires_at: Date;
+      organization_slug: string | null;
+    }
   >();
   const sessions = new Map<
     string,
@@ -44,7 +53,13 @@ const setup = () => {
     { hash: string; session_id: string; used_at: Date | null }
   >();
   const prisma = {
+    organization: {
+      findUnique: async ({ where }: PrismaArgs) =>
+        where.slug === "nordwind" ? { slug: where.slug } : null,
+    },
     oAuthState: {
+      findUnique: async ({ where }: PrismaArgs) =>
+        states.get(where.hash) ?? null,
       create: async ({ data }: PrismaArgs) => {
         states.set(data.hash, data);
         return data;
@@ -169,14 +184,14 @@ afterAll(() => {
 });
 
 describe("OAuth state across instances", () => {
-  const begin = async (states: OAuthStateService) => {
+  const begin = async (states: OAuthStateService, returnTo?: unknown) => {
     let binding = "";
     const response = {
       cookie: (_name: string, value: string) => {
         binding = value;
       },
     } as Response;
-    const state = await states.begin(response);
+    const state = await states.begin(response, returnTo);
     return { state, binding };
   };
   it("rejects missing, changed, expired and wrong-browser state; consumes valid state only once", async () => {
@@ -227,6 +242,63 @@ describe("OAuth state across instances", () => {
     await authenticate(state, binding);
     expect(exchange).toHaveBeenCalledTimes(1);
   });
+  it.each([
+    ["http://nordwind.localhost:8080", "nordwind"],
+    ["http://unknown.localhost:8080", null],
+    ["http://localhost:8080", null],
+    ["https://nordwind.evil.test", null],
+    [["http://nordwind.localhost:8080"], null],
+    [undefined, null],
+  ])("remembers only an existing organization: %j", async (returnTo, organizationSlug) => {
+    const states = new OAuthStateService(setup().prisma);
+    const { state, binding } = await begin(states, returnTo);
+
+    const info = await new Promise((resolve) =>
+      states.verify(request(binding), state, (_error, ok, info) =>
+        resolve({ ok, info }),
+      ),
+    );
+
+    expect(info).toEqual({ ok: true, info: { organizationSlug } });
+  });
+  it("gives the organization to the controller through Passport", async () => {
+    const states = new OAuthStateService(setup().prisma);
+    const { state, binding } = await begin(
+      states,
+      "http://nordwind.localhost:8080",
+    );
+    const strategy = new GoogleStrategy(states);
+    strategy["_oauth2"].getOAuthAccessToken = ((
+      _code: string,
+      _options: unknown,
+      callback: (...args: unknown[]) => void,
+    ) => callback(null, "access", "refresh", {})) as never;
+    strategy.userProfile = (_token, done) =>
+      done(null, {
+        id: "g",
+        name: {},
+        emails: [{ value: "u@example.com", verified: true }],
+        photos: [{ value: "" }],
+      } as never);
+
+    const outcome = jest.fn();
+    strategy.success = (user, info) => outcome(user, info);
+    strategy.fail = (...args) => outcome("fail", ...args);
+    strategy.error = (error) => outcome("error", error);
+    strategy.authenticate({
+      ...request(binding),
+      query: { code: "synthetic-code", state },
+    } as unknown as Request);
+    await new Promise(setImmediate);
+
+    // The last one counts, so there must not be another.
+    expect(outcome.mock.calls).toEqual([
+      [
+        expect.objectContaining({ id: "g" }),
+        { state: { organizationSlug: "nordwind" } },
+      ],
+    ]);
+  });
 });
 
 describe("bounded access and rotating refresh sessions", () => {
@@ -269,26 +341,50 @@ describe("bounded access and rotating refresh sessions", () => {
     await expect(
       access.assertSession(access.verify(second.access_token)),
     ).resolves.toBeUndefined();
+    present(
+      store.tokens.get(hashSecret(present(first.refresh_token))),
+    ).used_at = new Date(Date.now() - REFRESH_REUSE_GRACE_MS - 1);
     await expect(a.refresh(first.refresh_token)).rejects.toThrow();
     await expect(b.refresh(second.refresh_token)).rejects.toThrow();
     await expect(
       access.assertSession(access.verify(second.access_token)),
     ).rejects.toThrow();
   });
-  it("rejects expired sessions, wrong secrets, concurrent replay and logout tokens", async () => {
+  it("gives only an access token when another tab has just used the refresh token", async () => {
+    const store = setup();
+    const jwt = new JwtService();
+    const sessions = new AuthSessionService(store.prisma, jwt);
+    const access = new AccessTokenService(jwt, store.prisma);
+    const first = await sessions.create(store.user as never);
+
+    const results = await Promise.all([
+      sessions.refresh(first.refresh_token),
+      sessions.refresh(first.refresh_token),
+    ]);
+
+    const refreshTokens = results.flatMap((result) =>
+      result.refresh_token ? [result.refresh_token] : [],
+    );
+    expect(refreshTokens).toHaveLength(1);
+    for (const { access_token } of results) {
+      await expect(
+        access.assertSession(access.verify(access_token)),
+      ).resolves.toBeUndefined();
+    }
+    await expect(sessions.refresh(refreshTokens[0])).resolves.toMatchObject({
+      refresh_token: expect.any(String),
+    });
+  });
+  it("rejects expired sessions, wrong secrets and logout tokens", async () => {
     const store = setup();
     const jwt = new JwtService();
     const sessions = new AuthSessionService(store.prisma, jwt);
     const first = await sessions.create(store.user as never);
     await expect(sessions.refresh("X".repeat(43))).rejects.toThrow();
-    const results = await Promise.allSettled([
-      sessions.refresh(first.refresh_token),
-      sessions.refresh(first.refresh_token),
-    ]);
-    expect(
-      results.filter((result) => result.status === "fulfilled"),
-    ).toHaveLength(1);
-    expect([...store.sessions.values()][0].revoked_at).toBeInstanceOf(Date);
+    // Right after it was used, but of a session that has ended.
+    await sessions.refresh(first.refresh_token);
+    await sessions.logout(first.refresh_token);
+    await expect(sessions.refresh(first.refresh_token)).rejects.toThrow();
     const next = await sessions.create(store.user as never);
     await sessions.logout(next.refresh_token);
     await expect(sessions.refresh(next.refresh_token)).rejects.toThrow();
@@ -322,7 +418,9 @@ describe("HTTP login and session endpoints", () => {
       }),
     } as never);
     const res = response();
-    await controller.googleLogin({} as never, res as never);
+    await controller.googleLogin({} as never, res as never, {
+      authInfo: { state: { organizationSlug: "nordwind" } },
+    });
     expect(res.cookie).toHaveBeenCalledWith(
       "rm_refresh",
       expect.any(String),
@@ -336,6 +434,7 @@ describe("HTTP login and session endpoints", () => {
     expect(data.expires_at).toBeGreaterThan(Date.now());
     expect(data.refresh_token).toBeUndefined();
     expect(data.is_new_user).toBe(true);
+    expect(data.return_to).toBe("http://nordwind.localhost:8080");
     const access = new AccessTokenService(new JwtService(), store.prisma);
     const users = {
       ...store.prisma,
@@ -421,6 +520,18 @@ describe("HTTP login and session endpoints", () => {
       }),
     );
     const refreshToken = res.cookie.mock.calls[0][1];
+    // The other tab, on the subdomain of an organization, sent the old cookie.
+    const other = response();
+    await controller.refresh(
+      {
+        headers: { ...req.headers, origin: "http://nordwind.localhost:8080" },
+      } as unknown as Request,
+      other as never,
+    );
+    expect(other.json).toHaveBeenCalledWith(
+      expect.objectContaining({ access_token: expect.any(String) }),
+    );
+    expect(other.cookie).not.toHaveBeenCalled();
     await controller.logout(
       {
         headers: { ...req.headers, cookie: `rm_refresh=${refreshToken}` },

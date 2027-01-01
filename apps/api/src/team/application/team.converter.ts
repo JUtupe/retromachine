@@ -12,6 +12,8 @@ export const toTeamResponse = async (
   return {
     id: team.id,
     name: team.name,
+    organization_id: team.organization_id,
+    slug: team.slug,
     ...(includeInviteKey ? { invite_key: team.invite_key } : {}),
   };
 };

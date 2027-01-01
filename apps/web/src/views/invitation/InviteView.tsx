@@ -2,7 +2,7 @@ import { AxiosError } from "axios";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router";
-import { TeamResponse } from "shared/model/team/team.response";
+import type { InvitedTeamResponse } from "shared/model/team/team.response";
 import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
 import { RetroService } from "@/api/Retro.service";
@@ -10,14 +10,16 @@ import { TeamService } from "@/api/Team.service";
 import { AnimatedBackground } from "@/components/organisms/animated_background/AnimatedBackground";
 import Navbar from "@/components/organisms/navbar/Navbar";
 import { Button } from "@/components/ui/button";
+import { useUser } from "@/context/user/UserContext.hook";
 import { i18n } from "@/i18n";
 import { showError } from "@/lib/showError";
 
 export const InviteView: React.FC = () => {
-  const { t } = useTranslation(["auth", "common"]);
+  const { t } = useTranslation(["auth", "common", "organization"]);
+  const { user, logout } = useUser();
   const { inviteKey } = useParams<{ inviteKey: string }>();
   const navigate = useNavigate();
-  const [team, setTeam] = useState<TeamResponse>();
+  const [team, setTeam] = useState<InvitedTeamResponse>();
 
   useEffect(() => {
     if (!inviteKey) {
@@ -41,6 +43,12 @@ export const InviteView: React.FC = () => {
   if (!inviteKey) {
     return <Navigate to={"/"} />;
   }
+
+  const ownOrganization = user?.organization;
+  const isBlocked =
+    ownOrganization &&
+    team?.organization_id &&
+    team.organization_id !== ownOrganization.id;
 
   const onJoinTeamPress = () => {
     if (!inviteKey || !team) return;
@@ -90,13 +98,52 @@ export const InviteView: React.FC = () => {
                 {t("common:loading")}
               </span>
             )}
-            {team && (
+            {team && isBlocked && (
+              <>
+                <p className={"m-0 text-3xl font-semibold wrap-anywhere"}>
+                  {team.name}
+                </p>
+                <p
+                  className={"m-0 wrap-anywhere"}
+                  data-testid={"invite-blocked"}
+                >
+                  {t("organization:invite.blocked", {
+                    invited: team.organization_name ?? "",
+                    own: ownOrganization.name,
+                  })}
+                </p>
+                {/* Signing in again leads back to this invitation. */}
+                <Button
+                  size={"lg"}
+                  className={"h-11 w-full text-base"}
+                  onClick={() => void logout()}
+                >
+                  {t("organization:invite.switchAccount")}
+                </Button>
+                <Button
+                  size={"lg"}
+                  variant={"outline"}
+                  className={"h-11 w-full text-base"}
+                  onClick={() => navigate("/")}
+                >
+                  {t("organization:invite.backHome")}
+                </Button>
+              </>
+            )}
+            {team && !isBlocked && (
               <>
                 <p className={"m-0"}>{t("invite.joining")}</p>
                 <p className={"m-0 text-3xl font-semibold"}>{team.name}</p>
                 <p className={"m-0 text-sm text-muted-foreground"}>
                   {t("invite.description")}
                 </p>
+                {team.organization_name && !ownOrganization && (
+                  <p className={"m-0 text-sm wrap-anywhere"}>
+                    {t("organization:invite.joins", {
+                      name: team.organization_name,
+                    })}
+                  </p>
+                )}
 
                 <Button
                   size={"lg"}

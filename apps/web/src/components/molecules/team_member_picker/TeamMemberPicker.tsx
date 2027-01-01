@@ -5,19 +5,15 @@ import { useTranslation } from "react-i18next";
 import { normalizeEmail } from "shared/model/user/email";
 import type { UserRole } from "shared/model/user/user.role";
 import { toast } from "sonner";
+import { RoleSelect } from "@/components/molecules/role_select/RoleSelect";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamData } from "@/hooks/useTeamData";
 import { useTeamRole } from "@/hooks/useTeamRole";
+import { hasHigherRole } from "@/lib/roles";
 import { showError } from "@/lib/showError";
 import { useTeamStore } from "@/store/useTeamStore";
 
@@ -44,6 +40,12 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
 
     if (users.map((user) => user.email).includes(newEmail)) {
       toast.error(t("members.alreadyExists"));
+      return;
+    }
+
+    // Sending it again would take away a role that was set in the meantime.
+    if (invites.some((invite) => invite.email === newEmail)) {
+      toast.error(t("members.alreadyInvited"));
       return;
     }
 
@@ -90,6 +92,7 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
               "avatar_link" in member ? member?.avatar_link : undefined
             }
             key={member.email}
+            isInvited={!("avatar_link" in member)}
             email={member.email}
             role={member.role}
             maxRole={currentUserRole ?? "USER"}
@@ -143,6 +146,9 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
           {t("common:add")}
         </Button>
       </div>
+      <p className={"w-full text-sm text-muted-foreground"}>
+        {t("members.inviteHint")}
+      </p>
     </div>
   );
 };
@@ -150,6 +156,8 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
 type UserProps = {
   email: string;
   avatarUrl?: string;
+  /** Has not accepted the invitation yet. */
+  isInvited: boolean;
   role: UserRole;
   maxRole: UserRole;
   onRoleChange?: (role: UserRole) => void;
@@ -159,6 +167,7 @@ type UserProps = {
 const TeamMember: React.FC<UserProps> = ({
   email,
   avatarUrl,
+  isInvited,
   role,
   maxRole,
   onRoleChange,
@@ -178,30 +187,18 @@ const TeamMember: React.FC<UserProps> = ({
 
       <span className={"grow"}>{email}</span>
 
-      <Select
-        value={role}
-        onValueChange={(value) => value && onRoleChange?.(value)}
-        itemToStringLabel={(role) => t(`roles.${role}`)}
-      >
-        <SelectTrigger
-          disabled={!onRoleChange}
-          aria-label={t("members.role")}
-          data-testid="member-role-select"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {ROLES_HIERARCHY.map((role) => (
-            <SelectItem
-              key={role}
-              value={role}
-              disabled={hasHigherRole(maxRole, role)}
-            >
-              {t(`roles.${role}`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {isInvited && (
+        <Badge variant={"outline"} data-testid={"invited-badge"}>
+          {t("members.invited")}
+        </Badge>
+      )}
+
+      <RoleSelect
+        role={role}
+        maxRole={maxRole}
+        label={t("members.role")}
+        onRoleChange={onRoleChange}
+      />
 
       {!!onDelete && (
         <Button
@@ -216,16 +213,4 @@ const TeamMember: React.FC<UserProps> = ({
       )}
     </div>
   );
-};
-
-const ROLES_HIERARCHY: UserRole[] = ["OWNER", "ADMIN", "USER"];
-const hasHigherRole = (first: UserRole, second: UserRole): boolean => {
-  const firstIndex = ROLES_HIERARCHY.indexOf(first);
-  const secondIndex = ROLES_HIERARCHY.indexOf(second);
-
-  if (firstIndex === -1 || secondIndex === -1) {
-    throw new Error(`Unknown role: ${firstIndex === -1 ? first : second}`);
-  }
-
-  return firstIndex > secondIndex;
 };

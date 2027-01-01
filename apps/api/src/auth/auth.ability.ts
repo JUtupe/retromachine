@@ -7,6 +7,7 @@ import {
 import { Injectable } from "@nestjs/common";
 import {
   Board,
+  Organization,
   Retrospective,
   Role,
   Team,
@@ -21,6 +22,7 @@ type AppSubjects = Subjects<{
   TeamMember: TeamUsers;
   Retro: Retrospective;
   Board: Board;
+  Organization: Organization;
 }>;
 export type AppAbility = PureAbility<[Action, AppSubjects], PrismaQuery>;
 
@@ -53,6 +55,20 @@ export class AuthAbilityFactory {
       team_id: { in: [...adminTeamIds, ...ownerTeamIds] },
     });
     can("read", "Board", { team_id: { in: userTeamIds } });
+
+    if (user.organization_id) {
+      const organization = { id: user.organization_id };
+      const isOwner = user.organization_role === Role.OWNER;
+
+      can("read", "Organization", organization);
+      if (isOwner || user.organization_role === Role.ADMIN) {
+        can("update", "Organization", organization);
+        // Managers do not see what is inside the teams they do not belong to,
+        // but they have to be able to remove a team that nobody is left in.
+        can("delete", "Team", { organization_id: organization.id });
+      }
+      if (isOwner) can("delete", "Organization", organization);
+    }
 
     return build();
   }

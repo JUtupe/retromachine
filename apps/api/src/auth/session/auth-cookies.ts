@@ -1,4 +1,3 @@
-import { ForbiddenException } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { requireEnv } from "../../common/env";
 
@@ -19,13 +18,6 @@ export function readCookie(request: Request, name: string): string | undefined {
     .map((part) => part.trim())
     .filter((part) => part.startsWith(`${name}=`));
   return values.length === 1 ? values[0].slice(name.length + 1) : undefined;
-}
-export function assertBrowserRequest(request: Request): void {
-  if (
-    request.headers.origin !== webOrigin() ||
-    request.headers["x-requested-with"] !== "Retromachina"
-  )
-    throw new ForbiddenException();
 }
 export function setRefreshCookie(
   response: Response,

@@ -19,42 +19,18 @@ export class AuthService {
       },
     });
 
+    const email = normalizeEmail(user.email);
     const isNewUser = !queryUser;
     if (!queryUser) {
-      const email = normalizeEmail(user.email);
       queryUser = await this.prismaService.user.create({
         data: {
           nick,
           email,
+          email_verified: user.emailVerified,
           avatar_link: user.picture,
           google_id: user.id,
         },
       });
-
-      // Only a verified Google address proves ownership of an invited email.
-      const invites = user.emailVerified
-        ? await this.prismaService.invite.findMany({
-            where: {
-              email,
-            },
-          })
-        : [];
-
-      for (const invite of invites) {
-        await this.prismaService.teamUsers.create({
-          data: {
-            team_id: invite.team_id,
-            user_id: queryUser.id,
-            role: invite.role,
-          },
-        });
-
-        await this.prismaService.invite.delete({
-          where: {
-            id: invite.id,
-          },
-        });
-      }
     } else {
       queryUser = await this.prismaService.user.update({
         where: {
@@ -63,6 +39,9 @@ export class AuthService {
         data: {
           nick,
           avatar_link: user.picture,
+          // The saved address stays when it changes at Google, so what Google
+          // says about the new one does not apply to it.
+          email_verified: user.emailVerified && email === queryUser.email,
         },
       });
     }

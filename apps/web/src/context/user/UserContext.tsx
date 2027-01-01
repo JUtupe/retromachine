@@ -1,6 +1,6 @@
 import { AxiosError } from "axios";
 import type React from "react";
-import { createContext, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { AuthParams } from "shared/model/auth/auth.interface";
 import type { UserWithTeamsResponse } from "shared/model/user/user.response";
 import { AuthService } from "@/api/Auth.service";
@@ -13,31 +13,10 @@ import {
   setSession,
 } from "@/api/auth-session";
 import { UserService } from "@/api/User.service";
+import { UserContext } from "@/context/user/UserContext.context";
 import { CONSENT_KEY } from "@/store/useAnalyticsConsentStore";
 import { DISABLED_KEY, VERSION_KEY } from "@/store/useChangelogStore";
 import { LANGUAGE_KEY } from "@/store/useLanguageStore";
-
-interface UserContext {
-  user: UserWithTeamsResponse | null;
-  isFetchingUser: boolean;
-  refreshUser: () => Promise<void>;
-  login: (params: AuthParams) => Promise<{ isNewUser: boolean }>;
-  logout: () => Promise<void>;
-}
-
-export const UserContext = createContext<UserContext>({
-  user: null,
-  isFetchingUser: false,
-  refreshUser: () => {
-    return Promise.reject();
-  },
-  login: () => {
-    return Promise.reject();
-  },
-  logout: () => {
-    return Promise.reject();
-  },
-});
 
 export const UserContextProvider: React.FC<React.PropsWithChildren> = ({
   children,
@@ -114,7 +93,7 @@ export const UserContextProvider: React.FC<React.PropsWithChildren> = ({
     } finally {
       setIsFetchingUser(false);
     }
-    return { isNewUser: session.is_new_user };
+    return { isNewUser: session.is_new_user, returnTo: session.return_to };
   }, []);
 
   const logout = useCallback(async () => {
