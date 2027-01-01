@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { PrismaService } from "../../prisma/prisma.service";
+import { getOrganizationSlug } from "../../security/web-origins";
 import {
   cookieOptions,
   GOOGLE_COOKIE_PATH,
@@ -9,11 +10,17 @@ import {
 } from "./auth-cookies";
 import { hashSecret, secret } from "./auth-session.service";
 
+/** Passport hands it over to the controller as `request.authInfo.state`. */
+export interface SignInInfo {
+  organizationSlug: string | null;
+}
+
 @Injectable()
 export class OAuthStateService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async begin(response: Response): Promise<string> {
+  /** `returnTo` is the origin to go back to; anything unknown is ignored. */
+  async begin(response: Response, returnTo?: unknown): Promise<string> {
     const state = secret();
     const binding = secret();
     const expires = new Date(Date.now() + 10 * 60 * 1000);
@@ -25,6 +32,7 @@ export class OAuthStateService {
         hash: hashSecret(state),
         binding_hash: hashSecret(binding),
         expires_at: expires,
+        organization_slug: await this.findOrganizationSlug(returnTo),
       },
     });
     response.cookie(STATE_COOKIE, binding, {
@@ -32,6 +40,17 @@ export class OAuthStateService {
       expires,
     });
     return state;
+  }
+
+  private async findOrganizationSlug(origin: unknown): Promise<string | null> {
+    const slug =
+      typeof origin === "string" ? getOrganizationSlug(origin) : undefined;
+    if (!slug) return null;
+    const organization = await this.prisma.organization.findUnique({
+      where: { slug },
+      select: { slug: true },
+    });
+    return organization?.slug ?? null;
   }
 
   async consume(request: Request, state: unknown): Promise<boolean> {
@@ -69,10 +88,23 @@ export class OAuthStateService {
   verify(
     request: Request,
     state: string,
-    callback: (error: Error | null, ok?: boolean) => void,
+    callback: (error: Error | null, ok?: boolean, info?: SignInInfo) => void,
   ): void {
-    this.consume(request, state)
-      .then((ok) => callback(null, ok))
+    this.getSignInInfo(state)
+      .then(async (info) =>
+        callback(null, await this.consume(request, state), info),
+      )
       .catch(() => callback(new Error("OAuth state verification failed")));
+  }
+
+  private async getSignInInfo(state: unknown): Promise<SignInInfo> {
+    const record =
+      typeof state === "string"
+        ? await this.prisma.oAuthState.findUnique({
+            where: { hash: hashSecret(state) },
+            select: { organization_slug: true },
+          })
+        : null;
+    return { organizationSlug: record?.organization_slug ?? null };
   }
 }

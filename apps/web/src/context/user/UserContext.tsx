@@ -17,11 +17,17 @@ import { CONSENT_KEY } from "@/store/useAnalyticsConsentStore";
 import { DISABLED_KEY, VERSION_KEY } from "@/store/useChangelogStore";
 import { LANGUAGE_KEY } from "@/store/useLanguageStore";
 
+interface SignInResult {
+  isNewUser: boolean;
+  /** Origin that the user started from, if it was not this one. */
+  returnTo: string | null;
+}
+
 interface UserContext {
   user: UserWithTeamsResponse | null;
   isFetchingUser: boolean;
   refreshUser: () => Promise<void>;
-  login: (params: AuthParams) => Promise<{ isNewUser: boolean }>;
+  login: (params: AuthParams) => Promise<SignInResult>;
   logout: () => Promise<void>;
 }
 
@@ -114,7 +120,7 @@ export const UserContextProvider: React.FC<React.PropsWithChildren> = ({
     } finally {
       setIsFetchingUser(false);
     }
-    return { isNewUser: session.is_new_user };
+    return { isNewUser: session.is_new_user, returnTo: session.return_to };
   }, []);
 
   const logout = useCallback(async () => {

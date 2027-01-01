@@ -14,4 +14,6 @@ export interface AuthResponse {
 export interface LoginResponse extends AuthResponse {
   /** Whether this sign-in created the account. */
   is_new_user: boolean;
+  /** Origin of the organization that the sign-in started from, if any. */
+  return_to: string | null;
 }

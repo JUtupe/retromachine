@@ -228,9 +228,11 @@ model AuthRefreshToken {
 }
 
 model OAuthState {
-  hash         String   @id @db.VarChar(64)
-  binding_hash String   @db.VarChar(64)
-  expires_at   DateTime
+  hash              String   @id @db.VarChar(64)
+  binding_hash      String   @db.VarChar(64)
+  expires_at        DateTime
+  /// The subdomain that the sign-in started from and goes back to.
+  organization_slug String?
 
   @@index([expires_at])
 }

@@ -110,6 +110,12 @@ const PRODUCT_NAME_PATTERN = /^retro-?machin[ae]/;
 export const isReservedOrganizationSlug = (slug: string): boolean =>
   RESERVED_ORGANIZATION_SLUGS.includes(slug) || PRODUCT_NAME_PATTERN.test(slug);
 
+export const isOrganizationSlug = (slug: string): boolean =>
+  slug.length >= MIN_ORGANIZATION_SLUG_LENGTH &&
+  slug.length <= MAX_ORGANIZATION_SLUG_LENGTH &&
+  SLUG_PATTERN.test(slug) &&
+  !isReservedOrganizationSlug(slug);
+
 /** Screens of the app under `/team/`. */
 export const RESERVED_TEAM_SLUGS: readonly string[] = ["create"];
 

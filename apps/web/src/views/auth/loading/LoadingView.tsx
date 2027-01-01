@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useNavigate } from "react-router";
 import type { AuthParams } from "shared/model/auth/auth.interface";
 import { trackEvent } from "@/analytics/analytics";
 import { Loader } from "@/components/organisms/loader/Loader";
@@ -8,10 +8,18 @@ import { getRedirectPath, setRedirectPath } from "@/hooks/useRedirect";
 import { i18n } from "@/i18n";
 import { showError } from "@/lib/showError";
 
-export const LoadingView = () => {
+/**
+ * Google sends people to this screen of the main address. Those who started on
+ * the subdomain of an organization go on to the same screen there, without any
+ * parameters: the session is already in the cookie.
+ */
+export const LoadingView = () =>
+  window.location.search ? <GoogleCallback /> : <SignedInElsewhere />;
+
+const GoogleCallback = () => {
   const { login } = useUser();
   const navigate = useNavigate();
-  const loginPromise = useRef<Promise<void> | null>(null);
+  const loginPromise = useRef<Promise<string | null> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -21,14 +29,20 @@ export const LoadingView = () => {
 
     loginPromise.current ??= login({
       ...(params as unknown as AuthParams),
-    }).then(({ isNewUser }) => trackEvent(isNewUser ? "sign_up" : "login"));
+    }).then(({ isNewUser, returnTo }) => {
+      trackEvent(isNewUser ? "sign_up" : "login");
+      return returnTo;
+    });
 
     void loginPromise.current
-      .then(() => {
+      .then((returnTo) => {
         if (!active) return;
-        const redirectPath = getRedirectPath();
-        setRedirectPath(null);
-        navigate(redirectPath ?? "/");
+        if (returnTo) window.location.replace(`${returnTo}/loading`);
+        else {
+          const path = getRedirectPath();
+          setRedirectPath(null);
+          navigate(path ?? "/", { replace: true });
+        }
       })
       .catch((error: unknown) => {
         if (active) {
@@ -43,5 +57,20 @@ export const LoadingView = () => {
     };
   }, [login, navigate]);
 
+  return <Loader />;
+};
+
+const SignedInElsewhere = () => {
+  const { user, isFetchingUser } = useUser();
+  const navigate = useNavigate();
+  const [path] = useState(getRedirectPath);
+
+  useEffect(() => {
+    if (!user) return;
+    setRedirectPath(null);
+    navigate(path ?? "/", { replace: true });
+  }, [user, path, navigate]);
+
+  if (!user && !isFetchingUser) return <Navigate to={"/signin"} replace />;
   return <Loader />;
 };

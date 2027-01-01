@@ -15,9 +15,12 @@ credentials and Axios Authorization header. Server revocation requires a success
 logout response: if the network request fails, the HttpOnly cookie may remain
 valid and a reload can restore the session. Temporary network failures preserve
 local credentials and retry renewal; an invalid refresh session requires login.
-Supported browsers coordinate refresh and logout across tabs with Web Locks.
-Browsers without Web Locks can race refresh requests across tabs; replay detection
-fails closed and may require logging in again. Within one tab renewals are shared.
+Supported browsers coordinate refresh and logout across tabs with Web Locks. A lock
+covers one origin only, so tabs on different subdomains (and browsers without Web
+Locks) can send the same refresh token twice. For ten seconds after its use
+(`REFRESH_REUSE_GRACE_MS`) a consumed token therefore still gives a 15-minute access
+token, but never a new refresh token: a stolen one cannot start a chain of its own.
+Later it counts as a replay and ends the session.
 
 OAuth state is a random single-use nonce valid for ten minutes, bound to a second
 random HttpOnly browser cookie. Only SHA-256 hashes are stored. Passport verifies
@@ -26,6 +29,29 @@ exchange. Missing, malformed, changed, expired, wrong-browser and replayed state
 are rejected. Starting another login replaces the binding cookie, so the latest
 login attempt is the one that can complete. The frontend exchanges code/state
 with credentials and deduplicates its callback effect under React Strict Mode.
+
+## Subdomains of organizations
+
+The app is meant to run on `https://<slug>.retromachine.eu` as well. The refresh
+cookie belongs to the host of the API, which is the main address, and the subdomains
+are the same site, so one sign-in works on all of them: the first visit to a subdomain
+gets its access token with the cookie. `localStorage` is separate for every origin.
+
+- `apps/api/src/security/web-origins.ts` decides which origins are the web app: the
+  origin of `CALLBACK_URL` and its direct subdomains with a valid slug. HTTP CORS,
+  Socket.IO and the Origin check of refresh/logout use it. **Reserved slugs are
+  refused**, but any subdomain is still the same site and gets the cookie with simple
+  requests, so do not host anything untrusted there.
+- Google returns only to `CALLBACK_URL`. `google/redirect?return_to=<origin>` saves the
+  slug of an existing organization with the OAuth state; anything else is ignored. The
+  login response gives it back as `return_to`, and the main address sends the browser
+  to `<return_to>/loading`. The path to open stays in a cookie of the subdomain.
+
+To try it locally, use a main address with two labels, because browsers treat
+`nordwind.localhost` and `localhost` as different sites: `CALLBACK_URL` with
+`http://retro.localhost:8080/loading` and both `RETRO_WEB_*` addresses on
+`retro.localhost`. Then open `http://nordwind.retro.localhost:8080`. Google refuses
+this address, so sign in with a session made in the database, as the tests do.
 
 ## Rollout requirements
 
@@ -38,7 +64,8 @@ with credentials and deduplicates its callback effect under React Strict Mode.
    there is no legacy-token grace period. Existing socket connections terminate
    when the old API processes stop during rollout.
 3. Set the existing `CALLBACK_URL` to the exact public frontend callback URL.
-   Its origin supplies the HTTP CORS allowlist and refresh/logout Origin check.
+   Its origin and the subdomains of it are the HTTP CORS allowlist and pass the
+   refresh/logout Origin check.
    Frontend requests use credentials; refresh/logout also require
    `X-Requested-With: Retromachina`. No new environment variable is required.
 4. Serve production frontend and API over HTTPS on the **same site** (for example
