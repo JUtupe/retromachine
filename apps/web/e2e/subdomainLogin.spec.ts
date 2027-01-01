@@ -1,4 +1,5 @@
 import { expect, test } from "../playwright/fixtures";
+import { getInviteKey, postTeam } from "./helpers/api";
 
 // The cookie does not reach this address, as browsers take it for another site,
 // so the answers about the session are made up. CORS is checked for real.
@@ -51,6 +52,7 @@ test("signing in on a subdomain leads back to it", async ({
 test("a member is taken to the address of the organization", async ({
   page,
   firstUser,
+  secondUser,
 }) => {
   const session = {
     access_token: firstUser.token,
@@ -81,8 +83,10 @@ test("a member is taken to the address of the organization", async ({
   await expect(page.getByTestId("team-name")).toBeVisible();
 
   // An invitation opens anywhere, as it may lead to another organization.
-  await page.goto("/invitation/unknown");
-  await expect(page).toHaveURL("/404");
+  const invitation = `/invitation/${getInviteKey(await postTeam(secondUser))}`;
+  await page.goto(invitation);
+  await expect(page.getByTestId("join-team-button")).toBeVisible();
+  await expect(page).toHaveURL(invitation);
 });
 
 test("the address of an organization asks guests to sign in", async ({
