@@ -9,6 +9,7 @@ import Navbar from "@/components/organisms/navbar/Navbar";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useReflectionCardStore } from "@/store/useReflectionCardStore";
+import { ReceivedInvites } from "@/views/home/ReceivedInvites";
 import { ReflectionCardsShelf } from "@/views/retro_active/components/toolbox/ReflectionCardsShelf";
 
 export const HomeView: React.FC = () => {
@@ -28,12 +29,20 @@ export const HomeView: React.FC = () => {
       <AnimatedBackground
         contentClassName={"flex w-full max-w-6xl justify-center"}
       >
-        {user?.teams?.length === 0 && <NoTeamsState />}
+        {user?.teams?.length === 0 && (
+          <div
+            className={"flex w-full flex-col items-center gap-4 px-3 sm:px-6"}
+          >
+            <ReceivedInvites className={"mt-6 sm:mt-8"} />
+            <NoTeamsState />
+          </div>
+        )}
 
         {user?.teams?.length !== 0 && (
           <div
             className={"flex w-full flex-col gap-4 px-3 py-6 sm:px-6 sm:py-8"}
           >
+            <ReceivedInvites />
             {user?.teams?.map((team) => (
               <TeamCard
                 key={team.id}

@@ -113,6 +113,9 @@ model User {
   nick              String
   /// Stored trimmed and in lower case, see normalizeEmail in packages/shared.
   email             String   @unique
+  /// Whether Google has confirmed the address. Only then does the user get the
+  /// invitations sent to it.
+  email_verified    Boolean  @default(false)
   avatar_link       String
   google_id         String   @unique
   created_at        DateTime @default(now())

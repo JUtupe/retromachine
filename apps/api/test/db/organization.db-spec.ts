@@ -3,8 +3,8 @@ import { ForbiddenError } from "@casl/ability";
 import { ForbiddenException } from "@nestjs/common";
 import type { Role } from "generated/prisma/client";
 import { AuthAbilityFactory } from "../../src/auth/auth.ability";
-import { AuthService } from "../../src/auth/auth.service";
 import type { JWTUser } from "../../src/auth/jwt/JWTUser";
+import { InvitesController } from "../../src/invites/invites.controller";
 import { OrganizationController } from "../../src/organization/application/organization.controller";
 import { OrganizationService } from "../../src/organization/organization.service";
 import type { PrismaService } from "../../src/prisma/prisma.service";
@@ -215,50 +215,46 @@ describe("organizations in PostgreSQL", () => {
       expect(await getMembers(team.id)).toEqual({ [ownerId]: "OWNER" });
     });
 
-    it("signs in a new user invited by two organizations to the first one", async () => {
+    it("lets an invited person choose between two organizations", async () => {
       const first = await setup();
       const second = await setup();
       const firstTeam = await newTeam(first.ownerId);
       const secondTeam = await newTeam(second.ownerId);
-      const email = `invited-${randomUUID()}@retromachina.test`;
-      for (const [team, from, minute] of [
-        [secondTeam, second.ownerId, 2],
-        [firstTeam, first.ownerId, 1],
-      ] as const) {
-        await prisma.invite.create({
-          data: {
-            email,
-            team_id: team.id,
-            from,
-            created_at: new Date(2026, 0, 1, 12, minute),
-          },
-        });
-      }
-
-      await new AuthService(
-        { create: jest.fn(async (user) => user) } as never,
-        prisma,
-      ).googleAuth({
-        id: randomUUID(),
-        email,
-        emailVerified: true,
-        firstName: "Jan",
-        lastName: "",
-        picture: "",
+      const userId = await newUser("invited");
+      const { email } = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
       });
-
-      const user = await prisma.user.findUniqueOrThrow({
-        where: { email },
-        include: { TeamUsers: true },
-      });
-      userIds.push(user.id);
-      expect(user.organization_id).toBe(first.organization.id);
-      expect(user.TeamUsers.map(({ team_id }) => team_id)).toEqual([
+      const invites = new InvitesController(prisma, abilities, teamService);
+      await teamService.putTeamMember(
+        await signedIn(first.ownerId),
         firstTeam.id,
+        { email, role: "USER" },
+      );
+      await teamService.putTeamMember(
+        await signedIn(second.ownerId),
+        secondTeam.id,
+        { email, role: "USER" },
+      );
+
+      const received = await invites.getReceivedInvites(await signedIn(userId));
+      expect(received).toMatchObject([
+        { organization_name: "Nordwind", invited_by: "owner" },
+        { organization_name: "Nordwind" },
       ]);
+      await expect(getPlace(userId)).resolves.toEqual(nowhere);
+
+      await invites.acceptInvite(await signedIn(userId), received[1].id);
+      await expect(getPlace(userId)).resolves.toMatchObject({
+        organization_id: second.organization.id,
+      });
+
+      // The other one stays, so it can be accepted after leaving.
       await expect(
-        prisma.invite.findMany({ where: { email }, select: { team_id: true } }),
-      ).resolves.toEqual([{ team_id: secondTeam.id }]);
+        invites.acceptInvite(await signedIn(userId), received[0].id),
+      ).rejects.toMatchObject(conflict("in_other_organization"));
+      await expect(
+        invites.getReceivedInvites(await signedIn(userId)),
+      ).resolves.toEqual([received[0]]);
     });
   });
 

@@ -1,4 +1,7 @@
-import type { InviteResponse } from "shared/model/invite/Invite.response";
+import type {
+  InviteResponse,
+  ReceivedInviteResponse,
+} from "shared/model/invite/Invite.response";
 import type {
   PokerDeckRequest,
   PokerDeckResponse,
@@ -47,6 +50,18 @@ const getInvitesByTeamId = async (
   teamId: string,
 ): Promise<InviteResponse[]> => {
   return axiosInstance.get(`invites?team_id=${teamId}`).then((res) => res.data);
+};
+
+const getReceivedInvites = async (): Promise<ReceivedInviteResponse[]> => {
+  return axiosInstance.get("invites/@me").then((res) => res.data);
+};
+
+const acceptReceivedInvite = async (inviteId: string): Promise<void> => {
+  return axiosInstance.post(`invites/${inviteId}/accept`);
+};
+
+const declineReceivedInvite = async (inviteId: string): Promise<void> => {
+  return axiosInstance.delete(`invites/${inviteId}`);
 };
 
 const createTeam = async (team: TeamRequest): Promise<TeamResponse> => {
@@ -103,6 +118,9 @@ export const TeamService = {
   removeTeamMember: deleteTeamMember,
   acceptTeamInvite,
   getInvitesByTeamId,
+  getReceivedInvites,
+  acceptReceivedInvite,
+  declineReceivedInvite,
   createTeam,
   editTeam,
   editTeamInvitation,

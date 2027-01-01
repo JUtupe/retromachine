@@ -22,6 +22,7 @@ export const createUser = (prisma: PrismaService, name = "user") => {
       id,
       nick: name,
       email: `${name}-${id}@retromachina.test`,
+      email_verified: true,
       avatar_link: "",
       google_id: id,
     },

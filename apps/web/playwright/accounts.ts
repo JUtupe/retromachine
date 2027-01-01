@@ -47,7 +47,7 @@ export const createAccount = async (database: pg.Client, nick: string) => {
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
 
   await database.query(
-    `INSERT INTO "User" (id, nick, email, avatar_link, google_id) VALUES ($1, $2, $3, '', $1)`,
+    `INSERT INTO "User" (id, nick, email, email_verified, avatar_link, google_id) VALUES ($1, $2, $3, TRUE, '', $1)`,
     [id, nick, email],
   );
   await database.query(

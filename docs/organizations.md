@@ -9,9 +9,11 @@ screens, the subdomains (`<slug>.retromachine.eu`) and the logo.
 ## Rules
 
 - Everybody in a team of an organization is a member of that organization. Joining
-  the team, by a link, by e-mail or at the first sign-in, joins the organization too.
-- Somebody from another organization cannot join: the API answers 409. At the first
-  sign-in the oldest invitation decides, and those from other organizations stay.
+  the team, by a link or by an invitation, joins the organization too.
+- Nobody joins without agreeing: adding by e-mail always makes an invitation, which
+  the person accepts or declines on the home page.
+- Somebody from another organization can be invited but cannot join: the API answers
+  409 and the invitation stays.
 - A user with an organization creates teams only in it. Teams they had before stay
   outside until the owner moves them with `PUT /teams/:id/organization`. The move
   takes all members along, or fails with the e-mails of those who belong elsewhere.

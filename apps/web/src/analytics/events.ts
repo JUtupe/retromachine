@@ -9,6 +9,7 @@ export type AnalyticsError =
   | "sign_in"
   | "invite_open"
   | "invite_join"
+  | "invite_decline"
   | "invite_copy"
   | "team_create"
   | "team_save"

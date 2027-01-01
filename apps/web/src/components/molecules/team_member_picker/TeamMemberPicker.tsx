@@ -6,6 +6,7 @@ import { normalizeEmail } from "shared/model/user/email";
 import type { UserRole } from "shared/model/user/user.role";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,6 +45,12 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
 
     if (users.map((user) => user.email).includes(newEmail)) {
       toast.error(t("members.alreadyExists"));
+      return;
+    }
+
+    // Sending it again would take away a role that was set in the meantime.
+    if (invites.some((invite) => invite.email === newEmail)) {
+      toast.error(t("members.alreadyInvited"));
       return;
     }
 
@@ -90,6 +97,7 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
               "avatar_link" in member ? member?.avatar_link : undefined
             }
             key={member.email}
+            isInvited={!("avatar_link" in member)}
             email={member.email}
             role={member.role}
             maxRole={currentUserRole ?? "USER"}
@@ -143,6 +151,9 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
           {t("common:add")}
         </Button>
       </div>
+      <p className={"w-full text-sm text-muted-foreground"}>
+        {t("members.inviteHint")}
+      </p>
     </div>
   );
 };
@@ -150,6 +161,8 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
 type UserProps = {
   email: string;
   avatarUrl?: string;
+  /** Has not accepted the invitation yet. */
+  isInvited: boolean;
   role: UserRole;
   maxRole: UserRole;
   onRoleChange?: (role: UserRole) => void;
@@ -159,6 +172,7 @@ type UserProps = {
 const TeamMember: React.FC<UserProps> = ({
   email,
   avatarUrl,
+  isInvited,
   role,
   maxRole,
   onRoleChange,
@@ -177,6 +191,12 @@ const TeamMember: React.FC<UserProps> = ({
       <UserAvatar size={"sm"} avatarUrl={avatarUrl} name={email} />
 
       <span className={"grow"}>{email}</span>
+
+      {isInvited && (
+        <Badge variant={"outline"} data-testid={"invited-badge"}>
+          {t("members.invited")}
+        </Badge>
+      )}
 
       <Select
         value={role}

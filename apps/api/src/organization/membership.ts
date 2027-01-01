@@ -68,7 +68,14 @@ export const joinTeam = async (
   if (team.organization_id) {
     await joinOrganization(tx, team.organization_id, userId);
   }
-  await tx.teamUsers.create({
+  const { User: user } = await tx.teamUsers.create({
     data: { team_id: teamId, user_id: userId, role },
+    select: { User: { select: { email: true } } },
   });
+  // Whoever joins by a link does not need the invitation any more.
+  if (user) {
+    await tx.invite.deleteMany({
+      where: { team_id: teamId, email: user.email },
+    });
+  }
 };

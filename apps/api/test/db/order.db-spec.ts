@@ -170,10 +170,11 @@ describe("the order of lists in PostgreSQL", () => {
       role: "ADMIN",
     });
 
-    const invites = await new InvitesController(prisma, abilities).getInvites(
-      owner,
-      teamId,
-    );
+    const invites = await new InvitesController(
+      prisma,
+      abilities,
+      teams,
+    ).getInvites(owner, teamId);
     expect(invites.map(({ email }) => email)).toEqual(expected);
   });
 
@@ -183,8 +184,8 @@ describe("the order of lists in PostgreSQL", () => {
     );
     userIds.push(...ids(members));
     const byId = members.toSorted((a, b) => (a.id < b.id ? -1 : 1));
-    for (const { email } of byId.toReversed()) {
-      await teams.putTeamMember(owner, teamId, { email, role: "USER" });
+    for (const { id } of byId.toReversed()) {
+      await teams.addUserToTeam(id, teamId, "USER");
     }
     await teams.putTeamMember(owner, teamId, {
       email: byId[0].email,

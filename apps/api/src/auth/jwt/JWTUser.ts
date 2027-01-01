@@ -5,6 +5,7 @@ export type JWTUser = {
   id: string;
   nick: string;
   email: string;
+  email_verified: boolean;
   google_id: string;
   organization_id: string | null;
   organization_role: Role | null;

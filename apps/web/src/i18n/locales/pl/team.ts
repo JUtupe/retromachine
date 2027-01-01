@@ -5,6 +5,22 @@ export const team = {
       "Nie należysz jeszcze do żadnego zespołu. Załóż własny albo poproś kogoś o link z zaproszeniem.",
     createTeam: "Stwórz zespół",
   },
+  receivedInvites: {
+    title: "Zaproszenia do zespołów",
+    from: "Zaprasza: {{name}}",
+    organization: "Dołączysz też do organizacji {{name}}.",
+    accept: "Dołącz",
+    acceptTeam: "Dołącz do zespołu {{name}}",
+    decline: "Odrzuć",
+    declineTeam: "Odrzuć zaproszenie do zespołu {{name}}",
+    declineQuestion: "Odrzucić zaproszenie do zespołu {{name}}?",
+    declineWarning: "Aby dołączyć później, poproś o nowe zaproszenie.",
+    accepted: "Dołączono do zespołu {{name}}",
+    withdrawn: "To zaproszenie nie jest już ważne",
+    otherOrganization:
+      "Należysz już do innej organizacji. Konto może być tylko w jednej.",
+    declineError: "Nie udało się odrzucić zaproszenia",
+  },
   card: {
     archive: "Archiwum",
     notes: "Wrzutki",
@@ -56,6 +72,10 @@ export const team = {
     clearEmail: "Wyczyść email",
     remove: "Usuń członka",
     role: "Rola",
+    invited: "Zaproszenie czeka",
+    inviteHint:
+      "Zaproszona osoba zobaczy zaproszenie na stronie głównej po zalogowaniu i dołączy, gdy je przyjmie. Nie wysyłamy e-maili, więc daj jej znać.",
+    alreadyInvited: "Ta osoba ma już zaproszenie do zespołu",
     alreadyExists: "Użytkownik o podanym adresie email już istnieje",
     addError: "Wystąpił błąd podczas dodawania użytkownika",
     roleError: "Wystąpił błąd podczas zmiany roli użytkownika",

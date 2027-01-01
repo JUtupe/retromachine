@@ -214,14 +214,10 @@ export class TeamService {
 
         return;
       }
-
-      // add existing user to team
-      this.assertCanGrantRole(callerMembership.role, requestUser.role);
-      await this.addUserToTeam(user.id, teamId, requestUser.role);
-
-      return;
     }
 
+    // Nobody gets into a team without agreeing to it. An existing account gets
+    // an invitation as well, and the caller is not told that it exists.
     const invitation = await this.prismaService.invite.findFirst({
       where: {
         email,
@@ -344,6 +340,38 @@ export class TeamService {
       data: {
         invite_key: request.invite_key || null,
       },
+    });
+  }
+
+  /** Accepts an invitation sent to the address of the user. */
+  async acceptInvite(user: JWTUser, inviteId: string): Promise<void> {
+    // An unconfirmed address may belong to somebody else.
+    if (!user.email_verified) throw new NotFoundException();
+
+    const joinedTeamId = await this.prismaService.$transaction(async (tx) => {
+      // First, so that an invitation works once and with its current role.
+      const { team_id: teamId, role } = await tx.invite.delete({
+        where: { id: inviteId, email: user.email },
+      });
+      const memberships = await tx.teamUsers.count({
+        where: { team_id: teamId, user_id: user.id },
+      });
+      if (memberships > 0) return null;
+
+      await joinTeam(tx, { teamId, userId: user.id, role });
+      return teamId;
+    });
+
+    if (joinedTeamId) {
+      await this.retroGateway.handleTeamUserAdded(joinedTeamId, user.id);
+    }
+  }
+
+  async declineInvite(user: JWTUser, inviteId: string): Promise<void> {
+    if (!user.email_verified) throw new NotFoundException();
+
+    await this.prismaService.invite.delete({
+      where: { id: inviteId, email: user.email },
     });
   }
 
