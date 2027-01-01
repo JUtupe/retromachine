@@ -57,7 +57,10 @@ function setup() {
       findFirstOrThrow: jest.fn(),
       deleteMany: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ organization_id: null }]),
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation((run) => run(prisma));
   const retroGateway = {
     handleTeamUserAdded: jest.fn(),
     handleTeamUserRemoved: jest.fn(),

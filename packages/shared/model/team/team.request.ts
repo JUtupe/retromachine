@@ -8,6 +8,7 @@ import {
   MaxLength,
 } from "class-validator";
 import { LANGUAGES, type Language } from "../language";
+import { IsTeamSlug } from "../slug.validation";
 import type { UserRole } from "../user/user.role";
 
 export const MAX_TEAM_NAME_LENGTH = 100;
@@ -27,6 +28,11 @@ export class TeamRequest {
   @IsOptional()
   @IsIn(LANGUAGES)
   language?: Language;
+
+  /** Made from the name by default. Only for a team of an organization. */
+  @IsOptional()
+  @IsTeamSlug()
+  slug?: string;
 }
 
 export class EditTeamRequest {
@@ -38,6 +44,18 @@ export class EditTeamRequest {
   @IsString()
   @IsUUID()
   invite_key?: string;
+
+  /** Stays the same by default, also when the name changes. */
+  @IsOptional()
+  @IsTeamSlug()
+  slug?: string;
+}
+
+export class MoveTeamToOrganizationRequest {
+  /** Made from the name by default. */
+  @IsOptional()
+  @IsTeamSlug()
+  slug?: string;
 }
 
 export class EditTeamInviteRequest {

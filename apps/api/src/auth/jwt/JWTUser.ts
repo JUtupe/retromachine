@@ -6,6 +6,8 @@ export type JWTUser = {
   nick: string;
   email: string;
   google_id: string;
+  organization_id: string | null;
+  organization_role: Role | null;
   teams: {
     id: string;
     role: Role;

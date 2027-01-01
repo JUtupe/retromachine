@@ -37,12 +37,16 @@ describe("AuthService", () => {
     },
     invite: { findMany: jest.fn(), delete: jest.fn() },
     teamUsers: { create: jest.fn() },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
   const sessions = { create: jest.fn() };
   let service: AuthService;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prismaService.$queryRaw.mockResolvedValue([{ organization_id: null }]);
+    prismaService.$transaction.mockImplementation((run) => run(prismaService));
     service = new AuthService(sessions as never, prismaService as never);
   });
 
@@ -97,6 +101,7 @@ describe("AuthService", () => {
     );
     expect(prismaService.invite.findMany).toHaveBeenCalledWith({
       where: { email: "user@example.com" },
+      orderBy: [{ created_at: "asc" }, { id: "asc" }],
     });
   });
 

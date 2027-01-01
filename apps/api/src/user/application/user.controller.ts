@@ -15,6 +15,7 @@ import { JWTUser } from "src/auth/jwt/JWTUser";
 import { JwtGuard } from "src/auth/jwt/jwt.guard";
 import { User } from "src/auth/jwt/jwtuser.decorator";
 import { AuthAbilityFactory } from "../../auth/auth.ability";
+import { toOrganizationResponse } from "../../organization/application/organization.converter";
 import { PrismaService } from "../../prisma/prisma.service";
 import { toTeamResponse } from "../../team/application/team.converter";
 import { toUserInTeamResponse, toUserResponse } from "./user.converter";
@@ -34,6 +35,7 @@ export class UserController {
         google_id: user.google_id,
       },
       include: {
+        Organization: true,
         TeamUsers: {
           include: {
             Team: true,
@@ -56,6 +58,13 @@ export class UserController {
 
     return {
       ...toUserResponse(userWithTeams),
+      organization:
+        userWithTeams.Organization && userWithTeams.organization_role
+          ? {
+              ...toOrganizationResponse(userWithTeams.Organization),
+              role: userWithTeams.organization_role,
+            }
+          : null,
       teams: await Promise.all(teams),
     };
   }

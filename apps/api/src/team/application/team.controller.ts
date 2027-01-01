@@ -20,6 +20,7 @@ import { TeamGetQuery } from "shared/model/team/team.query";
 import {
   EditTeamInviteRequest,
   EditTeamRequest,
+  MoveTeamToOrganizationRequest,
   TeamRequest,
   TeamUserRequest,
 } from "shared/model/team/team.request";
@@ -148,6 +149,22 @@ export class TeamController {
     const updatedTeam = await this.teamService.editTeamInviteKey(team, request);
 
     return toTeamResponse(updatedTeam, { includeInviteKey: true });
+  }
+
+  @UseGuards(JwtGuard)
+  @Put(":id/organization")
+  async moveToOrganization(
+    @User() user: JWTUser,
+    @Param("id") teamId: string,
+    @Body() request: MoveTeamToOrganizationRequest,
+  ): Promise<TeamResponse> {
+    const team = await this.teamService.moveToOrganization(
+      user,
+      teamId,
+      request,
+    );
+
+    return toTeamResponse(team, { includeInviteKey: true });
   }
 
   @Throttle(SENSITIVE_THROTTLE)

@@ -1,3 +1,4 @@
+import type { UserOrganizationResponse } from "../organization/organization.response";
 import type { TeamResponse } from "../team/team.response";
 import type { UserRole } from "./user.role";
 
@@ -9,6 +10,7 @@ export interface UserResponse {
 }
 
 export interface UserWithTeamsResponse extends UserResponse {
+  organization: UserOrganizationResponse | null;
   teams: (TeamResponse & { role: UserRole })[];
 }
 

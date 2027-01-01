@@ -5,21 +5,39 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { ReflectionCard, Role, Team } from "generated/prisma/client";
+import {
+  type Prisma,
+  ReflectionCard,
+  Role,
+  Team,
+} from "generated/prisma/client";
 import { DEFAULT_LANGUAGE, type Language } from "shared/model/language";
 import { ReflectionCardRequest } from "shared/model/team/reflectionCard.request";
 import {
   EditTeamInviteRequest,
   EditTeamRequest,
+  MoveTeamToOrganizationRequest,
   TeamRequest,
   TeamUserRequest,
 } from "shared/model/team/team.request";
 import { normalizeEmail } from "shared/model/user/email";
 import { JWTUser } from "src/auth/jwt/JWTUser";
 import { PrismaService } from "src/prisma/prisma.service";
+import {
+  assertOrganizationMember,
+  joinOrganization,
+  joinTeam,
+  lockOrganization,
+  lockTeam,
+} from "../organization/membership";
+import { organizationConflict } from "../organization/organization-conflict";
 import { RetroGateway } from "../retro/application/retro.gateway";
 import { TeamSocketAccessService } from "../security/team-socket-access.service";
 import { DEFAULT_COLUMN_NAMES } from "./default-board";
+import { assertTeamSlugIsFree, findFreeTeamSlug } from "./team-slug";
+
+const slugWithoutOrganization = () =>
+  new BadRequestException("Only teams of an organization have a slug");
 
 @Injectable()
 export class TeamService {
@@ -30,24 +48,27 @@ export class TeamService {
   ) {}
 
   async createTeam(user: JWTUser, createTeamDto: TeamRequest): Promise<Team> {
-    const team = await this.prismaService.team.create({
-      data: {
-        name: createTeamDto.name,
-        invite_key: createTeamDto.invite_key,
-      },
+    return this.prismaService.$transaction(async (tx) => {
+      const team = await tx.team.create({
+        data: {
+          name: createTeamDto.name,
+          invite_key: createTeamDto.invite_key,
+          ...(await this.getNewTeamPlace(tx, user, createTeamDto)),
+        },
+      });
+
+      await tx.teamUsers.create({
+        data: {
+          team_id: team.id,
+          user_id: user.id,
+          role: "OWNER",
+        },
+      });
+
+      await this.createTeamBoard(tx, team.id, createTeamDto.language);
+
+      return team;
     });
-
-    await this.prismaService.teamUsers.create({
-      data: {
-        team_id: team.id,
-        user_id: user.id,
-        role: "OWNER",
-      },
-    });
-
-    await this.createTeamBoard(team.id, createTeamDto.language);
-
-    return team;
   }
 
   async editTeam(
@@ -55,14 +76,86 @@ export class TeamService {
     team: Team,
     editTeamDto: EditTeamRequest,
   ): Promise<Team> {
-    return this.prismaService.team.update({
-      where: {
-        id: team.id,
-      },
-      data: {
-        name: editTeamDto.name,
-        invite_key: editTeamDto.invite_key || null,
-      },
+    const { slug } = editTeamDto;
+    return this.prismaService.$transaction(async (tx) => {
+      if (slug !== undefined && slug !== team.slug) {
+        if (!team.organization_id) throw slugWithoutOrganization();
+        await lockOrganization(tx, team.organization_id);
+        await assertTeamSlugIsFree(tx, team.organization_id, slug);
+      }
+
+      return tx.team.update({
+        where: {
+          id: team.id,
+          // A slug is only valid in the organization it was checked in.
+          ...(slug !== undefined
+            ? { organization_id: team.organization_id }
+            : {}),
+        },
+        data: {
+          name: editTeamDto.name,
+          invite_key: editTeamDto.invite_key || null,
+          slug,
+        },
+      });
+    });
+  }
+
+  /**
+   * Moves a team, with everybody in it, to the organization of its owner. All
+   * or nothing: one member of another organization stops the whole move.
+   */
+  async moveToOrganization(
+    caller: JWTUser,
+    teamId: string,
+    request: MoveTeamToOrganizationRequest,
+  ): Promise<Team> {
+    const callerMembership = await this.getAuthorizedManager(caller, teamId);
+    if (callerMembership.role !== Role.OWNER) {
+      throw new ForbiddenException("Only an owner can move the team");
+    }
+    const organizationId = caller.organization_id;
+    if (!organizationId) throw organizationConflict("no_organization");
+
+    return this.prismaService.$transaction(async (tx) => {
+      await lockOrganization(tx, organizationId);
+      await assertOrganizationMember(tx, organizationId, caller.id);
+      await lockTeam(tx, teamId);
+
+      const team = await tx.team.findUniqueOrThrow({
+        where: { id: teamId },
+        include: { TeamUser: { include: { User: true } } },
+      });
+      if (team.organization_id) {
+        throw organizationConflict("team_in_organization");
+      }
+
+      const members = team.TeamUser.flatMap(({ User }) => User ?? []);
+      const conflicting = members.filter(
+        ({ organization_id }) =>
+          organization_id !== null && organization_id !== organizationId,
+      );
+      if (conflicting.length > 0) {
+        throw organizationConflict(
+          "members_in_other_organization",
+          conflicting.map(({ email }) => email),
+        );
+      }
+      // Always in the same order, so that two moves cannot wait for each other.
+      const memberIds = members.map(({ id }) => id).sort();
+      for (const id of memberIds)
+        await joinOrganization(tx, organizationId, id);
+
+      return tx.team.update({
+        where: { id: teamId },
+        data: {
+          organization_id: organizationId,
+          slug: await this.getNewTeamSlug(tx, organizationId, {
+            name: team.name,
+            slug: request.slug,
+          }),
+        },
+      });
     });
   }
 
@@ -254,13 +347,9 @@ export class TeamService {
   }
 
   async addUserToTeam(userId: string, teamId: string, role: Role) {
-    await this.prismaService.teamUsers.create({
-      data: {
-        team_id: teamId,
-        user_id: userId,
-        role: role,
-      },
-    });
+    await this.prismaService.$transaction((tx) =>
+      joinTeam(tx, { teamId, userId, role }),
+    );
 
     await this.retroGateway.handleTeamUserAdded(teamId, userId);
   }
@@ -407,7 +496,38 @@ export class TeamService {
     }
   }
 
+  /** A new team goes to the organization of its creator, if there is one. */
+  private async getNewTeamPlace(
+    tx: Prisma.TransactionClient,
+    creator: JWTUser,
+    request: TeamRequest,
+  ) {
+    const organizationId = creator.organization_id;
+    if (!organizationId) {
+      if (request.slug !== undefined) throw slugWithoutOrganization();
+      return {};
+    }
+
+    await lockOrganization(tx, organizationId);
+    await assertOrganizationMember(tx, organizationId, creator.id);
+    return {
+      organization_id: organizationId,
+      slug: await this.getNewTeamSlug(tx, organizationId, request),
+    };
+  }
+
+  private async getNewTeamSlug(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    { name, slug }: { name: string; slug?: string },
+  ): Promise<string> {
+    if (slug === undefined) return findFreeTeamSlug(tx, organizationId, name);
+    await assertTeamSlugIsFree(tx, organizationId, slug);
+    return slug;
+  }
+
   private async createTeamBoard(
+    tx: Prisma.TransactionClient,
     teamId: string,
     language: Language = DEFAULT_LANGUAGE,
   ) {
@@ -417,7 +537,7 @@ export class TeamService {
       order,
     }));
 
-    await this.prismaService.board.create({
+    await tx.board.create({
       data: {
         team_id: teamId,
         default_column_id: columns[0].id,
