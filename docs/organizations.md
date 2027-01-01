@@ -4,7 +4,7 @@ An organization groups teams. An account belongs to at most one organization, an
 a team can also exist without any.
 
 In the web app, `/organization/create` creates one and `/organization` is for its
-managers. The next steps are the subdomains (`<slug>.retromachine.eu`) and the logo;
+managers. The next step is turning on the subdomains (`<slug>.retromachine.eu`);
 until then the address is only reserved.
 
 ## Rules
