@@ -271,3 +271,17 @@ export const getRandomTemplate = (
 
   return Promise.resolve(randomTemplate);
 };
+
+export type RetroTemplateId = `${number}`;
+
+/** The template with exactly these columns, "custom" when there is none. */
+export const findTemplateId = (
+  columns: { name: string }[],
+): RetroTemplateId | "custom" => {
+  const template = templates.find(
+    (template) =>
+      template.columns.length === columns.length &&
+      template.columns.every(({ name }, index) => name === columns[index].name),
+  );
+  return template ? `${template.id}` : "custom";
+};

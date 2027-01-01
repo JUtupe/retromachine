@@ -28,9 +28,17 @@ const TRACKED_ROUTES = [
   "/retro/:retroId/vote",
   "/retro/:retroId/discuss",
   "/retro/:retroId/summary",
-];
+] as const;
 
 const UNKNOWN_ROUTE = "/404";
 
-export const toRouteTemplate = (pathname: string): string =>
+/** "/" for guests. */
+export const LANDING_SCREEN = "/" satisfies Screen;
+/** "/" for signed-in users, which shows their teams. Not a real address. */
+export const HOME_SCREEN = "/home" satisfies Screen;
+
+/** What is reported as the address of a page; never the real path. */
+export type Screen = (typeof TRACKED_ROUTES)[number] | "/home";
+
+export const toRouteTemplate = (pathname: string): Screen =>
   TRACKED_ROUTES.find((route) => matchPath(route, pathname)) ?? UNKNOWN_ROUTE;

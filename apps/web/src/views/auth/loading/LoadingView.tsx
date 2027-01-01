@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import type { AuthParams } from "shared/model/auth/auth.interface";
-import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
 import { Loader } from "@/components/organisms/loader/Loader";
 import { useUser } from "@/context/user/UserContext.hook";
 import { getRedirectPath, setRedirectPath } from "@/hooks/useRedirect";
 import { i18n } from "@/i18n";
+import { showError } from "@/lib/showError";
 
 export const LoadingView = () => {
   const { login } = useUser();
@@ -21,7 +21,7 @@ export const LoadingView = () => {
 
     loginPromise.current ??= login({
       ...(params as unknown as AuthParams),
-    }).then(() => trackEvent("login"));
+    }).then(({ isNewUser }) => trackEvent(isNewUser ? "sign_up" : "login"));
 
     void loginPromise.current
       .then(() => {
@@ -33,7 +33,7 @@ export const LoadingView = () => {
       .catch((error: unknown) => {
         if (active) {
           console.error("Google login failed", error);
-          toast.error(i18n.t("auth:signIn.error"));
+          showError("sign_in", i18n.t("auth:signIn.error"));
           navigate("/signin", { replace: true });
         }
       });

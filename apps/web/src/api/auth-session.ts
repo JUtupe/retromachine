@@ -52,6 +52,15 @@ export const clearSession = () => {
   notifyTokenChanged();
 };
 
+/** Whether somebody was signed in here; the session may have ended since. */
+export const hasStoredSession = () => {
+  try {
+    return Boolean(localStorage.getItem(TOKEN_KEY));
+  } catch {
+    return false;
+  }
+};
+
 export const getSessionGeneration = () => generation;
 
 const refresh = async (): Promise<string | null> => {

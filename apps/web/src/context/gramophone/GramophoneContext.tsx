@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useEffect, useState } from "react";
+import { trackEvent } from "@/analytics/analytics";
 import { Vinyl } from "@/components/organisms/gramophone/Vinyl";
 import { useAudio } from "@/hooks/useAudio";
 
@@ -23,6 +24,7 @@ export const GramophoneContextProvider: React.FC<React.PropsWithChildren> = ({
 
   const playVinyl = (vinyl: Vinyl) => {
     setCurrentVinyl(vinyl);
+    trackEvent("vinyl_played");
 
     playAudio(vinyl.path, { channel: "music", loop: true });
   };

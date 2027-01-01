@@ -164,9 +164,10 @@ export const privacy = {
         screens:
           "Screens of the Website opened, in a general form (e.g. “team board”), without the identifiers of teams, retrospectives and invitations",
         time: "Time spent on individual screens",
-        referrer: "Domain of the referring page",
+        referrer:
+          "Domain of the referring page and the campaign label from the link that led to the Website (the utm_source, utm_medium and utm_campaign parameters)",
         events:
-          "Events: signing in, creating a team, joining a team, starting and ending a retrospective",
+          "Events: creating an account and signing in, choosing a sign-in button on the home page, creating and joining a team, copying an invitation, starting, joining, changing the stage of and ending a retrospective, using the features of the Website (warmup, reactions, planning poker, tasks, notes, drawing a person, gramophone) and the kind of error encountered. Events carry only numbers (e.g. of participants, cards or tasks) and the names of options available on the Website (e.g. the chosen game, stage or template)",
       },
       notShared:
         "The content of retrospectives and tasks, team names, first names, email addresses and account identifiers are not passed on to Google Analytics. The statistical data is linked to a random browser identifier, so it is pseudonymous, not anonymous.",

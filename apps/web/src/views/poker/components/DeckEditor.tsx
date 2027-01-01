@@ -13,6 +13,7 @@ import { TeamService } from "@/api/Team.service";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { showError } from "@/lib/showError";
 
 const SUGGESTED_CARDS = "?, 1, 2, 3, 5, 8, 13, 21";
 
@@ -57,7 +58,7 @@ export const DeckEditor: React.FC<DeckEditorProps> = ({
       toast.success(t("editor.saved"));
       onSaved(saved, !deck);
     } catch {
-      toast.error(t("editor.saveError"));
+      showError("poker_decks", t("editor.saveError"));
     } finally {
       setSaving(false);
     }

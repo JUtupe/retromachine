@@ -19,6 +19,7 @@ import {
 import Navbar from "@/components/organisms/navbar/Navbar";
 import { ResponsivePageLayout } from "@/components/organisms/responsive_page_layout/ResponsivePageLayout";
 import { Button } from "@/components/ui/button";
+import { showError } from "@/lib/showError";
 import { uuidv4 } from "@/lib/uuid";
 
 export const TeamBoardEditView: React.FC = () => {
@@ -88,7 +89,7 @@ export const TeamBoardEditView: React.FC = () => {
       })
       .catch((e) => {
         console.log(e);
-        toast.error(t("common:error"));
+        showError("board_save", t("common:error"));
       });
   };
 

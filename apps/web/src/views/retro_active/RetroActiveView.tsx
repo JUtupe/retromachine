@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Route, Routes, useNavigate } from "react-router";
 import { toast } from "sonner";
 import invariant from "tiny-invariant";
+import { trackEvent } from "@/analytics/analytics";
 import { TeamService } from "@/api/Team.service";
 import readySingleSound from "@/assets/sounds/ready-single.wav";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
@@ -24,6 +25,7 @@ import { useUser } from "@/context/user/UserContext.hook";
 import { useAudio } from "@/hooks/useAudio";
 import { useTeamData } from "@/hooks/useTeamData";
 import { useTeamRole } from "@/hooks/useTeamRole";
+import { showError } from "@/lib/showError";
 import { cn } from "@/lib/utils";
 import { uuidv4 } from "@/lib/uuid";
 import { ReactionOverlay } from "@/views/retro_active/components/reactions/ReactionOverlay";
@@ -57,9 +59,11 @@ export const RetroActiveView: React.FC = () => {
   const prevAllUsersCount = useRef(allUsersCount);
   const generatedInviteKey = useRef<string | null>(null);
 
+  // The stage is unknown until the room has been synced, just like the team.
+  const isSynced = teamId !== null;
   useEffect(() => {
-    navigate(`/retro/${retroId}/${roomState}`);
-  }, [roomState, navigate, retroId]);
+    if (isSynced) navigate(`/retro/${retroId}/${roomState}`);
+  }, [isSynced, roomState, navigate, retroId]);
 
   const ref = React.useRef<HTMLDivElement>(null);
 
@@ -97,7 +101,7 @@ export const RetroActiveView: React.FC = () => {
 
   const onShareButtonClick = async () => {
     if (!team) {
-      toast.error(t("invitation.prepareError"));
+      showError("invite_copy", t("invitation.prepareError"));
       return;
     }
 
@@ -112,7 +116,7 @@ export const RetroActiveView: React.FC = () => {
         generatedInviteKey.current = inviteKey;
       }
     } catch {
-      toast.error(t("invitation.prepareError"));
+      showError("invite_copy", t("invitation.prepareError"));
       return;
     }
 
@@ -121,10 +125,11 @@ export const RetroActiveView: React.FC = () => {
     try {
       await navigator.clipboard.writeText(invitationUrl);
     } catch {
-      toast.error(t("invitation.copyError"));
+      showError("invite_copy", t("invitation.copyError"));
       return;
     }
 
+    trackEvent("invite_copied", { placement: "retro" });
     toast.success(t("common:linkCopied"));
   };
 

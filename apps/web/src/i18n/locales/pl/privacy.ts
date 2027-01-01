@@ -165,9 +165,10 @@ export const privacy = {
         screens:
           "Otwierane ekrany Serwisu w postaci ogólnej (np. „tablica zespołu”), bez identyfikatorów zespołów, retrospektyw i zaproszeń",
         time: "Czas spędzony na poszczególnych ekranach",
-        referrer: "Domena strony odsyłającej",
+        referrer:
+          "Domena strony odsyłającej oraz oznaczenie kampanii z linku, który prowadził do Serwisu (parametry utm_source, utm_medium i utm_campaign)",
         events:
-          "Zdarzenia: zalogowanie, utworzenie zespołu, dołączenie do zespołu, rozpoczęcie i zakończenie retrospektywy",
+          "Zdarzenia: założenie konta i zalogowanie, wybór przycisku logowania na stronie głównej, utworzenie zespołu i dołączenie do niego, skopiowanie zaproszenia, rozpoczęcie, dołączenie, zmiana etapu i zakończenie retrospektywy, użycie funkcji Serwisu (rozgrzewka, reakcje, planning poker, zadania, notatki, losowanie, gramofon) oraz rodzaj napotkanego błędu. Zdarzeniom towarzyszą wyłącznie liczby (np. uczestników, kartek lub zadań) i nazwy opcji dostępnych w Serwisie (np. wybranej gry, etapu lub szablonu)",
       },
       notShared:
         "Do Google Analytics nie są przekazywane treści retrospektyw i zadań, nazwy zespołów, imiona, adresy e-mail ani identyfikatory kont. Dane statystyczne są powiązane z losowym identyfikatorem przeglądarki, więc są pseudonimowe, a nie anonimowe.",

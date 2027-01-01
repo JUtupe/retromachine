@@ -11,6 +11,7 @@ import { TeamForm } from "@/components/organisms/forms/TeamForm";
 import Navbar from "@/components/organisms/navbar/Navbar";
 import { ResponsivePageLayout } from "@/components/organisms/responsive_page_layout/ResponsivePageLayout";
 import { useUser } from "@/context/user/UserContext.hook";
+import { showError } from "@/lib/showError";
 
 export const TeamCreateView: React.FC = () => {
   const { t, i18n } = useTranslation(["team", "common"]);
@@ -30,7 +31,7 @@ export const TeamCreateView: React.FC = () => {
       })
       .catch((e) => {
         console.log(e);
-        toast.error(t("common:error"));
+        showError("team_create", t("common:error"));
       });
   };
 

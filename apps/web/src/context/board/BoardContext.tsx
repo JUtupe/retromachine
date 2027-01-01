@@ -8,6 +8,7 @@ import type {
 import type { BoardResponse } from "shared/model/board/board.response";
 import type { TeamResponse } from "shared/model/team/team.response";
 import type { UserResponse } from "shared/model/user/user.response";
+import { trackEvent } from "@/analytics/analytics";
 import { BoardService } from "@/api/Board.service";
 import { type AppSocket, connectSocket } from "@/api/socket";
 import { TeamService } from "@/api/Team.service";
@@ -157,6 +158,7 @@ export const BoardContextProvider: React.FC<
       taskId: taskId,
       columnId: targetColumnId,
     });
+    trackEvent("task_moved");
   };
 
   const createTask = (
@@ -171,6 +173,7 @@ export const BoardContextProvider: React.FC<
       text: text,
       columnId: columnId,
     });
+    trackEvent("task_created");
   };
 
   const updateTask = (

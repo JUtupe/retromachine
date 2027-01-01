@@ -21,7 +21,7 @@ interface UserContext {
   user: UserWithTeamsResponse | null;
   isFetchingUser: boolean;
   refreshUser: () => Promise<void>;
-  login: (params: AuthParams) => Promise<void>;
+  login: (params: AuthParams) => Promise<{ isNewUser: boolean }>;
   logout: () => Promise<void>;
 }
 
@@ -114,6 +114,7 @@ export const UserContextProvider: React.FC<React.PropsWithChildren> = ({
     } finally {
       setIsFetchingUser(false);
     }
+    return { isNewUser: session.is_new_user };
   }, []);
 
   const logout = useCallback(async () => {

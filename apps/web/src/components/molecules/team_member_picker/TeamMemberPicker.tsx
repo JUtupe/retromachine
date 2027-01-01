@@ -18,6 +18,7 @@ import {
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamData } from "@/hooks/useTeamData";
 import { useTeamRole } from "@/hooks/useTeamRole";
+import { showError } from "@/lib/showError";
 import { useTeamStore } from "@/store/useTeamStore";
 
 type UserPickerProps = {
@@ -51,19 +52,19 @@ export const TeamMemberPicker: React.FC<UserPickerProps> = ({ teamId }) => {
         setEmail("");
       })
       .catch(() => {
-        toast.error(t("members.addError"));
+        showError("team_members", t("members.addError"));
       });
   };
 
   const onUserRoleChange = (email: string, role: UserRole) => {
     putTeamMember(teamId, { email: email, role }).catch(() => {
-      toast.error(t("members.roleError"));
+      showError("team_members", t("members.roleError"));
     });
   };
 
   const onUserDelete = (email: string) => {
     removeTeamMember(teamId, email).catch(() => {
-      toast.error(t("members.removeError"));
+      showError("team_members", t("members.removeError"));
     });
   };
 

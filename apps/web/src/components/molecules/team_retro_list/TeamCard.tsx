@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import type { RetroResponse } from "shared/model/retro/retro.response";
 import { UserInTeamResponse } from "shared/model/user/user.response";
+import { trackEvent } from "@/analytics/analytics";
 import { RetroService } from "@/api/Retro.service";
 import { UserService } from "@/api/User.service";
 import SlotMachineIcon from "@/assets/icons/slot-machine-icon.svg";
@@ -186,7 +187,7 @@ export const TeamCard: React.FC<TeamRetroListProps> = ({
             className={
               "flex-row sm:flex-col min-h-20 sm:min-h-24 gap-1 border-2 border-destructive bg-note text-base text-foreground hover:bg-note"
             }
-            onClick={() => navigate(`/retro/${runningRetro.id}/reflection`)}
+            onClick={() => navigate(`/retro/${runningRetro.id}`)}
           >
             <span
               className={
@@ -271,6 +272,7 @@ const SlotMachineDialogContent: React.FC<SlotMachineDialogContentProps> = ({
     const randomUser =
       usersInPool?.[Math.floor(Math.random() * (usersInPool?.length ?? 1))];
     setHighlightedUserId(randomUser?.id ?? null);
+    trackEvent("slot_machine_drawn", { placement: "home" });
 
     startDrawingTransition(async () => {
       await slotMachineRef.current?.animateSlotMachine(false);

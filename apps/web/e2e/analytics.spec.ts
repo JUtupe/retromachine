@@ -2,8 +2,12 @@ import { randomUUID as uuid } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../playwright/fixtures";
 import { toRouteTemplate } from "../src/analytics/routes";
+import { createTeam, startRetro } from "./helpers/retroSetup";
+import { BoardPage } from "./pages/BoardPage";
 import { HomePage } from "./pages/HomePage";
 import { InvitationAcceptPage } from "./pages/InvitationAcceptPage";
+import { PokerPage } from "./pages/PokerPage";
+import { ReactionWheel } from "./pages/ReactionWheel";
 import { RetroActivePage } from "./pages/RetroActivePage";
 import { RetroCreatePage } from "./pages/RetroCreatePage";
 import { TeamCreatePage } from "./pages/team_form/TeamCreatePage";
@@ -51,6 +55,20 @@ const readEvents = async (page: Page) =>
   (await readCommands(page))
     .filter(([command]) => command === "event")
     .map(([, name]) => name);
+
+/** What was sent with every event called `name`. */
+const readParams = async (page: Page, name: string) =>
+  (await readCommands(page))
+    .filter(([command, event]) => command === "event" && event === name)
+    .map(([, , params]) => params);
+
+const acceptAnalytics = async (page: Page) => {
+  await enableAnalytics(page);
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, "granted"),
+    CONSENT_KEY,
+  );
+};
 
 const readPages = async (page: Page) =>
   (await readCommands(page))
@@ -167,6 +185,70 @@ test.describe("cookie consent", () => {
   });
 });
 
+test.describe("guest", () => {
+  test("is reported on the landing page with the campaign of the link", async ({
+    page,
+  }) => {
+    await enableAnalytics(page);
+    await page.goto(
+      "/?utm_source=newsletter&utm_campaign=spring&utm_medium=a@b.test&ref=secret",
+    );
+    await page.getByRole("button", { name: "Akceptuję" }).click();
+    await page
+      .getByRole("link", { name: "Zacznij retro za darmo" })
+      .first()
+      .click();
+    await expect(page).toHaveURL("/signin");
+
+    await expect
+      .poll(() => readEvents(page))
+      .toEqual(["page_view", "cta_clicked", "page_view"]);
+    expect(await readParams(page, "cta_clicked")).toEqual([
+      { placement: "intro" },
+    ]);
+    expect([...new Set(await readPages(page))]).toEqual([
+      "http://localhost:8080/?utm_source=newsletter&utm_campaign=spring",
+      "http://localhost:8080/signin",
+    ]);
+  });
+
+  for (const [isNewUser, event] of [
+    [true, "sign_up"],
+    [false, "login"],
+  ] as const) {
+    test(`${event} is reported when is_new_user is ${isNewUser}`, async ({
+      page,
+      firstUser,
+    }) => {
+      await acceptAnalytics(page);
+      await page.route("**/google/login?**", (route) =>
+        route.fulfill({
+          headers: {
+            "Access-Control-Allow-Origin": "http://localhost:8080",
+            "Access-Control-Allow-Credentials": "true",
+          },
+          json: {
+            access_token: firstUser.token,
+            expires_at: Date.now() + 60 * 60 * 1000,
+            is_new_user: isNewUser,
+          },
+        }),
+      );
+      await page.goto("/loading?code=oauth-secret&state=oauth-state");
+      await expect(page).toHaveURL("/");
+
+      await expect
+        .poll(() => readEvents(page))
+        .toEqual(["page_view", event, "page_view"]);
+      // Signed-in users see their teams on "/", not the landing page.
+      expect([...new Set(await readPages(page))]).toEqual([
+        "http://localhost:8080/loading",
+        "http://localhost:8080/home",
+      ]);
+    });
+  }
+});
+
 test.describe("signed-in user", () => {
   test.use({ permissions: ["clipboard-write", "clipboard-read"] });
 
@@ -212,11 +294,7 @@ test.describe("signed-in user", () => {
     test.slow();
     const commands: unknown[][] = [];
     for (const { page } of [firstUser, secondUser]) {
-      await enableAnalytics(page);
-      await page.addInitScript(
-        (key) => localStorage.setItem(key, "granted"),
-        CONSENT_KEY,
-      );
+      await acceptAnalytics(page);
     }
 
     // Through the pages, not the API: the events come from the app.
@@ -248,23 +326,50 @@ test.describe("signed-in user", () => {
     await expect(firstUser.page).toHaveURL(/\/retro\/.+\/reflection/);
     const retroId = firstUser.page.url().match(/\/retro\/([^/]+)\//)?.[1] ?? "";
     expect(retroId).not.toBe("");
-    await secondUser.page.goto(`/retro/${retroId}/reflection`);
-    await expect(secondUser.page.getByTestId("retro-toolbar")).toBeVisible();
     await expect
-      .poll(() => readEvents(firstUser.page))
-      .toContain("retro_started");
+      .poll(() => readParams(firstUser.page, "retro_started"))
+      .toEqual([
+        {
+          warmup: "none",
+          template: expect.stringMatching(/^\d+$/),
+          columns: expect.any(Number),
+        },
+      ]);
 
     const retro = new RetroActivePage(firstUser.page);
     await retro.createCard("Confidential card");
     await retro.gotoStage("group");
+    // Who comes later is counted in the current stage, not in the first one.
+    await secondUser.page.goto(`/retro/${retroId}`);
+    await expect(secondUser.page).toHaveURL(`/retro/${retroId}/group`);
+    await expect(secondUser.page.getByTestId("retro-toolbar")).toBeVisible();
+    expect(await readPages(secondUser.page)).not.toContain(
+      "http://localhost:8080/retro/:retroId/reflection",
+    );
     await retro.gotoStage("vote");
     await retro.gotoStage("discuss");
     await retro.finishRetro();
     for (const { page } of [firstUser, secondUser]) {
       await expect(page).toHaveURL(`/retro/${retroId}/summary`);
     }
-    expect(await readEvents(firstUser.page)).toContain("retro_ended");
-    expect(await readEvents(secondUser.page)).not.toContain("retro_ended");
+    expect(await readParams(firstUser.page, "retro_joined")).toEqual([
+      { stage: "reflection" },
+    ]);
+    expect(await readParams(secondUser.page, "retro_joined")).toEqual([
+      { stage: "group" },
+    ]);
+    // The team is counted once, by the person who runs the retro.
+    expect(await readParams(firstUser.page, "retro_stage_changed")).toEqual([
+      { stage: "group" },
+      { stage: "vote" },
+      { stage: "discuss" },
+    ]);
+    expect(await readParams(firstUser.page, "retro_ended")).toEqual([
+      { participants: 2, cards: 1, action_points: 0 },
+    ]);
+    const memberEvents = await readEvents(secondUser.page);
+    expect(memberEvents).not.toContain("retro_stage_changed");
+    expect(memberEvents).not.toContain("retro_ended");
 
     commands.push(
       ...(await readCommands(firstUser.page)),
@@ -277,6 +382,59 @@ test.describe("signed-in user", () => {
       expect(sent).not.toContain(secret);
     }
     // No id of any kind, including the invite key.
+    expect(sent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+  });
+
+  test("reports the use of poker, tasks and reactions", async ({
+    firstUser,
+  }) => {
+    test.slow();
+    const { page } = firstUser;
+    await acceptAnalytics(page);
+    const { teamId, teamName } = await createTeam(firstUser);
+
+    const poker = new PokerPage(page);
+    await poker.goto(teamId);
+    await poker.selectCard("8");
+    await poker.revealCards();
+    await expect(poker.resultLocator).toBeVisible();
+    await poker.revealCards();
+    await poker.createDeck("Confidential deck", "1, 2, 3");
+    await poker.clearTable();
+    await poker.selectCard("2");
+    await poker.revealCards();
+    await expect(poker.resultLocator).toBeVisible();
+    expect(await readParams(page, "poker_revealed")).toEqual([
+      { deck: "standard", participants: 1 },
+      { deck: "custom", participants: 1 },
+    ]);
+    const commands = await readCommands(page);
+
+    const board = new BoardPage(page);
+    await board.goto(teamId);
+    await board.addTask(0, "Confidential task");
+    await board.moveTask("Confidential task", 1);
+    const boardEvents = await readEvents(page);
+    expect(boardEvents).toContain("task_created");
+    expect(boardEvents).toContain("task_moved");
+    commands.push(...(await readCommands(page)));
+
+    const { retroId } = await startRetro(firstUser);
+    await new RetroActivePage(page).gotoStage("group");
+    const wheel = new ReactionWheel(page);
+    await wheel.open();
+    for (let i = 0; i < 3; i++) await wheel.button("plus").click();
+    await expect(wheel.combosLocator).toHaveText(/\+3$/);
+    // Once for a retro, however many times somebody clicks.
+    expect(await readParams(page, "reaction_used")).toEqual([
+      { reaction: "plus" },
+    ]);
+    commands.push(...(await readCommands(page)));
+
+    const sent = JSON.stringify(commands);
+    for (const secret of [teamId, teamName, retroId, "Confidential"]) {
+      expect(sent).not.toContain(secret);
+    }
     expect(sent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
   });
 });
