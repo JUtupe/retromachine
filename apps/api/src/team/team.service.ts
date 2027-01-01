@@ -141,7 +141,8 @@ export class TeamService {
           conflicting.map(({ email }) => email),
         );
       }
-      // Always in the same order, so that two moves cannot wait for each other.
+      // One by one and always in the same order, so that two moves with common
+      // members cannot wait for each other.
       const memberIds = members.map(({ id }) => id).sort();
       for (const id of memberIds)
         await joinOrganization(tx, organizationId, id);

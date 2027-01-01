@@ -432,6 +432,8 @@ describe("organizations in PostgreSQL", () => {
       const userId = await newUser();
       const ownTeam = await newTeam(userId, "Private");
       await addToTeam(team.id, userId);
+      const staying = await newUser();
+      await addToTeam(team.id, staying);
       const task = await prisma.task.create({
         data: { description: "Task", team_id: team.id, owner_id: userId },
       });
@@ -439,7 +441,10 @@ describe("organizations in PostgreSQL", () => {
       await remove(userId, organization.id, userId);
 
       await expect(getPlace(userId)).resolves.toEqual(nowhere);
-      expect(await getMembers(team.id)).toEqual({ [ownerId]: "OWNER" });
+      expect(await getMembers(team.id)).toEqual({
+        [ownerId]: "OWNER",
+        [staying]: "USER",
+      });
       expect(await getMembers(ownTeam.id)).toEqual({ [userId]: "OWNER" });
       await expect(
         prisma.task.findUniqueOrThrow({ where: { id: task.id } }),

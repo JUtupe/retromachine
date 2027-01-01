@@ -126,9 +126,14 @@ export class OrganizationService {
         const newOwners = teams.flatMap(
           ({ TeamUser }) => findNewOwner(TeamUser, userId) ?? [],
         );
-        for (const { team_id, user_id } of newOwners) {
-          await tx.teamUsers.update({
-            where: { team_id_user_id: { team_id, user_id } },
+        if (newOwners.length > 0) {
+          await tx.teamUsers.updateMany({
+            where: {
+              OR: newOwners.map(({ team_id, user_id }) => ({
+                team_id,
+                user_id,
+              })),
+            },
             data: { role: Role.OWNER },
           });
         }
@@ -149,9 +154,11 @@ export class OrganizationService {
     for (const teamId of teamIds) {
       this.teamSocketAccess.revokeUser(teamId, userId);
     }
-    for (const teamId of teamIds) {
-      await this.retroGateway.handleTeamUserRemoved(teamId, userId);
-    }
+    await Promise.all(
+      teamIds.map((teamId) =>
+        this.retroGateway.handleTeamUserRemoved(teamId, userId),
+      ),
+    );
   }
 }
 
