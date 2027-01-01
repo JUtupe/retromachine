@@ -11,6 +11,8 @@ export interface UserResponse {
 
 export interface UserWithTeamsResponse extends UserResponse {
   organization: UserOrganizationResponse | null;
+  /** False in an organization, and when the server has creating turned off. */
+  can_create_organization: boolean;
   teams: (TeamResponse & { role: UserRole })[];
 }
 

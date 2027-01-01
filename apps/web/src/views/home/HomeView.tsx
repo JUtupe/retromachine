@@ -72,7 +72,7 @@ export const HomeView: React.FC = () => {
               </h2>
             )}
             {otherTeams.map(renderTeam)}
-            {ownedTeamsCount > 1 && !user?.organization && (
+            {ownedTeamsCount > 1 && user?.can_create_organization && (
               <OrganizationPromo />
             )}
           </div>

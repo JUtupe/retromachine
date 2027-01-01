@@ -21,6 +21,7 @@ export const OrganizationCreateView: React.FC = () => {
 
   // Also where the user goes after creating one.
   if (user?.organization) return <Navigate to={"/organization"} replace />;
+  if (!user?.can_create_organization) return <Navigate to={"/"} replace />;
 
   const onSubmit = async (request: OrganizationRequest) => {
     await OrganizationService.createOrganization(request);

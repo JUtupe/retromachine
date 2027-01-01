@@ -7,6 +7,14 @@ In the web app, `/organization/create` creates one and `/organization` is for it
 managers. The next steps are the subdomains (`<slug>.retromachine.eu`) and the logo;
 until then the address is only reserved.
 
+## Turning it on
+
+People can create organizations only when the API runs with
+`ORGANIZATION_CREATION_ENABLED=true`. Without it `POST /organizations` answers 403 and
+the web app hides the way there: it reads `can_create_organization` from `GET /users/@me`,
+so it needs no variable and no build of its own. Organizations that already exist keep
+working, also for new members and teams.
+
 ## Rules
 
 - Everybody in a team of an organization is a member of that organization. Joining

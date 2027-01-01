@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
@@ -29,6 +30,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { SENSITIVE_THROTTLE } from "../../security/http-throttler.guard";
 import { toUserInTeamResponse } from "../../user/application/user.converter";
 import { OrganizationService } from "../organization.service";
+import { isOrganizationCreationEnabled } from "../organization-creation";
 import { toOrganizationResponse } from "./organization.converter";
 
 @UseGuards(JwtGuard)
@@ -47,6 +49,7 @@ export class OrganizationController {
     @User() user: JWTUser,
     @Body() request: OrganizationRequest,
   ): Promise<OrganizationResponse> {
+    if (!isOrganizationCreationEnabled()) throw new ForbiddenException();
     return toOrganizationResponse(
       await this.organizations.create(user.id, request),
     );
