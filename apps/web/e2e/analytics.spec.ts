@@ -2,7 +2,7 @@ import { randomUUID as uuid } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../playwright/fixtures";
 import { toRouteTemplate } from "../src/analytics/routes";
-import { createTeam, startRetro } from "./helpers/retroSetup";
+import { createTeam, joinRetro, startRetro } from "./helpers/retroSetup";
 import { BoardPage } from "./pages/BoardPage";
 import { HomePage } from "./pages/HomePage";
 import { InvitationAcceptPage } from "./pages/InvitationAcceptPage";
@@ -385,6 +385,26 @@ test.describe("signed-in user", () => {
     expect(sent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
   });
 
+  test("counts the cards of everyone in a retro ended during reflection", async ({
+    firstUser,
+    secondUser,
+  }) => {
+    await acceptAnalytics(firstUser.page);
+    const { retroId } = await startRetro(firstUser, secondUser);
+    await joinRetro(secondUser.page, retroId);
+    await new RetroActivePage(secondUser.page).createCard("Not mine");
+
+    const retro = new RetroActivePage(firstUser.page);
+    // The owner cannot see the card yet, but the team has one.
+    await expect(retro.nextStageButtonLocator).toBeEnabled();
+    await expect(retro.cardWithText("Not mine")).toHaveCount(0);
+    await retro.finishRetro();
+
+    expect(await readParams(firstUser.page, "retro_ended")).toEqual([
+      { participants: 2, cards: 1, action_points: 0 },
+    ]);
+  });
+
   test("reports the use of poker, tasks and reactions", async ({
     firstUser,
   }) => {
@@ -420,7 +440,10 @@ test.describe("signed-in user", () => {
     commands.push(...(await readCommands(page)));
 
     const { retroId } = await startRetro(firstUser);
-    await new RetroActivePage(page).gotoStage("group");
+    const retro = new RetroActivePage(page);
+    // There is nothing to group without a card.
+    await retro.createCard("Confidential card");
+    await retro.gotoStage("group");
     const wheel = new ReactionWheel(page);
     await wheel.open();
     for (let i = 0; i < 3; i++) await wheel.button("plus").click();

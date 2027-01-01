@@ -290,14 +290,19 @@ export const RetroContextProvider: React.FC<
     goToStage(getPreviousStage(roomState, !!warmup));
   }, [roomState, warmup, changeTopic, goToStage]);
 
+  // During reflection `cards` are only my own; the columns count them all.
+  const teamCardsCount = columns.reduce(
+    (count, column) => count + column.teamCardsAmount,
+    0,
+  );
   const endRetro = useCallback(() => {
     endedRetro.current = {
       participants: users.length,
-      cards: cards.length,
+      cards: teamCardsCount,
       action_points: tasks.length,
     };
     socket.current?.emit("command_close_room", {});
-  }, [users.length, cards.length, tasks.length]);
+  }, [users.length, teamCardsCount, tasks.length]);
 
   const startWarmupDraw = useCallback(() => {
     socket.current?.emit("command_start_warmup_draw", {});
