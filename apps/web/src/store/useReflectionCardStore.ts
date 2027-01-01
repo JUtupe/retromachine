@@ -1,5 +1,6 @@
 import { ReflectionCardResponse } from "shared/model/team/reflectionCard.response";
 import { create } from "zustand";
+import { trackEvent } from "@/analytics/analytics";
 import { ReflectionCardService } from "@/api/ReflectionCard.service";
 
 interface ReflectionCardState {
@@ -25,6 +26,7 @@ export const useReflectionCardStore = create<ReflectionCardState>((set) => ({
   },
   addReflectionCard: async (teamId, text) => {
     const card = await ReflectionCardService.addReflectionCard(teamId, text);
+    trackEvent("note_added");
 
     set((state) => ({
       reflectionCards: [card, ...state.reflectionCards],

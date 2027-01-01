@@ -1,5 +1,7 @@
 import { Trans, useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, type LinkProps } from "react-router";
+import { trackEvent } from "@/analytics/analytics";
+import type { AnalyticsEvents } from "@/analytics/events";
 import DyskusjaActionPointyImage from "@/assets/images/hero/dyskusja-action-pointy.webp?url";
 import DyskusjaActionPointyNocImage from "@/assets/images/hero/dyskusja-action-pointy-noc.webp?url";
 import GlosowanieImage from "@/assets/images/hero/glosowanie.webp?url";
@@ -10,6 +12,17 @@ import RefleksjaPrywatnaImage from "@/assets/images/hero/refleksja-prywatna.webp
 import RozgrzewkaTelewizorImage from "@/assets/images/hero/rozgrzewka-telewizor.webp?url";
 import TablicaZadanImage from "@/assets/images/hero/tablica-zadan.webp?url";
 import { CookieSettingsButton } from "@/components/organisms/cookie_consent/CookieSettingsButton";
+
+const SignInLink = ({
+  placement,
+  ...props
+}: Omit<LinkProps, "to"> & AnalyticsEvents["cta_clicked"]) => (
+  <Link
+    {...props}
+    to="/signin"
+    onClick={() => trackEvent("cta_clicked", { placement })}
+  />
+);
 
 export const HeroTopBar = () => {
   const { t } = useTranslation("hero");
@@ -27,12 +40,12 @@ export const HeroTopBar = () => {
           <a href="#faq">{t("nav.faq")}</a>
         </nav>
         <div className="hm-top-cta">
-          <Link className="hm-btn hm-btn--ghost" to="/signin">
+          <SignInLink className="hm-btn hm-btn--ghost" placement="top_bar">
             {t("signIn")}
-          </Link>
-          <Link className="hm-btn hm-btn--primary" to="/signin">
+          </SignInLink>
+          <SignInLink className="hm-btn hm-btn--primary" placement="top_bar">
             {t("startFree")}
-          </Link>
+          </SignInLink>
         </div>
       </div>
     </header>
@@ -52,7 +65,7 @@ export const HeroIntro = () => {
           </h1>
           <p className="hm-lead">{t("intro.lead")}</p>
           <div className="hm-ctas">
-            <Link className="hm-btn hm-btn--primary" to="/signin">
+            <SignInLink className="hm-btn hm-btn--primary" placement="intro">
               {t("startRetro")}
               <svg
                 viewBox="0 0 24 24"
@@ -65,7 +78,7 @@ export const HeroIntro = () => {
               >
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
-            </Link>
+            </SignInLink>
             <a className="hm-btn hm-btn--ghost" href="#jak-to-dziala">
               {t("intro.seeHow")}
             </a>
@@ -382,9 +395,9 @@ export const NightSection = () => {
             <h2 id="hm-night">{t("night.title")}</h2>
             <p>{t("night.text")}</p>
             <div className="hm-ctas">
-              <Link className="hm-btn hm-btn--primary" to="/signin">
+              <SignInLink className="hm-btn hm-btn--primary" placement="night">
                 {t("night.tryFree")}
-              </Link>
+              </SignInLink>
             </div>
           </div>
           <figure className="hm-shot">
@@ -467,9 +480,9 @@ export const FinalCta = () => {
           <h2>{t("final.title")}</h2>
           <p>{t("final.text")}</p>
           <div className="hm-ctas">
-            <Link className="hm-btn hm-btn--cream" to="/signin">
+            <SignInLink className="hm-btn hm-btn--cream" placement="final">
               {t("startRetro")}
-            </Link>
+            </SignInLink>
             <a className="hm-btn hm-btn--ghost" href="#planning-poker">
               {t("final.seePlanningPoker")}
             </a>
@@ -514,10 +527,12 @@ export const HeroFooter = () => {
             <h3>{t("footer.account")}</h3>
             <ul>
               <li>
-                <Link to="/signin">{t("signIn")}</Link>
+                <SignInLink placement="footer">{t("signIn")}</SignInLink>
               </li>
               <li>
-                <Link to="/signin">{t("footer.createTeam")}</Link>
+                <SignInLink placement="footer">
+                  {t("footer.createTeam")}
+                </SignInLink>
               </li>
             </ul>
           </nav>

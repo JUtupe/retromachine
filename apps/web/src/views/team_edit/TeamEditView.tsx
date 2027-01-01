@@ -14,6 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useConfirm } from "@/context/confirm/ConfirmContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamData } from "@/hooks/useTeamData";
+import { showError } from "@/lib/showError";
 
 export const TeamEditView: React.FC = () => {
   const { t } = useTranslation(["team", "common"]);
@@ -45,7 +46,7 @@ export const TeamEditView: React.FC = () => {
       })
       .catch((e) => {
         console.log(e);
-        toast.error(t("common:error"));
+        showError("team_save", t("common:error"));
       });
   };
 
@@ -65,7 +66,7 @@ export const TeamEditView: React.FC = () => {
           })
           .catch((e) => {
             console.log(e);
-            toast.error(t("common:error"));
+            showError("team_delete", t("common:error"));
           });
       },
     });

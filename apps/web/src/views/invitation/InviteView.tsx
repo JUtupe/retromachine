@@ -11,6 +11,7 @@ import { AnimatedBackground } from "@/components/organisms/animated_background/A
 import Navbar from "@/components/organisms/navbar/Navbar";
 import { Button } from "@/components/ui/button";
 import { i18n } from "@/i18n";
+import { showError } from "@/lib/showError";
 
 export const InviteView: React.FC = () => {
   const { t } = useTranslation(["auth", "common"]);
@@ -31,6 +32,7 @@ export const InviteView: React.FC = () => {
         if ((e as AxiosError)?.response?.status === 400) {
           toast.error(i18n.t("auth:invite.alreadyMember"));
         } else {
+          trackEvent("error_shown", { error: "invite_open" });
           navigate("/404");
         }
       });
@@ -61,7 +63,7 @@ export const InviteView: React.FC = () => {
           });
       })
       .catch(() => {
-        toast.error(t("invite.joinError"));
+        showError("invite_join", t("invite.joinError"));
       });
   };
 

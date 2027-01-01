@@ -10,8 +10,10 @@ import {
   createReactionLimiter,
   MAX_PLUS_COUNT,
   type Reaction,
+  type ReactionType,
   type TeamReaction,
 } from "shared/model/retro/reactions";
+import { trackEvent } from "@/analytics/analytics";
 import { useRetro } from "@/context/retro/RetroContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
@@ -60,6 +62,8 @@ export const ReactionsProvider = ({ children }: PropsWithChildren) => {
     useChannel<TeamReaction>();
   const effects = useRef<Effects | null>(null);
   const limiter = useRef<ReturnType<typeof createReactionLimiter>>(undefined);
+  /** Kinds used in this retro; people click far too often to count it all. */
+  const usedTypes = useRef(new Set<ReactionType>());
   const unsentPluses = useRef(0);
   const plusTimer = useRef<number>(undefined);
 
@@ -68,6 +72,10 @@ export const ReactionsProvider = ({ children }: PropsWithChildren) => {
       limiter.current ??= createReactionLimiter();
       if (!limiter.current(reaction.type, Date.now())) return false;
       sendReaction(reaction);
+      if (!usedTypes.current.has(reaction.type)) {
+        usedTypes.current.add(reaction.type);
+        trackEvent("reaction_used", { reaction: reaction.type });
+      }
       return true;
     },
     [sendReaction],

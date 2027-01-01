@@ -2,6 +2,7 @@ import { RefreshCwIcon, TrashIcon } from "lucide-react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { trackEvent } from "@/analytics/analytics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/context/confirm/ConfirmContext.hook";
@@ -50,6 +51,7 @@ export const TeamInviteLinkInput: React.FC<TeamInviteLinkInputProps> = ({
       navigator.clipboard
         .writeText(`${window.location.origin}/invitation/${inviteKey}`)
         .then(() => {
+          trackEvent("invite_copied", { placement: "team_form" });
           toast.success(t("common:linkCopied"));
         });
     }

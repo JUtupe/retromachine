@@ -2,6 +2,7 @@ import type React from "react";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router";
 import { AnalyticsTracker } from "@/analytics/AnalyticsTracker";
+import { hasStoredSession } from "@/api/auth-session";
 import { CookieConsentBanner } from "@/components/organisms/cookie_consent/CookieConsentBanner";
 import { Loader } from "@/components/organisms/loader/Loader";
 import { GramophoneContextProvider } from "@/context/gramophone/GramophoneContext";
@@ -87,15 +88,6 @@ const TeamEditView = lazy(() =>
   })),
 );
 
-/** Guests get the landing page right away instead of a loader. */
-const hasStoredSession = () => {
-  try {
-    return Boolean(localStorage.getItem("Bearer"));
-  } catch {
-    return false;
-  }
-};
-
 export const AppRouter: React.FC = () => {
   return (
     <Router>
@@ -117,6 +109,7 @@ export const AppRouter: React.FC = () => {
               element={
                 <RequireAuth
                   fallback={<HeroView />}
+                  // Guests get the landing page right away, not a loader.
                   showFallbackWhileLoading={!hasStoredSession()}
                 >
                   <HomeView />

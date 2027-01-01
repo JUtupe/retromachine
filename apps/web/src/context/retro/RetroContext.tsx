@@ -24,6 +24,7 @@ import { getTopics, rankTopics } from "shared/model/retro/topics";
 import type { UserResponse } from "shared/model/user/user.response";
 import type { WarmupGameId, WarmupState } from "shared/model/warmup/warmup";
 import { trackEvent } from "@/analytics/analytics";
+import type { AnalyticsEvents } from "@/analytics/events";
 import { type AppSocket, connectSocket } from "@/api/socket";
 import { UserService } from "@/api/User.service";
 import type { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
@@ -53,7 +54,9 @@ export const RetroContextProvider: React.FC<
 
   const timeOffset = useRef<number>(0);
   const socket = useRef<AppSocket<RetroEvents, RetroCommands>>(undefined);
-  const endRequested = useRef(false);
+  /** Counted when I end the retro, and sent once it has really ended. */
+  const endedRetro = useRef<AnalyticsEvents["retro_ended"] | null>(null);
+  const joinedRetroId = useRef<string | null>(null);
   const [teamId, setTeamId] = useState<string | null>(null);
   const [columns, setColumns] = useState<RetroColumn[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
@@ -136,6 +139,12 @@ export const RetroContextProvider: React.FC<
       const serverTimeOffset = roomData.serverTime - Date.now();
       timeOffset.current = serverTimeOffset;
       handleTimerChanged(roomData.timerEnds, serverTimeOffset);
+
+      // Every change in the room and every reconnection comes here too.
+      if (joinedRetroId.current !== retroId) {
+        joinedRetroId.current = retroId;
+        trackEvent("retro_joined", { stage: roomData.roomState });
+      }
     });
 
     createdSocket.on("event_team_users_change", () => {
@@ -208,8 +217,8 @@ export const RetroContextProvider: React.FC<
 
     createdSocket.on("event_close_room", () => {
       // Everyone in the room gets this event; count the retro only once.
-      if (endRequested.current) trackEvent("retro_ended");
-      endRequested.current = false;
+      if (endedRetro.current) trackEvent("retro_ended", endedRetro.current);
+      endedRetro.current = null;
       navigate(`/retro/${retroId}/summary`);
     });
 
@@ -268,6 +277,7 @@ export const RetroContextProvider: React.FC<
   const goToStage = useCallback((stage: RoomState | null) => {
     if (!stage) return;
     socket.current?.emit("command_room_state", { roomState: stage });
+    trackEvent("retro_stage_changed", { stage });
   }, []);
 
   const nextRoomState = useCallback(() => {
@@ -280,10 +290,19 @@ export const RetroContextProvider: React.FC<
     goToStage(getPreviousStage(roomState, !!warmup));
   }, [roomState, warmup, changeTopic, goToStage]);
 
+  // During reflection `cards` are only my own; the columns count them all.
+  const teamCardsCount = columns.reduce(
+    (count, column) => count + column.teamCardsAmount,
+    0,
+  );
   const endRetro = useCallback(() => {
-    endRequested.current = true;
+    endedRetro.current = {
+      participants: users.length,
+      cards: teamCardsCount,
+      action_points: tasks.length,
+    };
     socket.current?.emit("command_close_room", {});
-  }, []);
+  }, [users.length, teamCardsCount, tasks.length]);
 
   const startWarmupDraw = useCallback(() => {
     socket.current?.emit("command_start_warmup_draw", {});
@@ -291,7 +310,8 @@ export const RetroContextProvider: React.FC<
 
   const startWarmupGame = useCallback(() => {
     socket.current?.emit("command_start_warmup_game", {});
-  }, []);
+    if (warmup?.gameId) trackEvent("warmup_played", { game: warmup.gameId });
+  }, [warmup?.gameId]);
 
   const toggleWarmupSkip = useCallback((gameId: WarmupGameId) => {
     socket.current?.emit("command_toggle_warmup_skip", { gameId });
@@ -386,6 +406,7 @@ export const RetroContextProvider: React.FC<
   // group
   const drawMachine = useCallback(() => {
     socket.current?.emit("command_draw_slot_machine", {});
+    trackEvent("slot_machine_drawn", { placement: "retro" });
   }, []);
 
   const setSlotMachineVisible = useCallback((visible: boolean) => {

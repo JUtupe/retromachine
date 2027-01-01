@@ -1,12 +1,6 @@
-import { toRouteTemplate } from "@/analytics/routes";
-
-/** Product events. They carry no parameters, so no user data can slip in. */
-export type AnalyticsEvent =
-  | "login"
-  | "team_created"
-  | "team_joined"
-  | "retro_started"
-  | "retro_ended";
+import { readCampaign } from "@/analytics/campaign";
+import type { AnalyticsEvents } from "@/analytics/events";
+import { type Screen, toRouteTemplate } from "@/analytics/routes";
 
 declare global {
   interface Window {
@@ -20,6 +14,12 @@ const COOKIE_LIFETIME_SECONDS = 14 * 30 * 24 * 60 * 60;
 const SCRIPT_ID = "google-analytics";
 
 let enabled = false;
+/**
+ * Read before the user can go to another page, as the consent may come later.
+ * Goes only with the first page view: it says where the whole visit is from.
+ */
+let campaign =
+  typeof window === "undefined" ? "" : readCampaign(window.location.search);
 
 /**
  * Production builds with RETRO_WEB_GA_MEASUREMENT_ID set carry the id in a
@@ -72,7 +72,7 @@ export const enableAnalytics = () => {
     analytics_storage: "granted",
   });
   gtag("js", new Date());
-  setPage(window.location.pathname);
+  setPage(toRouteTemplate(window.location.pathname));
   gtag("config", measurementId, {
     send_page_view: false,
     allow_google_signals: false,
@@ -98,23 +98,30 @@ export const disableAnalytics = () => {
 };
 
 /** Overrides the real URL, which gtag.js would otherwise attach to events. */
-const setPage = (pathname: string) => {
+const setPage = (screen: Screen) => {
   gtag("set", {
-    page_location: window.location.origin + toRouteTemplate(pathname),
+    page_location: window.location.origin + screen + campaign,
     page_referrer: getReferrer(),
-    page_title: toRouteTemplate(pathname),
+    page_title: screen,
   });
 };
 
-export const trackPageView = (pathname: string) => {
+export const trackPageView = (screen: Screen) => {
   if (!enabled) return;
-  setPage(pathname);
+  setPage(screen);
   gtag("event", "page_view");
+  campaign = "";
 };
 
-export const trackEvent = (event: AnalyticsEvent) => {
+/** See AnalyticsEvents for what an event may carry. */
+export const trackEvent = <Name extends keyof AnalyticsEvents>(
+  name: Name,
+  ...params: AnalyticsEvents[Name] extends undefined
+    ? []
+    : [params: AnalyticsEvents[Name]]
+) => {
   if (!enabled) return;
-  gtag("event", event);
+  gtag("event", name, ...params);
 };
 
 const deleteAnalyticsCookies = () => {

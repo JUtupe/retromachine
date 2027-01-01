@@ -11,8 +11,9 @@ import type { UserResponse } from "shared/model/user/user.response";
 import type { WarmupSelection } from "shared/model/warmup/warmup";
 import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
+import type { AnalyticsEvents } from "@/analytics/events";
 import { RetroService } from "@/api/Retro.service";
-import { getRandomTemplate } from "@/api/RetroTemplate.service";
+import { findTemplateId, getRandomTemplate } from "@/api/RetroTemplate.service";
 import { TeamService } from "@/api/Team.service";
 import { UserService } from "@/api/User.service";
 import { BoardCreator } from "@/components/molecules/board_creator/BoardCreator";
@@ -33,6 +34,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useUser } from "@/context/user/UserContext.hook";
+import { showError } from "@/lib/showError";
 import { uuidv4 } from "@/lib/uuid";
 import { WarmupChooser } from "./WarmupChooser";
 
@@ -46,6 +48,13 @@ interface RawColumn {
   name: string;
   desc: string | null;
 }
+
+const getWarmupChoice = (
+  warmup: WarmupSelection,
+): AnalyticsEvents["retro_started"]["warmup"] => {
+  if (warmup.mode === "selected") return warmup.gameId;
+  return warmup.mode === "none" ? "none" : "random";
+};
 
 export const RetroCreateView: React.FC = () => {
   const { t } = useTranslation(["retro", "common"]);
@@ -155,7 +164,11 @@ export const RetroCreateView: React.FC = () => {
 
     RetroService.createRetro(request)
       .then((retro) => {
-        trackEvent("retro_started");
+        trackEvent("retro_started", {
+          warmup: getWarmupChoice(warmup),
+          template: findTemplateId(columns),
+          columns: columns.length,
+        });
         const retroUrl = `${window.location.origin}/retro/${retro.data.id}`;
 
         navigator.clipboard
@@ -175,7 +188,7 @@ export const RetroCreateView: React.FC = () => {
       })
       .catch((e) => {
         console.log(e);
-        toast.error(t("common:error"));
+        showError("retro_create", t("common:error"));
         setClicked(false);
         navigate("/");
       });

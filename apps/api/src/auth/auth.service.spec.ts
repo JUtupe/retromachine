@@ -51,7 +51,10 @@ describe("AuthService", () => {
     prismaService.user.update.mockResolvedValue(updatedUser);
     sessions.create.mockResolvedValue({ access_token: "token" });
 
-    await service.googleAuth(googleUser);
+    await expect(service.googleAuth(googleUser)).resolves.toEqual({
+      access_token: "token",
+      is_new_user: false,
+    });
 
     expect(prismaService.user.update).toHaveBeenCalledWith({
       where: { id: existingUser.id },
@@ -70,7 +73,9 @@ describe("AuthService", () => {
       { id: "invite", team_id: "team", role: "USER" },
     ]);
 
-    await service.googleAuth(googleUser);
+    await expect(service.googleAuth(googleUser)).resolves.toMatchObject({
+      is_new_user: true,
+    });
 
     expect(prismaService.teamUsers.create).toHaveBeenCalledWith({
       data: { team_id: "team", user_id: existingUser.id, role: "USER" },

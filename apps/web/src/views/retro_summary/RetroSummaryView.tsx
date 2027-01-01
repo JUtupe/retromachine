@@ -81,7 +81,7 @@ const RetroSummary = ({ retro }: { retro: RetroDetailsResponse }) => {
     return (
       <div className={"flex flex-col items-center gap-4"}>
         <p className={"m-0"}>{t("summary.stillRunning")}</p>
-        <Button onClick={() => navigate(`/retro/${retro.id}/reflection`)}>
+        <Button onClick={() => navigate(`/retro/${retro.id}`)}>
           {t("summary.join")}
         </Button>
       </div>

@@ -11,6 +11,8 @@ import type {
   PokerDeck,
   PokerDeckId,
 } from "shared/model/poker/poker.types";
+import { trackEvent } from "@/analytics/analytics";
+import { getPokerDeckKind } from "@/analytics/events";
 import { type AppSocket, connectSocket } from "@/api/socket";
 import readySingleSound from "@/assets/sounds/ready-single.wav";
 import {
@@ -111,7 +113,13 @@ export const PokerContextProvider: React.FC<
 
   const revealCards = useCallback(() => {
     socket.current?.emit("command_reveal_cards", {});
-  }, []);
+    // The cards can be revealed again in the same round.
+    if (cardsRevealed) return;
+    trackEvent("poker_revealed", {
+      deck: getPokerDeckKind(deck.id),
+      participants: activeUsers.length,
+    });
+  }, [cardsRevealed, deck.id, activeUsers.length]);
 
   const clearTable = useCallback(() => {
     socket.current?.emit("command_clear_table", {});

@@ -32,7 +32,7 @@ export const RetroTape: React.FC<RetroTapeProps> = ({ retro, color }) => {
   if (retro.is_running) {
     return (
       <Link
-        to={`/retro/${retro.id}/reflection`}
+        to={`/retro/${retro.id}`}
         data-testid="current-retro"
         className={cn(tapeClassName, "border-destructive")}
       >

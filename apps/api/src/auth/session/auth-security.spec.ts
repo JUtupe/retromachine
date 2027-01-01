@@ -316,7 +316,10 @@ describe("HTTP login and session endpoints", () => {
     const store = setup();
     const sessions = new AuthSessionService(store.prisma, new JwtService());
     const controller = new AuthController({
-      googleAuth: () => sessions.create(store.user as never),
+      googleAuth: async () => ({
+        ...(await sessions.create(store.user as never)),
+        is_new_user: true,
+      }),
     } as never);
     const res = response();
     await controller.googleLogin({} as never, res as never);
@@ -332,6 +335,7 @@ describe("HTTP login and session endpoints", () => {
     const data = res.json.mock.calls[0][0];
     expect(data.expires_at).toBeGreaterThan(Date.now());
     expect(data.refresh_token).toBeUndefined();
+    expect(data.is_new_user).toBe(true);
     const access = new AccessTokenService(new JwtService(), store.prisma);
     const users = {
       ...store.prisma,

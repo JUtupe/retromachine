@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import {
   disableAnalytics,
@@ -6,13 +6,36 @@ import {
   trackPageView,
 } from "@/analytics/analytics";
 import {
+  HOME_SCREEN,
+  LANDING_SCREEN,
+  type Screen,
+  toRouteTemplate,
+} from "@/analytics/routes";
+import { hasStoredSession } from "@/api/auth-session";
+import { useUser } from "@/context/user/UserContext.hook";
+import {
   CONSENT_KEY,
   useAnalyticsConsentStore,
 } from "@/store/useAnalyticsConsentStore";
 
+/**
+ * The screen to report. "/" has two: the landing page for guests and the list
+ * of teams; null until it is known which of them is going to be shown.
+ */
+const useScreen = (): Screen | null => {
+  const { pathname } = useLocation();
+  const { user, isFetchingUser } = useUser();
+
+  const screen = toRouteTemplate(pathname);
+  if (screen !== LANDING_SCREEN) return screen;
+  if (user) return HOME_SCREEN;
+  return isFetchingUser && hasStoredSession() ? null : LANDING_SCREEN;
+};
+
 /** Turns analytics on and off with the consent and reports page views. */
 export const AnalyticsTracker = () => {
-  const { pathname } = useLocation();
+  const screen = useScreen();
+  const lastScreen = useRef<Screen | null>(null);
   const consent = useAnalyticsConsentStore((state) => state.consent);
   const sync = useAnalyticsConsentStore((state) => state.sync);
 
@@ -31,8 +54,13 @@ export const AnalyticsTracker = () => {
   }, [consent]);
 
   useEffect(() => {
-    if (consent === "granted") trackPageView(pathname);
-  }, [consent, pathname]);
+    if (!screen) return;
+    // Signing out shows the landing page for a moment, before "/signin".
+    const isSigningOut =
+      lastScreen.current === HOME_SCREEN && screen === LANDING_SCREEN;
+    lastScreen.current = screen;
+    if (consent === "granted" && !isSigningOut) trackPageView(screen);
+  }, [consent, screen]);
 
   return null;
 };

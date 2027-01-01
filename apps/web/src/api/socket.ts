@@ -1,7 +1,7 @@
 import type { MessageHandlers, SocketErrorEvent } from "shared/model/socket";
 import io, { type Socket } from "socket.io-client";
-import { toast } from "sonner";
 import { i18n } from "@/i18n";
+import { showError } from "@/lib/showError";
 
 /** A socket that receives `Events` and sends `Commands`. */
 export type AppSocket<Events, Commands> = Socket<
@@ -32,7 +32,7 @@ export const connectSocket = <Events, Commands>(
   );
   socket.on("error", (error: SocketErrorEvent) => {
     console.error(error);
-    toast.error(i18n.t("common:error"));
+    showError("socket", i18n.t("common:error"));
   });
   return socket;
 };

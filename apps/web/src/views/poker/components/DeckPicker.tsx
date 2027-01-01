@@ -26,6 +26,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { showError } from "@/lib/showError";
 import { DeckEditor } from "@/views/poker/components/DeckEditor";
 
 type DeckPickerProps = {
@@ -58,7 +59,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
       TeamService.getPokerDecks(teamId)
         .then(setDecks)
         .catch(() => {
-          toast.error(t("picker.loadError"));
+          showError("poker_decks", t("picker.loadError"));
         }),
     [teamId, t],
   );
@@ -78,7 +79,7 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
       await TeamService.deletePokerDeck(teamId, deck.id);
       toast.success(t("deletion.deleted", { name: deck.name }));
     } catch {
-      toast.error(t("deletion.error"));
+      showError("poker_decks", t("deletion.error"));
     } finally {
       setIsDeleting(false);
       setDeckToDelete(null);
