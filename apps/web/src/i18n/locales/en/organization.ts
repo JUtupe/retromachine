@@ -69,7 +69,7 @@ export const organization = {
     error: "The team could not be moved",
     conflict: "These people already belong to another organization:",
     conflictHint:
-      "Remove them from the team or ask them to leave that organization.",
+      "Remove them from the team or ask an admin of that organization to remove them from it.",
   },
   leaving: {
     title: "Leave the organization",

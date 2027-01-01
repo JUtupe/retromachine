@@ -165,11 +165,16 @@ test("leaving takes away the teams", async ({ firstUser, secondUser }) => {
   await new HomePage(secondUser.page).goto();
   await expect(secondUser.page.getByTestId(`team-${team.name}`)).toBeVisible();
 
-  await secondUser.page.getByTestId("user-menu-trigger").click();
-  await secondUser.page
-    .getByRole("menuitem", { name: "Opuść organizację" })
-    .click();
-  await secondUser.page.getByTestId("confirm-dialog-yes").click();
+  // Only managers can open the settings, where the organization is left.
+  const first = new OrganizationPage(firstUser.page);
+  await first.goto();
+  await first.changeMemberRole(secondUser.email, "Administrator");
+  await expect(
+    first.member(secondUser.email).getByTestId("member-role-select"),
+  ).toContainText("Administrator");
+  const second = new OrganizationPage(secondUser.page);
+  await second.goto();
+  await second.leave();
 
   await expect(secondUser.page.getByText("Cisza w eterze")).toBeVisible();
 });
