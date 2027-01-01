@@ -1,4 +1,8 @@
-import { getOrganizationSlug, isWebOrigin } from "./web-origins";
+import {
+  getOrganizationSlug,
+  getUserWebOrigin,
+  isWebOrigin,
+} from "./web-origins";
 
 describe("origins of the web app", () => {
   const original = process.env.CALLBACK_URL;
@@ -7,6 +11,7 @@ describe("origins of the web app", () => {
   });
   afterEach(() => {
     process.env.CALLBACK_URL = original;
+    delete process.env.ORGANIZATION_SUBDOMAINS_ENABLED;
   });
 
   it("accepts the main address and the subdomains of organizations", () => {
@@ -35,6 +40,20 @@ describe("origins of the web app", () => {
     "",
   ])("refuses %j", (origin) => {
     expect(isWebOrigin(origin)).toBe(false);
+  });
+
+  it("sends people to their organization only when subdomains are on", () => {
+    expect(getUserWebOrigin("nordwind")).toBeNull();
+    expect(getUserWebOrigin(undefined)).toBeNull();
+
+    process.env.ORGANIZATION_SUBDOMAINS_ENABLED = "true";
+
+    expect(getUserWebOrigin("nordwind")).toBe(
+      "https://nordwind.retromachine.eu",
+    );
+    expect(getUserWebOrigin(undefined)).toBe("https://retromachine.eu");
+    // Such an address would be refused by the API.
+    expect(getUserWebOrigin("status")).toBe("https://retromachine.eu");
   });
 
   it("keeps the port of a local address", () => {

@@ -16,6 +16,7 @@ import {
 import { getOrganizationConflict } from "@/api/Organization.service";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useUser } from "@/context/user/UserContext.hook";
 
 interface OrganizationFormProps {
   /** Without it the form creates a new one. */
@@ -44,6 +45,7 @@ export const OrganizationForm: React.FC<OrganizationFormProps> = ({
   onError,
 }) => {
   const { t } = useTranslation("organization");
+  const { user } = useUser();
   const [name, setName] = useState(organization?.name ?? "");
   // Follows the name until the user types an address of their own.
   const [ownSlug, setOwnSlug] = useState(organization?.slug);
@@ -141,7 +143,9 @@ export const OrganizationForm: React.FC<OrganizationFormProps> = ({
               {t(`form.${slugError}`, { min: MIN_ORGANIZATION_SLUG_LENGTH })}
             </p>
           )}
-          <p className={"m-0 text-muted-foreground"}>{t("form.slugHint")}</p>
+          <p className={"m-0 text-muted-foreground"}>
+            {t(user?.web_origin ? "form.slugHint" : "form.slugReservedHint")}
+          </p>
         </div>
       </div>
 

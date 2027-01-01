@@ -18,6 +18,7 @@ import { AuthAbilityFactory } from "../../auth/auth.ability";
 import { toOrganizationResponse } from "../../organization/application/organization.converter";
 import { isOrganizationCreationEnabled } from "../../organization/organization-creation";
 import { PrismaService } from "../../prisma/prisma.service";
+import { getUserWebOrigin } from "../../security/web-origins";
 import { toTeamResponse } from "../../team/application/team.converter";
 import { toUserInTeamResponse, toUserResponse } from "./user.converter";
 
@@ -68,6 +69,7 @@ export class UserController {
           : null,
       can_create_organization:
         isOrganizationCreationEnabled() && !userWithTeams.organization_id,
+      web_origin: getUserWebOrigin(userWithTeams.Organization?.slug),
       teams: await Promise.all(teams),
     };
   }

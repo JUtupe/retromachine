@@ -47,3 +47,48 @@ test("signing in on a subdomain leads back to it", async ({
   await expect(page).toHaveURL(`${SUBDOMAIN}/team/create`);
   await expect(page.getByTestId("team-name")).toBeVisible();
 });
+
+test("a member is taken to the address of the organization", async ({
+  page,
+  firstUser,
+}) => {
+  const session = {
+    access_token: firstUser.token,
+    expires_at: Date.now() + 60 * 60 * 1000,
+  };
+  await page.route("**/auth/refresh", (route) =>
+    route.fulfill({
+      headers: {
+        "Access-Control-Allow-Origin": new URL(page.url()).origin,
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-requested-with",
+      },
+      json: session,
+    }),
+  );
+  await page.route("**/users/@me", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), web_origin: SUBDOMAIN },
+    });
+  });
+
+  await page.goto("/team/create?from=link");
+
+  await expect(page).toHaveURL(`${SUBDOMAIN}/team/create?from=link`);
+  await expect(page.getByTestId("team-name")).toBeVisible();
+
+  // An invitation opens anywhere, as it may lead to another organization.
+  await page.goto("/invitation/unknown");
+  await expect(page).toHaveURL("/404");
+});
+
+test("the address of an organization asks guests to sign in", async ({
+  page,
+}) => {
+  await page.goto(SUBDOMAIN);
+
+  await expect(page).toHaveURL(`${SUBDOMAIN}/signin`);
+});

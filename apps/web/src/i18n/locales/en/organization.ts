@@ -13,6 +13,8 @@ export const organization = {
     name: "Organization name",
     slug: "Address",
     slugHint:
+      "Members of the organization open Retromachine at this address. If you change it, the existing links may stop working.",
+    slugReservedHint:
       "This address doesn't work yet. For now, you are reserving it for your organization.",
     slugTooShort:
       "The address needs at least {{min}} characters: letters without accents, digits or hyphens",
