@@ -3,7 +3,6 @@ import {
   Building2Icon,
   ClapperboardIcon,
   Disc3Icon,
-  DoorOpenIcon,
   HandshakeIcon,
   InfoIcon,
   LogOutIcon,
@@ -20,7 +19,6 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { useUser } from "@/context/user/UserContext.hook";
-import { useLeaveOrganization } from "@/hooks/useLeaveOrganization";
 import { useChangelogStore } from "@/store/useChangelogStore";
 import { APP_VERSION } from "@/utils/version";
 
@@ -35,7 +33,6 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
   const { t } = useTranslation(["menu", "organization", "team"]);
   const navigate = useNavigate();
   const { user, logout } = useUser();
-  const onLeaveOrganization = useLeaveOrganization();
   const organization = user?.organization;
 
   const onLogoutClick = async () => {
@@ -109,15 +106,6 @@ export const Menu = ({ onOpenPreferences }: MenuProps) => {
                   <Building2Icon className="text-current" />
                   {t("organization:settings.title")}
                 </Link>
-              </DropdownMenuItem>
-            )}
-            {organization.role !== "OWNER" && (
-              <DropdownMenuItem
-                className={menuItemClassName}
-                onSelect={onLeaveOrganization}
-              >
-                <DoorOpenIcon className="text-current" />
-                {t("organization:leaving.title")}
               </DropdownMenuItem>
             )}
           </DropdownMenuGroup>

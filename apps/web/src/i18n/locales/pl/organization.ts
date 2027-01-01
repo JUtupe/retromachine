@@ -68,7 +68,7 @@ export const organization = {
     error: "Nie udało się przenieść zespołu",
     conflict: "Te osoby należą już do innej organizacji:",
     conflictHint:
-      "Usuń je z zespołu albo poproś, żeby opuściły tamtą organizację.",
+      "Usuń je z zespołu albo poproś, żeby administrator tamtej organizacji je z niej usunął.",
   },
   leaving: {
     title: "Opuść organizację",

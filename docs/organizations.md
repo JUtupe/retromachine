@@ -21,6 +21,8 @@ until then the address is only reserved.
   belong elsewhere.
 - Leaving removes the member from all teams of the organization. Their teams go to
   an admin of the team, or else to another member. The last owner cannot leave.
+  The web app offers it only in the settings, so only to managers: an admin removes
+  other members. The API lets everybody leave.
 - Deleting an organization keeps its teams and their members.
 
 | Role in the organization | Can do |
