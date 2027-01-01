@@ -16,7 +16,7 @@ import { showError } from "@/lib/showError";
 
 export const InviteView: React.FC = () => {
   const { t } = useTranslation(["auth", "common", "organization"]);
-  const { user, logout } = useUser();
+  const { user, logout, refreshUser } = useUser();
   const { inviteKey } = useParams<{ inviteKey: string }>();
   const navigate = useNavigate();
   const [team, setTeam] = useState<InvitedTeamResponse>();
@@ -54,6 +54,8 @@ export const InviteView: React.FC = () => {
     if (!inviteKey || !team) return;
 
     TeamService.acceptTeamInvite(inviteKey)
+      // The team may have brought the user to an organization.
+      .then(refreshUser)
       .then(() => {
         trackEvent("team_joined");
         RetroService.getRetrosByTeamId(team.id)

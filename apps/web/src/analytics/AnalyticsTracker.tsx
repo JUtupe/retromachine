@@ -26,6 +26,10 @@ const useScreen = (): Screen | null => {
   const { pathname } = useLocation();
   const { user, isFetchingUser } = useUser();
 
+  // About to open the same screen at the address of their organization.
+  if (user?.web_origin && user.web_origin !== window.location.origin) {
+    return null;
+  }
   const screen = toRouteTemplate(pathname);
   if (screen !== LANDING_SCREEN) return screen;
   if (user) return HOME_SCREEN;

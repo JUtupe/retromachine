@@ -13,6 +13,11 @@ export interface UserWithTeamsResponse extends UserResponse {
   organization: UserOrganizationResponse | null;
   /** False in an organization, and when the server has creating turned off. */
   can_create_organization: boolean;
+  /**
+   * Where this user opens the app: the address of their organization, or the main
+   * one. Null when the server has the subdomains turned off: then any will do.
+   */
+  web_origin: string | null;
   teams: (TeamResponse & { role: UserRole })[];
 }
 

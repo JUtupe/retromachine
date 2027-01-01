@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { isNewerVersion, releases } from "@/changelog/releases";
+import { sharedStorage } from "@/lib/sharedStorage";
 import { APP_VERSION } from "@/utils/version";
 
 export const VERSION_KEY = "retromachina:version";
@@ -7,7 +8,7 @@ export const DISABLED_KEY = "retromachina:changelog-disabled";
 
 const read = (key: string) => {
   try {
-    return localStorage.getItem(key);
+    return sharedStorage.getItem(key);
   } catch {
     return null;
   }
@@ -15,7 +16,7 @@ const read = (key: string) => {
 
 const write = (key: string, value: string) => {
   try {
-    localStorage.setItem(key, value);
+    sharedStorage.setItem(key, value);
   } catch {
     // The changelog remains usable when browser storage is unavailable.
   }

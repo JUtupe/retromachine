@@ -2,6 +2,7 @@ import { isLanguage, type Language } from "shared/model/language";
 import { create } from "zustand";
 import { i18n, loadLanguage } from "@/i18n";
 import { detectLanguage } from "@/i18n/languages";
+import { sharedStorage } from "@/lib/sharedStorage";
 
 /** Also read by index.html. */
 export const LANGUAGE_KEY = "retromachina:language";
@@ -10,7 +11,7 @@ export type LanguagePreference = Language | "system";
 
 const read = (): LanguagePreference => {
   try {
-    const value = localStorage.getItem(LANGUAGE_KEY);
+    const value = sharedStorage.getItem(LANGUAGE_KEY);
     return isLanguage(value) ? value : "system";
   } catch {
     return "system";
@@ -19,8 +20,8 @@ const read = (): LanguagePreference => {
 
 const write = (preference: LanguagePreference) => {
   try {
-    if (preference === "system") localStorage.removeItem(LANGUAGE_KEY);
-    else localStorage.setItem(LANGUAGE_KEY, preference);
+    if (preference === "system") sharedStorage.removeItem(LANGUAGE_KEY);
+    else sharedStorage.setItem(LANGUAGE_KEY, preference);
   } catch {
     // Without storage the choice lasts until the page is closed.
   }
