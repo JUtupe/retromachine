@@ -36,4 +36,5 @@ expect 200 http://localhost:8080/
 expect 200 http://localhost:8080/privacy
 expect 301 http://localhost:8080/hero
 expect 200 http://localhost:8080/team/create
+expect 200 http://localhost:8080/organization
 expect 404 http://localhost:8080/unknown-page
