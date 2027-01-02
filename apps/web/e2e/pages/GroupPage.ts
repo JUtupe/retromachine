@@ -33,6 +33,16 @@ export class GroupPage extends RetroActivePage {
     });
   }
 
+  /** Drops `source` right above `target`, in any column. */
+  async moveCardAbove(source: string, target: string) {
+    await dragTo({
+      page: this.page,
+      source: this.card(source),
+      target: this.card(target),
+      targetPosition: "top",
+    });
+  }
+
   /**
    * Drops `source` on an empty area of column `columnIndex`, below its
    * cards but still inside the viewport (the column itself can be taller).

@@ -85,11 +85,7 @@ const InAMomentSection: React.FC<{ upcoming: Topic<RetroCard>[] }> = ({
           )}
           {upcoming.map((topic) => {
             return (
-              <CardGroup
-                columnId={"next"}
-                key={`${topic.id}-in-a-moment`}
-                parentCardId={topic.id}
-              >
+              <CardGroup key={`${topic.id}-in-a-moment`}>
                 {topic.cards.map((card, index) => {
                   const author = teamUsers.find(
                     (user) => user.id === card.authorId,

@@ -199,10 +199,10 @@ export const TeamBoardView: React.FC = () => {
                     board.tasks.find(({ id }) => id === cardId)?.ownerId,
                   )
                 }
-                onCardDropped={({ cardId, previousCardId, nextCardId }) =>
+                onCardDropped={({ cardId, previousId, nextId }) =>
                   moveTask(cardId, column.id, {
-                    previousTaskId: previousCardId,
-                    nextTaskId: nextCardId,
+                    previousTaskId: previousId,
+                    nextTaskId: nextId,
                   })
                 }
               >

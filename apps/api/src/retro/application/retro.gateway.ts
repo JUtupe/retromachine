@@ -439,16 +439,15 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     await this.changeRoom(client, anyone, ({ room }) =>
       room.addCardToCard(parentCardId, cardId),
     );
+    return this.confirm();
   }
 
   @RetroCommand("command_move_card_to_column")
-  async handleMoveCardToColumn(
-    client: Socket,
-    { cardId, columnId }: MoveCardToColumnCommand,
-  ) {
+  async handleMoveCardToColumn(client: Socket, move: MoveCardToColumnCommand) {
     await this.changeRoom(client, anyone, ({ room }) =>
-      room.moveCardToColumn(cardId, columnId),
+      room.moveCardToColumn(move),
     );
+    return this.confirm();
   }
 
   @RetroCommand("command_change_slot_machine_visibility")
@@ -634,6 +633,16 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     await this.run(client, access, async (context) => {
       if (change(context)) await this.emitRoomSync(context.room);
     });
+  }
+
+  /**
+   * Tells the sender that the command is done: Nest answers when a handler
+   * returns something. The new state goes out first, so that an app which shows
+   * a move at once does not take it back in between.
+   */
+  private async confirm(): Promise<true> {
+    await this.accessService.flushBroadcasts(this.server.adapter);
+    return true;
   }
 
   /** Null for a client who has left or whose room is already closed. */

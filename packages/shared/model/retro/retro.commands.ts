@@ -75,6 +75,12 @@ export interface AddCardToCardCommand {
 export interface MoveCardToColumnCommand {
   columnId: string;
   cardId: string;
+  /**
+   * The topics the user saw above and below the place of the drop, `null` at
+   * the edge of the column. Without both the card goes to the end.
+   */
+  previousTopicId?: string | null;
+  nextTopicId?: string | null;
 }
 
 export interface CreateTaskCommand {

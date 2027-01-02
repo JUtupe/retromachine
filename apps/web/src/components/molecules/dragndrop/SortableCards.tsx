@@ -14,77 +14,85 @@ import invariant from "tiny-invariant";
 import { isCard } from "@/components/molecules/dragndrop/dragndrop";
 import { SortLayoutContext } from "@/components/molecules/dragndrop/SortLayout.context";
 import {
-  CARD_GAP,
-  type CardBox,
-  type DraggedCard,
-  findGapIndex,
+  type DraggedItem,
+  type DropTarget,
+  findDropTarget,
   getHomeIndex,
   getNeighbours,
   getSortLayout,
+  ITEM_GAP,
+  type ItemBox,
   isSameLayout,
   type SortLayout,
 } from "@/components/molecules/dragndrop/sortLayout";
 
 export interface CardSortAction {
   cardId: string;
-  previousCardId: string | null;
-  nextCardId: string | null;
+  previousId: string | null;
+  nextId: string | null;
+}
+
+export interface CardStackAction {
+  cardId: string;
+  targetId: string;
 }
 
 interface SortableCardsProps {
   onCardDropped: (action: CardSortAction) => void;
+  /** Without it a card can only be dropped between the others. */
+  onCardStacked?: (action: CardStackAction) => void;
   /**
    * For a column shown in sections: lower ones are above the others, and a
-   * card can be dropped only among the cards of its own section.
+   * card can be dropped only between the items of its own section.
    */
   getSection?: (cardId: string) => number;
   children?: React.ReactNode;
 }
 
 interface Drag {
-  card: DraggedCard;
+  item: DraggedItem;
   location: DragLocation;
   /** The gap that is open in this column. */
   gapIndex: number | null;
 }
 
+/** See `ItemBox.edge`. */
+const NO_STACKING_EDGE = 0.5;
+const STACKING_EDGE = 0.25;
+
 const oneSection = () => 0;
 
-/** Reads the layout: `offsetTop` does not count the shifts of the cards. */
-const getCardBoxes = (
-  column: HTMLElement,
+const getDraggedItem = (
+  { data, element }: ElementDragPayload,
   getSection: (cardId: string) => number,
-): CardBox[] =>
-  Array.from(
-    column.querySelectorAll<HTMLElement>("[data-draggable-card-id]"),
-  ).flatMap(({ dataset, offsetTop, offsetHeight }) => {
-    const id = dataset.draggableCardId;
-    return id
-      ? [
-          {
-            id,
-            top: offsetTop,
-            bottom: offsetTop + offsetHeight,
-            section: getSection(id),
-          },
-        ]
-      : [];
-  });
+): DraggedItem => {
+  invariant(isCard(data));
+  const { cardId, parentCardId } = data;
+  const item = element.closest<HTMLElement>("[data-sortable-id]");
+  const moved = item?.dataset.sortableId === cardId ? item : element;
+  return {
+    id: cardId,
+    height: moved.getBoundingClientRect().height,
+    section: getSection(cardId),
+    parentId: parentCardId,
+  };
+};
 
 /** Under what else the column shows, such as the form of a new card. */
 const getEmptyTop = (content: HTMLElement) => {
   const last = content.lastElementChild;
   return last instanceof HTMLElement
-    ? last.offsetTop + last.offsetHeight + CARD_GAP
+    ? last.offsetTop + last.offsetHeight + ITEM_GAP
     : 0;
 };
 
 /**
- * A column of `DraggableCard`s where a card can be dropped at any place. The
- * cards make room for the dragged one while it is held over them.
+ * A column of `SortableItem`s where a card can be dropped at any place. The
+ * items make room for the dragged card while it is held over them.
  */
 export const SortableCards: React.FC<SortableCardsProps> = ({
   onCardDropped,
+  onCardStacked,
   getSection = oneSection,
   children,
 }) => {
@@ -103,34 +111,68 @@ export const SortableCards: React.FC<SortableCardsProps> = ({
     invariant(element);
     invariant(content);
 
-    const showGap = (current: Drag) => {
-      const { card, location } = current;
-      const cards = getCardBoxes(content, getSection);
+    /** Reads the layout: `offsetTop` does not count the shifts of the items. */
+    const getItemBoxes = ({ parentId }: DraggedItem): ItemBox[] =>
+      Array.from(
+        content.querySelectorAll<HTMLElement>("[data-sortable-id]"),
+      ).flatMap(({ dataset, offsetTop, offsetHeight }) => {
+        const id = dataset.sortableId;
+        if (!id) return [];
+        // A card stays in its group until it is dragged out of it.
+        const stackingEdge = id === parentId ? 0 : STACKING_EDGE;
+        return [
+          {
+            id,
+            top: offsetTop,
+            bottom: offsetTop + offsetHeight,
+            section: getSection(id),
+            edge: onCardStacked ? stackingEdge : NO_STACKING_EDGE,
+          },
+        ];
+      });
+
+    const findTarget = (
+      items: ItemBox[],
+      { item, location, gapIndex }: Drag,
+    ): DropTarget => {
       const target = location.dropTargets[0]?.element;
       if (target === element) {
-        const pointerY =
-          location.input.clientY - element.getBoundingClientRect().top;
-        current.gapIndex = findGapIndex(
-          cards,
-          card,
-          pointerY,
-          current.gapIndex,
+        const top = element.getBoundingClientRect().top;
+        return findDropTarget(
+          items,
+          item,
+          location.input.clientY - top,
+          gapIndex,
         );
-      } else {
-        // Dropped outside of the board, the card goes back where it was.
-        current.gapIndex = target ? null : getHomeIndex(cards, card.id);
       }
+      // Dropped outside of the board, the card goes back where it was.
+      return {
+        gapIndex: target ? null : getHomeIndex(items, item.id),
+        onItemId: null,
+      };
+    };
 
+    const showTarget = (current: Drag) => {
+      const items = getItemBoxes(current.item);
+      const target = findTarget(items, current);
+      current.gapIndex = target.gapIndex;
       const next = getSortLayout(
-        cards,
-        card,
-        current.gapIndex,
+        items,
+        current.item,
+        target,
         getEmptyTop(content),
       );
       setLayout((shown) => (isSameLayout(shown, next) ? shown : next));
-      return current.gapIndex === null
-        ? null
-        : getNeighbours(cards, card, current.gapIndex);
+      return { items, ...target };
+    };
+
+    const startDrag = (
+      source: ElementDragPayload,
+      location: DragLocation,
+    ): Drag => {
+      const item = getDraggedItem(source, getSection);
+      const gapIndex = getHomeIndex(getItemBoxes(item), item.id);
+      return { item, location, gapIndex };
     };
 
     const onMove = ({
@@ -140,22 +182,12 @@ export const SortableCards: React.FC<SortableCardsProps> = ({
       source: ElementDragPayload;
       location: DragLocationHistory;
     }) => {
-      if (!isCard(source.data)) return null;
-      const { cardId } = source.data;
-      drag.current ??= {
-        card: {
-          id: cardId,
-          height: source.element.getBoundingClientRect().height,
-          section: getSection(cardId),
-        },
-        location: location.current,
-        gapIndex: getHomeIndex(getCardBoxes(content, getSection), cardId),
-      };
+      drag.current ??= startDrag(source, location.current);
       drag.current.location = location.current;
-      return showGap(drag.current);
+      return { item: drag.current.item, ...showTarget(drag.current) };
     };
 
-    if (drag.current) showGap(drag.current);
+    if (drag.current) showTarget(drag.current);
 
     return combine(
       dropTargetForElements({
@@ -171,16 +203,24 @@ export const SortableCards: React.FC<SortableCardsProps> = ({
         onDropTargetChange: onMove,
         onDrag: onMove,
         onDrop: (event) => {
-          const cardId = drag.current?.card.id;
-          const neighbours = onMove(event);
+          const { item, items, gapIndex, onItemId } = onMove(event);
           drag.current = null;
           // In one render with the new order, so nothing moves on the drop.
           setLayout(null);
-          if (cardId && neighbours) onCardDropped({ cardId, ...neighbours });
+
+          if (onItemId !== null) {
+            if (onItemId !== item.parentId) {
+              onCardStacked?.({ cardId: item.id, targetId: onItemId });
+            }
+            return;
+          }
+          const neighbours =
+            gapIndex !== null && getNeighbours(items, item, gapIndex);
+          if (neighbours) onCardDropped({ cardId: item.id, ...neighbours });
         },
       }),
     );
-  }, [onCardDropped, getSection, children]);
+  }, [onCardDropped, onCardStacked, getSection, children]);
 
   return (
     <div ref={ref} className={"relative min-h-[300px] h-full"}>

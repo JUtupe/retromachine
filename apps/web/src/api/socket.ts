@@ -1,4 +1,8 @@
-import type { MessageHandlers, SocketErrorEvent } from "shared/model/socket";
+import type {
+  CommandHandlers,
+  MessageHandlers,
+  SocketErrorEvent,
+} from "shared/model/socket";
 import io, { type Socket } from "socket.io-client";
 import { i18n } from "@/i18n";
 import { showError } from "@/lib/showError";
@@ -6,7 +10,7 @@ import { showError } from "@/lib/showError";
 /** A socket that receives `Events` and sends `Commands`. */
 export type AppSocket<Events, Commands> = Socket<
   MessageHandlers<Events>,
-  MessageHandlers<Commands>
+  CommandHandlers<Commands>
 >;
 
 /** Connects to a gateway; the caller disconnects the socket when it is done. */

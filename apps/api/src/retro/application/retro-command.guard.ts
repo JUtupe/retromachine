@@ -47,6 +47,10 @@ const isBoolean: Check = (value) => typeof value === "boolean";
 
 const isOwnerId: Check = (value) => value === null || nonemptyString(value);
 
+/** Web apps opened before a release do not send the neighbours of a card. */
+const isNeighbour: Check = (value) =>
+  value === undefined || value === null || nonemptyString(value);
+
 const isTimestamp: Check = (value) =>
   value === null || (safeCount(value) && value <= MAX_DATE_TIMESTAMP);
 
@@ -112,6 +116,8 @@ const COMMAND_FIELDS: {
   command_move_card_to_column: {
     columnId: nonemptyString,
     cardId: nonemptyString,
+    previousTopicId: isNeighbour,
+    nextTopicId: isNeighbour,
   },
   command_change_slot_machine_visibility: { isVisible: isBoolean },
   command_draw_slot_machine: {},

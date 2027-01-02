@@ -91,6 +91,23 @@ test.describe("group", () => {
     }
   });
 
+  test("keeps the order given by dragging, also for others and in the vote", async ({
+    firstUser,
+    secondUser,
+  }) => {
+    await owner.moveCardAbove("Member card", "Owner second");
+    const expected = ["Owner card", "Member card", "Owner second"];
+    for (const view of [owner, member]) {
+      await expect(view.cardsInColumn(0)).toContainText(expected);
+    }
+
+    await firstUser.page.reload();
+    await expect(owner.cardsInColumn(0)).toContainText(expected);
+    await owner.gotoStage("vote");
+    await expect(secondUser.page).toHaveURL(/\/vote/);
+    await expect(member.cardsInColumn(0)).toContainText(expected);
+  });
+
   test("moves a whole group to another column", async () => {
     await owner.mergeCard("Member card", "Owner card");
     await expect(

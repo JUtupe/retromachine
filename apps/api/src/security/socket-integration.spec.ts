@@ -596,6 +596,34 @@ describe("team authorization through real Socket.IO gateways", () => {
     expect(room().cards.every((card) => card.columnId === "two")).toBe(true);
   });
 
+  it("tells who moved a card that it is done, after the new state", async () => {
+    seedCards();
+    const socket = await connect("retro");
+    const order: string[] = [];
+    socket.on("event_room_sync", () => order.push("sync"));
+    // Before a broadcast the session of everyone in the room is checked.
+    jest
+      .spyOn(access["access"], "assertSession")
+      .mockImplementation(
+        () => new Promise((resolve) => setTimeout(resolve, 30)),
+      );
+    const send = (payload: object) =>
+      socket.timeout(2000).emitWithAck("command_move_card_to_column", payload);
+
+    await send({ cardId: "a", columnId: "one", previousTopicId: "b" });
+    order.push("handled");
+    expect(order).toEqual(["sync", "handled"]);
+    expect(
+      room()
+        .cards.map(({ id }) => id)
+        .slice(0, 2),
+    ).toEqual(["b", "a"]);
+
+    // Also when there was nothing to change, so the move can be taken back.
+    await send({ cardId: "missing", columnId: "one" });
+    expect(order).toEqual(["sync", "handled"]);
+  });
+
   it("copies only trusted card fields and allows clearing a column description", async () => {
     const socket = await connect("retro");
     const created = once(socket, "event_room_sync");
