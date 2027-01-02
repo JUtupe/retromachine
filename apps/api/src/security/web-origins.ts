@@ -30,3 +30,18 @@ export const getOrganizationOrigin = (slug: string): string => {
  */
 export const isWebOrigin = (origin: string): boolean =>
   origin === webOrigin() || getOrganizationSlug(origin) !== undefined;
+
+/**
+ * Where a member of the organization, or a user without one, opens the app. Null
+ * until the subdomains are turned on, which has to wait for the DNS record, the
+ * certificate and the web server.
+ */
+export const getUserWebOrigin = (
+  organizationSlug: string | undefined,
+): string | null => {
+  if (process.env.ORGANIZATION_SUBDOMAINS_ENABLED !== "true") return null;
+  // An address reserved after it was taken would be refused above.
+  return organizationSlug && isOrganizationSlug(organizationSlug)
+    ? getOrganizationOrigin(organizationSlug)
+    : webOrigin();
+};

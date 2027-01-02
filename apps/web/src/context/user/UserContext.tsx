@@ -14,9 +14,11 @@ import {
 } from "@/api/auth-session";
 import { UserService } from "@/api/User.service";
 import { UserContext } from "@/context/user/UserContext.context";
+import { sharedStorage } from "@/lib/sharedStorage";
 import { CONSENT_KEY } from "@/store/useAnalyticsConsentStore";
 import { DISABLED_KEY, VERSION_KEY } from "@/store/useChangelogStore";
 import { LANGUAGE_KEY } from "@/store/useLanguageStore";
+import { PREFERENCES_KEY } from "@/store/usePreferencesStore";
 
 export const UserContextProvider: React.FC<React.PropsWithChildren> = ({
   children,
@@ -107,6 +109,7 @@ export const UserContextProvider: React.FC<React.PropsWithChildren> = ({
     try {
       await logoutSession();
     } finally {
+      sharedStorage.removeItem(PREFERENCES_KEY);
       window.localStorage.clear();
       for (const [key, value] of keptEntries) {
         if (value !== null) localStorage.setItem(key, value);

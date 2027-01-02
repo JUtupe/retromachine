@@ -1,6 +1,7 @@
 import { readCampaign } from "@/analytics/campaign";
 import type { AnalyticsEvents } from "@/analytics/events";
 import { type Screen, toRouteTemplate } from "@/analytics/routes";
+import { getMainOrigin } from "@/lib/webAddress";
 
 declare global {
   interface Window {
@@ -46,8 +47,8 @@ function gtag(..._args: unknown[]) {
 /** Origin of an external referrer; its path and query may be sensitive. */
 const getReferrer = () => {
   try {
-    const { origin } = new URL(document.referrer);
-    const isInternal = origin === window.location.origin;
+    const origin = getMainOrigin(new URL(document.referrer));
+    const isInternal = origin === getMainOrigin(window.location);
     // Returning from the Google sign-in is not a traffic source.
     const isSignIn = origin === "https://accounts.google.com";
     return isInternal || isSignIn ? "" : origin;
@@ -100,7 +101,7 @@ export const disableAnalytics = () => {
 /** Overrides the real URL, which gtag.js would otherwise attach to events. */
 const setPage = (screen: Screen) => {
   gtag("set", {
-    page_location: window.location.origin + screen + campaign,
+    page_location: getMainOrigin(window.location) + screen + campaign,
     page_referrer: getReferrer(),
     page_title: screen,
   });

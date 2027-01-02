@@ -1,5 +1,8 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { sharedStorage } from "@/lib/sharedStorage";
+
+export const PREFERENCES_KEY = "preferences-store";
 
 type Theme = "light" | "dark" | "system";
 
@@ -38,7 +41,12 @@ export const usePreferencesStore = create<PreferencesStore>()(
       setShowReactions: (showReactions) => set({ showReactions }),
     }),
     {
-      name: "preferences-store",
+      name: PREFERENCES_KEY,
+      storage: createJSONStorage(() => {
+        // Throws where there is no storage; the store then works without it.
+        void localStorage.length;
+        return sharedStorage;
+      }),
     },
   ),
 );

@@ -4,8 +4,7 @@ An organization groups teams. An account belongs to at most one organization, an
 a team can also exist without any.
 
 In the web app, `/organization/create` creates one and `/organization` is for its
-managers. The next step is turning on the subdomains (`<slug>.retromachine.eu`);
-until then the address is only reserved.
+managers.
 
 ## Turning it on
 
@@ -14,6 +13,43 @@ People can create organizations only when the API runs with
 the web app hides the way there: it reads `can_create_organization` from `GET /users/@me`,
 so it needs no variable and no build of its own. Organizations that already exist keep
 working, also for new members and teams.
+
+## Subdomains
+
+With `ORGANIZATION_SUBDOMAINS_ENABLED=true` in the API, members open the app at
+`https://<slug>.retromachine.eu`. Without it the address is only reserved.
+
+- `GET /users/@me` returns `web_origin`, the address where this user opens the app.
+  `RequireAuth` opens the same screen there, so links to the main address and to a
+  former address of the organization keep working for members. People without an
+  organization are taken to the main address. Invitations open anywhere.
+- Guests see the landing page only at the main address; a subdomain asks them to sign
+  in. It does not say whether such an organization exists.
+- The choices of a browser (language, theme, cookie consent, seen release notes) go
+  through `sharedStorage`, which also keeps them in a cookie of the main address.
+- Analytics reports the main address, never the name of an organization.
+- How the sign-in works there is in [auth-security.md](auth-security.md).
+
+Turn it on **after** the web server serves the app at the subdomains, otherwise
+members are sent to an address that does not work:
+
+1. a DNS record `*.retromachine.eu` and a certificate for it,
+2. a server that gives the subdomains the web app; the API stays at the main address:
+
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name *.retromachine.eu;
+       # Only the main address belongs in search results.
+       add_header X-Robots-Tag "noindex" always;
+       location / {
+           proxy_pass http://127.0.0.1:81;
+           proxy_set_header Host $http_host;
+       }
+   }
+   ```
+
+3. the variable. To go back, remove it first.
 
 ## Rules
 

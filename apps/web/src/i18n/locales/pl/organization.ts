@@ -10,6 +10,8 @@ export const organization = {
     name: "Nazwa organizacji",
     slug: "Adres",
     slugHint:
+      "Pod tym adresem członkowie organizacji otwierają Retromachine. Jeśli go zmienisz, dotychczasowe linki mogą przestać działać.",
+    slugReservedHint:
       "Ten adres jeszcze nie działa. Na razie rezerwujesz go dla swojej organizacji.",
     slugTooShort:
       "Adres musi mieć co najmniej {{min}} znaki: litery bez ogonków, cyfry lub myślniki",

@@ -9,6 +9,7 @@ import { GramophoneContextProvider } from "@/context/gramophone/GramophoneContex
 import { NotificationContextProvider } from "@/context/notification/NotificationContext";
 import { RequireAuth } from "@/context/user/RequireAuth";
 import { PageLanguage } from "@/i18n/PageLanguage";
+import { isOrganizationAddress } from "@/lib/webAddress";
 import { NotFoundView } from "@/views/404/NotFoundView";
 import { LoadingView } from "@/views/auth/loading/LoadingView";
 import { PrivacyPolicyView } from "@/views/auth/privacy_policy/PrivacyPolicyView";
@@ -118,7 +119,8 @@ export const AppRouter: React.FC = () => {
               path="/"
               element={
                 <RequireAuth
-                  fallback={<HeroView />}
+                  // At the address of an organization, they have to sign in.
+                  fallback={isOrganizationAddress() ? undefined : <HeroView />}
                   // Guests get the landing page right away, not a loader.
                   showFallbackWhileLoading={!hasStoredSession()}
                 >
@@ -200,7 +202,8 @@ export const AppRouter: React.FC = () => {
             <Route
               path="/invitation/:inviteKey"
               element={
-                <RequireAuth>
+                // Joining may change the address that the user belongs to.
+                <RequireAuth atAnyAddress>
                   <InviteView />
                 </RequireAuth>
               }

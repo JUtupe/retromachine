@@ -23,8 +23,8 @@ which is the case for the dev server, end-to-end tests and Storybook.
 ## Consent
 
 - Nothing is loaded from Google before the user accepts.
-- The decision is kept in `localStorage` (`retromachina:analytics-consent`) and
-  survives signing out. It can be changed in the settings dialog, in the landing
+- The decision is kept in `localStorage` and a cookie (`retromachina:analytics-consent`),
+  so that it also applies on the subdomains of organizations, and survives signing out. It can be changed in the settings dialog, in the landing
   page footer and in the privacy policy.
 - Withdrawing consent stops reporting and deletes the `_ga*` cookies.
 

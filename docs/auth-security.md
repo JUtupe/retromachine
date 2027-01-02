@@ -32,7 +32,8 @@ with credentials and deduplicates its callback effect under React Strict Mode.
 
 ## Subdomains of organizations
 
-The app is meant to run on `https://<slug>.retromachine.eu` as well. The refresh
+The app runs on `https://<slug>.retromachine.eu` as well, when that is turned on (see
+[organizations.md](organizations.md#subdomains)). The refresh
 cookie belongs to the host of the API, which is the main address, and the subdomains
 are the same site, so one sign-in works on all of them: the first visit to a subdomain
 gets its access token with the cookie. `localStorage` is separate for every origin.

@@ -29,11 +29,16 @@
     <link rel="manifest" href="/site.webmanifest" />
     <script>
       // Hide the prerendered page before the app mounts when it would only
-      // flash: for returning users, who get the dashboard, and for people who
-      // do not use the app in Polish (see useLanguageStore.ts).
+      // flash: for returning users, who get the dashboard, for people who do
+      // not use the app in Polish (see useLanguageStore.ts), and at the
+      // addresses of organizations, which ask to sign in.
       try {
         const language = localStorage.getItem("retromachina:language") || navigator.language;
-        if (localStorage.getItem("Bearer") || !/^pl/i.test(language)) {
+        if (
+          localStorage.getItem("Bearer") ||
+          !/^pl/i.test(language) ||
+          location.hostname.endsWith(".retromachine.eu")
+        ) {
           document.documentElement.dataset.hidePrerendered = "1";
         }
       } catch (_) {}

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { sharedStorage } from "@/lib/sharedStorage";
 
 export const CONSENT_KEY = "retromachina:analytics-consent";
 
@@ -6,7 +7,7 @@ export type AnalyticsConsent = "granted" | "denied";
 
 const read = (): AnalyticsConsent | null => {
   try {
-    const value = localStorage.getItem(CONSENT_KEY);
+    const value = sharedStorage.getItem(CONSENT_KEY);
     return value === "granted" || value === "denied" ? value : null;
   } catch {
     return null;
@@ -30,7 +31,7 @@ export const useAnalyticsConsentStore = create<AnalyticsConsentStore>(
     isReviewing: false,
     setConsent: (consent) => {
       try {
-        localStorage.setItem(CONSENT_KEY, consent);
+        sharedStorage.setItem(CONSENT_KEY, consent);
       } catch {
         // Without storage the decision lasts until the page is closed.
       }
