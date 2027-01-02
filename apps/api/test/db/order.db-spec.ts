@@ -101,7 +101,6 @@ describe("the order of lists in PostgreSQL", () => {
     expect(ids(await tasks.getTasks(owner, { retro_id: retro.id }))).toEqual(
       expected,
     );
-    expect(ids((await getBoard()).tasks)).toEqual(expected);
     // A retro without a saved room shows its tasks in the archive.
     const archive = await new RetroRoomPersistence(prisma).loadArchive(retro);
     expect(archive?.actionPoints.map(({ text }) => text)).toEqual([

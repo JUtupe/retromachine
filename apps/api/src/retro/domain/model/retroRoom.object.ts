@@ -1,4 +1,6 @@
 import { User as DBUser, Task } from "generated/prisma/client";
+import { addCardToCard, moveCardToColumn } from "shared/model/retro/cards";
+import type { MoveCardToColumnCommand } from "shared/model/retro/retro.commands";
 import { RoomState, RoomSyncEvent } from "shared/model/retro/retro.events";
 import type { RetroPerson } from "shared/model/retro/retro.response";
 import {
@@ -370,30 +372,12 @@ export class RetroRoom {
   }
 
   addCardToCard(parentCardId: string, cardId: string): boolean {
-    const card = this.cards.find((it) => it.id === cardId);
     const parentCard = this.cards.find((it) => it.id === parentCardId);
-    if (
-      !card ||
-      !parentCard ||
-      !this.hasColumn(parentCard.columnId) ||
-      card.id === parentCardId ||
-      card.parentCardId === parentCardId ||
-      parentCard.parentCardId !== null
-    ) {
-      return false;
-    }
+    if (!parentCard || !this.hasColumn(parentCard.columnId)) return false;
 
-    const childCards = this.cards.filter((it) => it.parentCardId === cardId);
-
-    for (const childCard of childCards) {
-      this.pushCardToEnd(childCard.id);
-      childCard.parentCardId = parentCardId;
-      childCard.columnId = parentCard.columnId;
-    }
-
-    card.parentCardId = parentCardId;
-    card.columnId = parentCard.columnId;
-    return true;
+    return this.changeCards(
+      addCardToCard(this.cards, { parentCardId, cardId }),
+    );
   }
 
   /** False when the user has no votes left or the card is gone. */
@@ -413,27 +397,15 @@ export class RetroRoom {
     this.tasks.push(task);
   }
 
-  moveCardToColumn(cardId: string, columnId: string): boolean {
-    if (
-      !this.cards.some((card) => card.id === cardId) ||
-      !this.hasColumn(columnId)
-    ) {
-      return false;
-    }
-    const card = this.pushCardToEnd(cardId);
-    if (!card) return false;
-    card.columnId = columnId;
+  moveCardToColumn(move: MoveCardToColumnCommand): boolean {
+    if (!this.hasColumn(move.columnId)) return false;
 
-    if (!card.parentCardId) {
-      const groupedCards = this.cards.filter(
-        (_card) => _card.parentCardId === card.id,
-      );
-      for (const card1 of groupedCards) {
-        card1.columnId = columnId;
-      }
-    }
+    return this.changeCards(moveCardToColumn(this.cards, move));
+  }
 
-    card.parentCardId = null;
+  private changeCards(cards: Card[] | null): boolean {
+    if (!cards) return false;
+    this.cards = cards;
     return true;
   }
 
@@ -479,15 +451,6 @@ export class RetroRoom {
     this.discussionCardId = cardId;
     this.clearUsersReady();
     return true;
-  }
-
-  pushCardToEnd(cardId: string): Card | undefined {
-    const cardIndex = this.cards.findIndex((item) => item.id === cardId);
-    if (cardIndex === -1) return undefined;
-    const [card] = this.cards.splice(cardIndex, 1);
-    this.cards.push(card);
-
-    return card;
   }
 
   /** The rest of the topic stays together and keeps its votes and tasks. */

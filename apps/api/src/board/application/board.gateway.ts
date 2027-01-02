@@ -11,12 +11,13 @@ import type {
   BoardCommands,
   TaskCreateCommand,
   TaskDeleteCommand,
+  TaskMoveCommand,
   TaskUpdateCommand,
 } from "shared/model/board/board.commands";
 import type {
   BoardEvents,
   BoardSyncEvent,
-  TaskCreatedEvent,
+  TaskUpdatedEvent,
 } from "shared/model/board/board.events";
 import type { MessageHandlers } from "shared/model/socket";
 import type { UserRole } from "shared/model/user/user.role";
@@ -36,12 +37,14 @@ import {
   canOwnTask,
   rejectTaskCommand,
 } from "../../task/application/task-command";
+import { addTask, moveTask } from "../../task/application/task-place";
 
 const BoardCommand = createCommandDecorator<BoardCommands>();
 
-const toTaskEvent = (task: Task): TaskCreatedEvent => ({
+const toTaskEvent = (task: Task): TaskUpdatedEvent => ({
   taskId: task.id,
   columnId: task.column_id,
+  order: task.order,
   ownerId: task.owner_id,
   text: task.description,
   createdAt: task.created_at,
@@ -119,16 +122,14 @@ export class BoardGateway implements OnGatewayConnection, OnGatewayDisconnect {
       rejectTaskCommand(client);
       return;
     }
-    let task: Task;
+    let created: Awaited<ReturnType<typeof addTask>>;
     try {
-      task = await this.prismaService.task.create({
-        data: {
-          id: payload.taskId,
-          column_id: payload.columnId,
-          owner_id: payload.ownerId,
-          team_id: context.teamId,
-          description: payload.text,
-        },
+      created = await addTask(this.prismaService, {
+        id: payload.taskId,
+        column_id: payload.columnId,
+        owner_id: payload.ownerId,
+        team_id: context.teamId,
+        description: payload.text,
       });
     } catch {
       // A duplicate client supplied ID is reported without exposing database details.
@@ -136,9 +137,10 @@ export class BoardGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
 
-    this.server
-      .to(context.teamId)
-      .emit("task_created_event", toTaskEvent(task));
+    this.server.to(context.teamId).emit("task_created_event", {
+      ...toTaskEvent(created.task),
+      orders: created.orders,
+    });
   }
 
   @BoardCommand("command_update_task")
@@ -151,9 +153,7 @@ export class BoardGateway implements OnGatewayConnection, OnGatewayDisconnect {
           this.prismaService,
           context.teamId,
           payload.ownerId,
-        ))) ||
-      (payload?.columnId !== undefined &&
-        !(await this.columnBelongsToTeam(context.teamId, payload.columnId)))
+        )))
     ) {
       rejectTaskCommand(client);
       return;
@@ -162,7 +162,6 @@ export class BoardGateway implements OnGatewayConnection, OnGatewayDisconnect {
     try {
       task = await this.prismaService.task.update({
         data: {
-          column_id: payload.columnId,
           owner_id: payload.ownerId,
           description: payload.text,
         },
@@ -176,6 +175,38 @@ export class BoardGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.server
       .to(context.teamId)
       .emit("task_updated_event", toTaskEvent(task));
+  }
+
+  @BoardCommand("command_move_task")
+  async handleMoveTask(client: Socket, payload: TaskMoveCommand) {
+    const context = this.getTaskCommandContext(client, [
+      payload?.moveId,
+      payload?.taskId,
+      payload?.columnId,
+    ]);
+    if (
+      !context ||
+      !(await this.columnBelongsToTeam(context.teamId, payload.columnId))
+    ) {
+      rejectTaskCommand(client);
+      return;
+    }
+    let moved: Awaited<ReturnType<typeof moveTask>>;
+    try {
+      moved = await moveTask(this.prismaService, context.teamId, payload);
+    } catch {
+      rejectTaskCommand(client);
+      return;
+    }
+
+    this.server.to(context.teamId).emit("task_moved_event", {
+      moveId: payload.moveId,
+      taskId: moved.task.id,
+      userId: context.user.id,
+      columnId: payload.columnId,
+      updatedAt: moved.task.updated_at,
+      orders: moved.orders,
+    });
   }
 
   @BoardCommand("command_delete_task")

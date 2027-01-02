@@ -119,6 +119,43 @@ test("dragged task stays in the new column after reload", async ({
   await expect(board.column(0).getByText(text)).toHaveCount(0);
 });
 
+test("tasks keep the order given by dragging, also for another user", async ({
+  firstUser,
+  secondUser,
+}) => {
+  const { teamId, teamName } = await createTeam(firstUser, secondUser);
+  await new HomePage(firstUser.page).gotoTaskList(teamName);
+  const board = new BoardPage(firstUser.page);
+  await board.waitForLoaded();
+  const otherBoard = new BoardPage(secondUser.page);
+  await otherBoard.goto(teamId);
+  const [first, second, third, other] = Array.from({ length: 4 }, uuid);
+  for (const text of [first, second, third]) {
+    await board.addTask(0, text);
+    await expect(board.card(text)).toBeVisible();
+  }
+  await board.addTask(1, other);
+  await expect(otherBoard.cards).toHaveCount(4);
+  const cardsIn = (page: BoardPage, column: number) =>
+    page.column(column).getByTestId("card");
+
+  await board.moveTaskAbove(third, second);
+  // Others see for a moment who did it.
+  await expect(otherBoard.movedByMarks).toHaveCount(1);
+  await expect(board.movedByMarks).toHaveCount(0);
+  await expect(cardsIn(board, 0)).toContainText([first, third, second]);
+  await expect(cardsIn(otherBoard, 0)).toContainText([first, third, second]);
+
+  await board.moveTaskAbove(other, first);
+  await expect(cardsIn(board, 1)).toHaveCount(0);
+  const expected = [other, first, third, second];
+  await expect(cardsIn(board, 0)).toContainText(expected);
+  await expect(cardsIn(otherBoard, 0)).toContainText(expected);
+
+  await firstUser.page.reload();
+  await expect(cardsIn(board, 0)).toContainText(expected);
+});
+
 test("task changes appear in realtime for another user", async ({
   firstUser,
   secondUser,

@@ -64,8 +64,8 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
       ref={ref}
       className={cn(
         "cursor-grab relative",
-        // The first card of a group gets no style of its own: CardGroup fades
-        // the whole group, and the opacity must not be applied twice.
+        // In `SortableCards` the gap shows what moves, so a card that is not in
+        // a group gets no style of its own.
         dragging && changeOpacityOnDrag && "opacity-25",
         // Cards of a group overlap, so a card taken out of it leaves an opaque
         // slot; a transparent one would show the text of the card below.

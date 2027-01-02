@@ -5,6 +5,8 @@ export class BoardPage {
   readonly page: Page;
   readonly columns: Locator;
   readonly cards: Locator;
+  /** On the cards which somebody else has just moved. */
+  readonly movedByMarks: Locator;
   readonly onlyMineSwitch: Locator;
   readonly editBoardButton: Locator;
 
@@ -12,6 +14,7 @@ export class BoardPage {
     this.page = page;
     this.columns = page.getByTestId("column");
     this.cards = page.getByTestId("card");
+    this.movedByMarks = page.getByTestId("moved-by");
     this.onlyMineSwitch = page.getByTestId("only-mine-switch");
     this.editBoardButton = page.getByTestId("edit-board");
   }
@@ -69,6 +72,16 @@ export class BoardPage {
       .getByTestId("user-picker-option")
       .filter({ hasText: ownerLabel })
       .click();
+  }
+
+  /** Drops a task right above another one, in any column. */
+  async moveTaskAbove(text: string, otherText: string) {
+    await dragTo({
+      page: this.page,
+      source: this.card(text),
+      target: this.card(otherText),
+      targetPosition: "top",
+    });
   }
 
   /**

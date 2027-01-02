@@ -20,7 +20,7 @@ export const retro = {
       name: "Grouping",
       you: "Combine cards about the same topic: drag one onto another.",
       facilitator: "Can move everyone's cards and change the column order.",
-      tip: "Drop a card next to the group to take it out.",
+      tip: "Drop a card between others to change the order or to take it out of a group.",
     },
     vote: {
       name: "Voting",
@@ -114,7 +114,7 @@ export const retro = {
     deleteCard: "Delete card",
   },
   group: {
-    hint: "Drag a card onto another one to combine them into one topic. Drop it next to the group to take it out. Hold Shift to spread a group out.",
+    hint: "Drag a card onto another one to combine them into one topic. Drop it between cards to change the order or to take it out of a group. Hold Shift to spread a group out.",
     topicCards_one: "Topic · {{count}} card",
     topicCards_other: "Topic · {{count}} cards",
   },

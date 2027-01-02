@@ -57,9 +57,12 @@ describe("RetroRoom domain integrity", () => {
     const room = roomWith(card("a"), card("b"));
     const before = structuredClone(room.getSnapshot());
 
-    expect(room.pushCardToEnd("missing")).toBeUndefined();
-    expect(room.moveCardToColumn("missing", "two")).toBe(false);
-    expect(room.moveCardToColumn("a", "missing-column")).toBe(false);
+    expect(room.moveCardToColumn({ cardId: "missing", columnId: "two" })).toBe(
+      false,
+    );
+    expect(
+      room.moveCardToColumn({ cardId: "a", columnId: "missing-column" }),
+    ).toBe(false);
     expect(room.getSnapshot()).toEqual(before);
   });
 
@@ -95,7 +98,9 @@ describe("RetroRoom domain integrity", () => {
       card("child", "two", "destination"),
     ]);
 
-    expect(room.moveCardToColumn("child", "one")).toBe(true);
+    expect(room.moveCardToColumn({ cardId: "child", columnId: "one" })).toBe(
+      true,
+    );
     expect(room.cards).toEqual([
       card("parent", "two", "destination"),
       card("destination", "two"),

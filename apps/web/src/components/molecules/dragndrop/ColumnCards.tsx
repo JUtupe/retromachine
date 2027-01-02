@@ -7,7 +7,6 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import invariant from "tiny-invariant";
 import {
-  CardMoveAction,
   isCard,
   isReflectionCard,
 } from "@/components/molecules/dragndrop/dragndrop";
@@ -16,7 +15,7 @@ import { cn } from "@/lib/utils";
 interface ColumnCardContainerProps {
   columnId: string;
   onReflectionCardDropped?: (action: { id: string }) => void;
-  onCardDropped?: (action: CardMoveAction) => void;
+  onCardDropped?: (action: { cardId: string; columnId: string }) => void;
   children?: React.ReactNode;
 }
 
@@ -93,11 +92,7 @@ export const ColumnCards: React.FC<ColumnCardContainerProps> = ({
             return;
           }
 
-          onCardDropped?.({
-            targetType: "column",
-            cardId: data.cardId,
-            targetId: columnId,
-          });
+          onCardDropped?.({ cardId: data.cardId, columnId });
           setIsDraggedOver(false);
         },
       }),

@@ -1,6 +1,10 @@
 import { createContext } from "react";
 import type { Reaction } from "shared/model/retro/reactions";
-import type { WarmupProgressCommand } from "shared/model/retro/retro.commands";
+import type {
+  AddCardToCardCommand,
+  MoveCardToColumnCommand,
+  WarmupProgressCommand,
+} from "shared/model/retro/retro.commands";
 import type {
   ReactionsEvent,
   RoomState,
@@ -16,7 +20,7 @@ import type {
 } from "shared/model/retro/retroRoom.interface";
 import type { UserResponse } from "shared/model/user/user.response";
 import type { WarmupGameId, WarmupState } from "shared/model/warmup/warmup";
-import type { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
+import type { RecentMove } from "@/components/molecules/card_motion/movement";
 
 export type SlotMachineDrawnListener = (event: SlotMachineDrawnEvent) => void;
 
@@ -61,7 +65,11 @@ export interface RetroContextValue {
   highlightedUserId: string | null;
   addDrawSlotMachineListener: (listener: SlotMachineDrawnListener) => void;
   removeDrawSlotMachineListener: (listener: SlotMachineDrawnListener) => void;
-  moveCard: (action: CardMoveAction) => void;
+  /** Cards that others have just moved. */
+  recentMoves: RecentMove[];
+  moveCard: (move: MoveCardToColumnCommand) => void;
+  /** Puts a card, with the topic it leads, into another topic. */
+  stackCard: (command: AddCardToCardCommand) => void;
 
   // vote
   removeVote: (parentCardId: string) => void;
@@ -134,7 +142,9 @@ export const RetroContext = createContext<RetroContextValue>({
   highlightedUserId: null,
   addDrawSlotMachineListener: () => {},
   removeDrawSlotMachineListener: () => {},
+  recentMoves: [],
   moveCard: () => {},
+  stackCard: () => {},
 
   // vote
   removeVote: () => {},

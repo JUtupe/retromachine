@@ -54,6 +54,7 @@ describe("team authorization through real Socket.IO gateways", () => {
     column_id: "column-a",
     owner_id: null,
     description: "Original",
+    order: 65536,
     created_at: new Date(),
     updated_at: new Date(),
   };
@@ -410,7 +411,6 @@ describe("team authorization through real Socket.IO gateways", () => {
     const rejected = once(foreign, "error");
     foreign.emit("command_update_task", {
       taskId: "task-a",
-      columnId: "column-b",
       ownerId: null,
       text: "Attack",
     });
@@ -420,7 +420,6 @@ describe("team authorization through real Socket.IO gateways", () => {
     const updated = once<{ text: string }>(own, "task_updated_event");
     own.emit("command_update_task", {
       taskId: "task-a",
-      columnId: "column-a",
       ownerId: null,
       text: "Allowed",
     });
@@ -595,6 +594,63 @@ describe("team authorization through real Socket.IO gateways", () => {
     });
     await moved;
     expect(room().cards.every((card) => card.columnId === "two")).toBe(true);
+  });
+
+  it("tells who moved a card that it is done, after the new state", async () => {
+    seedCards();
+    const socket = await connect("retro");
+    const order: string[] = [];
+    socket.on("event_room_sync", () => order.push("sync"));
+    // Before a broadcast the session of everyone in the room is checked.
+    jest
+      .spyOn(access["access"], "assertSession")
+      .mockImplementation(
+        () => new Promise((resolve) => setTimeout(resolve, 30)),
+      );
+    const send = (payload: object) =>
+      socket.timeout(2000).emitWithAck("command_move_card_to_column", payload);
+
+    await send({ cardId: "a", columnId: "one", previousTopicId: "b" });
+    order.push("handled");
+    expect(order).toEqual(["sync", "handled"]);
+    expect(
+      room()
+        .cards.map(({ id }) => id)
+        .slice(0, 2),
+    ).toEqual(["b", "a"]);
+
+    // Also when there was nothing to change, so the move can be taken back.
+    await send({ cardId: "missing", columnId: "one" });
+    expect(order).toEqual(["sync", "handled"]);
+  });
+
+  it("tells others who moved which card, but not before the grouping", async () => {
+    seedCards();
+    memberships.set("team-a:user-b", "USER");
+    const other = await connect("retro", "team-a", true, "user-b");
+    const mover = await connect("retro");
+    const received: RoomSyncEvent[] = [];
+    other.on("event_room_sync", (sync) => received.push(sync));
+    const send = (command: string, payload: object) =>
+      mover.timeout(2000).emitWithAck(command, payload);
+
+    room().roomState = "reflection";
+    await send("command_move_card_to_column", { cardId: "a", columnId: "two" });
+    await barrier(other);
+    expect(received.length).toBeGreaterThan(0);
+    expect(received.every((sync) => !("cardMove" in sync))).toBe(true);
+
+    room().roomState = "group";
+    received.length = 0;
+    await send("command_move_card_to_column", { cardId: "a", columnId: "one" });
+    await send("command_card_add_to_card", { cardId: "b", parentCardId: "a" });
+    await barrier(other);
+    // Once, with the change itself: a later sync is not another move.
+    expect(received.map(({ cardMove }) => cardMove)).toEqual([
+      { cardId: "a", userId: "user-a" },
+      { cardId: "b", userId: "user-a" },
+      undefined,
+    ]);
   });
 
   it("copies only trusted card fields and allows clearing a column description", async () => {

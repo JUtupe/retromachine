@@ -17,7 +17,7 @@ export const retro = {
       name: "Grupowanie",
       you: "Połącz karty o tym samym temacie: przeciągnij jedną na drugą.",
       facilitator: "Może przestawiać karty całego zespołu i kolejność kolumn.",
-      tip: "Upuść kartę obok grupy, żeby ją z niej wyjąć.",
+      tip: "Upuść kartę między innymi, żeby zmienić kolejność albo wyjąć ją z grupy.",
     },
     vote: {
       name: "Głosowanie",
@@ -116,7 +116,7 @@ export const retro = {
     deleteCard: "Usuń kartę",
   },
   group: {
-    hint: "Przeciągnij kartę na inną, żeby połączyć je w jeden temat. Upuść ją obok grupy, żeby ją wyjąć. Z wciśniętym Shift grupa się rozsuwa.",
+    hint: "Przeciągnij kartę na inną, żeby połączyć je w jeden temat. Upuść ją między kartami, żeby zmienić kolejność albo wyjąć ją z grupy. Z wciśniętym Shift grupa się rozsuwa.",
     topicCards_one: "Temat · {{count}} karta",
     topicCards_few: "Temat · {{count}} karty",
     topicCards_many: "Temat · {{count}} kart",

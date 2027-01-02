@@ -5,6 +5,7 @@ jest.mock("../../prisma/prisma.service", () => ({ PrismaService: class {} }));
 const row = (overrides: Record<string, unknown> = {}) => ({
   id: "task-id",
   column_id: "column-id",
+  order: 65536,
   owner_id: null,
   description: "task text",
   created_at: new Date("2025-01-01T00:00:00Z"),
@@ -25,9 +26,16 @@ describe("BoardGateway task authorization", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     database = {
+      $transaction: jest.fn(async (run) => run(database)),
+      $queryRaw: jest.fn(),
+      $executeRaw: jest.fn(),
       teamUsers: { findFirst: jest.fn(async () => ({ user_id: "owner-id" })) },
       boardColumn: { findFirst: jest.fn(async () => ({ id: "column-id" })) },
       task: {
+        findMany: jest.fn(async () => [
+          { id: "first", order: 65536 },
+          { id: "second", order: 131072 },
+        ]),
         create: jest.fn(async () => row()),
         update: jest.fn(async ({ where }) => {
           if (where.team_id !== "team-id") throw new Error("missing");
@@ -71,12 +79,71 @@ describe("BoardGateway task authorization", () => {
         owner_id: null,
         team_id: "team-id",
         description: "new task",
+        order: 196608,
       },
     });
     expect(emit).toHaveBeenCalledWith(
       "task_created_event",
-      expect.objectContaining({ taskId: "task-id" }),
+      expect.objectContaining({
+        taskId: "task-id",
+        orders: [{ id: "new-task", order: 196608 }],
+      }),
     );
+  });
+
+  it("moves a task between two others and saves only that one", async () => {
+    await gateway.handleMoveTask(client, {
+      moveId: "move",
+      taskId: "moved",
+      columnId: "column-id",
+      previousTaskId: "first",
+      nextTaskId: "second",
+    });
+
+    expect(database.task.update).toHaveBeenCalledWith({
+      data: { column_id: "column-id", order: 98304 },
+      where: { id: "moved", team_id: "team-id" },
+    });
+    expect(database.$executeRaw).not.toHaveBeenCalled();
+    expect(emit).toHaveBeenCalledWith("task_moved_event", {
+      moveId: "move",
+      taskId: "moved",
+      userId: "actor-id",
+      columnId: "column-id",
+      updatedAt: expect.any(Date),
+      orders: [{ id: "moved", order: 98304 }],
+    });
+  });
+
+  it.each([
+    ["to a foreign column", () => database.boardColumn.findFirst],
+    ["of a foreign task", () => database.task.update],
+  ])("rejects a move %s", async (_name, getMock) => {
+    getMock().mockImplementationOnce(async () => {
+      if (getMock() === database.task.update) throw new Error("not found");
+      return null;
+    });
+
+    await gateway.handleMoveTask(client, {
+      moveId: "move",
+      taskId: "moved",
+      columnId: "column-id",
+      previousTaskId: null,
+      nextTaskId: null,
+    });
+
+    expect(emit).not.toHaveBeenCalled();
+    expect(client.emit).toHaveBeenCalledWith(
+      "error",
+      expect.objectContaining({ message: "Task command rejected" }),
+    );
+  });
+
+  it("rejects a move without its ids", async () => {
+    await gateway.handleMoveTask(client, { taskId: "moved" } as any);
+
+    expect(database.task.update).not.toHaveBeenCalled();
+    expect(client.emit).toHaveBeenCalled();
   });
 
   it.each([
@@ -117,7 +184,6 @@ describe("BoardGateway task authorization", () => {
 
     expect(database.task.update).toHaveBeenCalledWith({
       data: {
-        column_id: undefined,
         owner_id: undefined,
         description: "updated",
       },

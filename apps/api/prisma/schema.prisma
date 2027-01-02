@@ -153,6 +153,9 @@ model Task {
   retro_id    String?
   team_id     String
   column_id   String?
+  /// The place in the column, see packages/shared/model/task/task.order.ts.
+  /// The default is only for the previous version of the app after a rollback.
+  order       Float    @default(0)
   created_at  DateTime @default(now())
   updated_at  DateTime @default(now()) @updatedAt
 

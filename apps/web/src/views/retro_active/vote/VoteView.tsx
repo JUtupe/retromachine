@@ -73,11 +73,7 @@ export const VoteView = () => {
                     ).length;
 
                     return (
-                      <CardGroup
-                        key={topic.id}
-                        columnId={column.id}
-                        parentCardId={topic.id}
-                      >
+                      <CardGroup key={topic.id}>
                         {topic.cards.map((card, index) => {
                           const author = teamUsers.find(
                             (user) => user.id === card.authorId,

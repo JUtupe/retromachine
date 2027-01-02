@@ -4,8 +4,12 @@ import { waitForStableBox } from "../helpers/waitForStableBox";
 import { RetroActivePage } from "./RetroActivePage";
 
 export class GroupPage extends RetroActivePage {
+  /** On the cards which somebody else has just moved. */
+  readonly movedByMarks: Locator;
+
   constructor(page: Page) {
     super(page);
+    this.movedByMarks = page.getByTestId("moved-by");
   }
 
   card(text: string): Locator {
@@ -30,6 +34,16 @@ export class GroupPage extends RetroActivePage {
       source: this.card(source),
       target: this.card(target),
       targetPosition: "center",
+    });
+  }
+
+  /** Drops `source` right above `target`, in any column. */
+  async moveCardAbove(source: string, target: string) {
+    await dragTo({
+      page: this.page,
+      source: this.card(source),
+      target: this.card(target),
+      targetPosition: "top",
     });
   }
 

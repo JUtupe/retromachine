@@ -21,10 +21,11 @@ describe("RetroGateway stale connection context", () => {
       {} as PrismaService,
       {} as JwtService,
       { persist } as unknown as RetroRoomPersistence,
-      {} as TeamSocketAccessService,
+      { flushBroadcasts: jest.fn() } as unknown as TeamSocketAccessService,
       new WarmupRunner(),
       new ReactionRelay(),
     );
+    gateway.server = {} as RetroGateway["server"];
     const client = { id: "socket" } as Socket;
     const room = new RetroRoom("room", "team", []);
     if (state !== "missing connection") {
@@ -50,7 +51,8 @@ describe("RetroGateway stale connection context", () => {
         cardId: "missing",
         columnId: "missing",
       }),
-    ).resolves.toBeUndefined();
+      // The sender waits for an answer, also when nothing has changed.
+    ).resolves.toBe(true);
     expect(room.getSnapshot()).toEqual(before);
     expect(persist).not.toHaveBeenCalled();
   });

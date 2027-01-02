@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { Board, BoardColumn } from "generated/prisma/client";
 import { BoardColumnDto, EditBoardDto } from "shared/model/board/editBoard.dto";
 import { PrismaService } from "../prisma/prisma.service";
+import { moveTasksToEnd } from "../task/application/task-place";
 
 @Injectable()
 export class BoardService {
@@ -67,26 +68,16 @@ export class BoardService {
       });
     }
 
-    // move cards in deleted columns to default column
-    await this.prismaService.task.updateMany({
-      where: {
-        column_id: {
-          in: deletedColumns.map((column) => column.id),
-        },
-      },
-      data: {
-        column_id: boardDto.defaultColumnId,
-      },
-    });
-
-    // delete columns
-    await this.prismaService.boardColumn.deleteMany({
-      where: {
-        id: {
-          in: deletedColumns.map((column) => column.id),
-        },
-      },
-    });
+    if (deletedColumns.length > 0) {
+      const deletedIds = deletedColumns.map((column) => column.id);
+      await this.prismaService.$transaction(async (tx) => {
+        await moveTasksToEnd(tx, teamId, {
+          from: deletedIds,
+          to: boardDto.defaultColumnId,
+        });
+        await tx.boardColumn.deleteMany({ where: { id: { in: deletedIds } } });
+      });
+    }
 
     await this.prismaService.board.update({
       data: {

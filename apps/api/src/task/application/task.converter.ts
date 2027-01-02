@@ -6,6 +6,7 @@ export const toTaskResponse = (task: Task): TaskResponse => {
     id: task.id,
     ownerId: task.owner_id,
     columnId: task.column_id,
+    order: task.order,
     text: task.description,
     createdAt: task.created_at,
     updatedAt: task.updated_at,

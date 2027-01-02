@@ -499,11 +499,14 @@ describe("RetroGateway action point authorization", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     database = {
+      $transaction: jest.fn(async (run) => run(database)),
+      $queryRaw: jest.fn(),
       teamUsers: { findFirst: jest.fn(async () => ({ user_id: "owner-id" })) },
       board: {
         findUnique: jest.fn(async () => ({ default_column_id: "column-id" })),
       },
       task: {
+        findMany: jest.fn(async () => [{ id: "older", order: 65536 }]),
         create: jest.fn(async () => ({
           id: "task-id",
           description: "Follow up",
@@ -553,6 +556,8 @@ describe("RetroGateway action point authorization", () => {
         retro_id: room.id,
         team_id: room.teamId,
         column_id: "column-id",
+        id: expect.any(String),
+        order: 131072,
       },
     });
     expect(emit).toHaveBeenCalledWith("event_room_sync", expect.any(Object));

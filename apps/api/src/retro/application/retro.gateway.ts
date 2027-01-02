@@ -46,6 +46,7 @@ import {
   WarmupProgressCommand,
 } from "shared/model/retro/retro.commands";
 import {
+  CardMove,
   RetroEvents,
   RoomSyncEvent,
   SlotMachineDrawnEvent,
@@ -70,6 +71,7 @@ import {
   canOwnTask,
   rejectTaskCommand,
 } from "../../task/application/task-command";
+import { addTask } from "../../task/application/task-place";
 import { areCardsSecret, RetroRoom } from "../domain/model/retroRoom.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { ReactionRelay } from "./reaction.relay";
@@ -435,18 +437,15 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     client: Socket,
     { parentCardId, cardId }: AddCardToCardCommand,
   ) {
-    await this.changeRoom(client, anyone, ({ room }) =>
+    return this.moveCard(client, cardId, (room) =>
       room.addCardToCard(parentCardId, cardId),
     );
   }
 
   @RetroCommand("command_move_card_to_column")
-  async handleMoveCardToColumn(
-    client: Socket,
-    { cardId, columnId }: MoveCardToColumnCommand,
-  ) {
-    await this.changeRoom(client, anyone, ({ room }) =>
-      room.moveCardToColumn(cardId, columnId),
+  async handleMoveCardToColumn(client: Socket, move: MoveCardToColumnCommand) {
+    return this.moveCard(client, move.cardId, (room) =>
+      room.moveCardToColumn(move),
     );
   }
 
@@ -544,14 +543,12 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
         where: { team_id: room.teamId },
       });
       if (!board) return;
-      const task = await this.prismaService.task.create({
-        data: {
-          description,
-          owner_id: ownerId,
-          retro_id: room.id,
-          team_id: room.teamId,
-          column_id: board.default_column_id,
-        },
+      const { task } = await addTask(this.prismaService, {
+        description,
+        owner_id: ownerId,
+        retro_id: room.id,
+        team_id: room.teamId,
+        column_id: board.default_column_id,
       });
 
       room.addTask({ ...task, parentCardId: room.discussionCardId });
@@ -637,6 +634,30 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  /** Like `changeRoom`, but also tells everyone who moved which card. */
+  private async moveCard(
+    client: Socket,
+    cardId: string,
+    move: (room: RetroRoom) => boolean,
+  ) {
+    await this.run(client, anyone, async ({ room, user }) => {
+      if (move(room)) {
+        await this.emitRoomSync(room, { cardId, userId: user.userId });
+      }
+    });
+    return this.confirm();
+  }
+
+  /**
+   * Tells the sender that the command is done: Nest answers when a handler
+   * returns something. The new state goes out first, so that an app which shows
+   * a move at once does not take it back in between.
+   */
+  private async confirm(): Promise<true> {
+    await this.accessService.flushBroadcasts(this.server.adapter);
+    return true;
+  }
+
   /** Null for a client who has left or whose room is already closed. */
   private getCommandContext(client: Socket): CommandContext | null {
     const entry = this.users.get(client.id);
@@ -651,19 +672,22 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     );
   }
 
-  private async emitRoomSync(room: RetroRoom) {
+  private async emitRoomSync(room: RetroRoom, cardMove?: CardMove) {
     // Detach the emitted state from subsequent concurrent commands.
     const snapshot: RoomSyncEvent = JSON.parse(
       JSON.stringify(room.getRoomSyncData()),
     );
     await this.roomPersistence.persist(room);
-    this.sendRoomSync(snapshot);
+    this.sendRoomSync(snapshot, cardMove);
   }
 
-  /** Everyone gets the same state, but while cards are secret only their own. */
-  private sendRoomSync(sync: RoomSyncEvent) {
+  /**
+   * Everyone gets the same state, but while cards are secret only their own,
+   * and nobody learns that somebody else has moved one.
+   */
+  private sendRoomSync(sync: RoomSyncEvent, cardMove?: CardMove) {
     if (!areCardsSecret(sync.roomState)) {
-      this.server.to(sync.id).emit("event_room_sync", sync);
+      this.server.to(sync.id).emit("event_room_sync", { ...sync, cardMove });
       return;
     }
     for (const { userId } of sync.users) {

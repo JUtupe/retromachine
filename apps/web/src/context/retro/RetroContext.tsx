@@ -6,8 +6,11 @@ import React, {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
+import { addCardToCard, moveCardToColumn } from "shared/model/retro/cards";
 import type { Reaction } from "shared/model/retro/reactions";
 import type {
+  AddCardToCardCommand,
+  MoveCardToColumnCommand,
   RetroCommands,
   WarmupProgressCommand,
 } from "shared/model/retro/retro.commands";
@@ -27,7 +30,7 @@ import { trackEvent } from "@/analytics/analytics";
 import type { AnalyticsEvents } from "@/analytics/events";
 import { type AppSocket, connectSocket } from "@/api/socket";
 import { UserService } from "@/api/User.service";
-import type { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
+import { useRecentMoves } from "@/components/molecules/card_motion/useRecentMoves";
 import { SLOT_MACHINE_ANIMATION_DURATION } from "@/components/organisms/slot_machine/SlotMachine";
 import {
   type ReactionsListener,
@@ -41,6 +44,14 @@ import { useAuthToken } from "@/hooks/useAuthToken";
 import { uuidv4 } from "@/lib/uuid";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 
+/** After this long without an answer a move is taken back. */
+const MOVE_TIMEOUT = 10_000;
+
+interface PendingMove {
+  /** `null` when the cards have changed so much that it cannot be done. */
+  apply: (cards: Card[]) => Card[] | null;
+}
+
 interface RetroContextParams {
   retroId: string;
 }
@@ -50,7 +61,14 @@ export const RetroContextProvider: React.FC<
 > = ({ children, retroId }) => {
   const { user } = useUser();
   const authToken = useAuthToken();
+  const { recentMoves, addMove } = useRecentMoves(user?.id);
   const navigate = useNavigate();
+  // It is another function after every change of the address, so also of the
+  // stage: as a dependency of the connection it would open a new one each time.
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
 
   const timeOffset = useRef<number>(0);
   const socket = useRef<AppSocket<RetroEvents, RetroCommands>>(undefined);
@@ -59,7 +77,19 @@ export const RetroContextProvider: React.FC<
   const joinedRetroId = useRef<string | null>(null);
   const [teamId, setTeamId] = useState<string | null>(null);
   const [columns, setColumns] = useState<RetroColumn[]>([]);
-  const [cards, setCards] = useState<Card[]>([]);
+  const [confirmedCards, setCards] = useState<Card[]>([]);
+  /** Sent to the API, which has not answered yet. */
+  const [pendingMoves, setPendingMoves] = useState<PendingMove[]>([]);
+  // Counted anew after every change in the room, so a card stays where I have
+  // dropped it, also when the changes of others come in between.
+  const cards = useMemo(
+    () =>
+      pendingMoves.reduce(
+        (shown, { apply }) => apply(shown) ?? shown,
+        confirmedCards,
+      ),
+    [confirmedCards, pendingMoves],
+  );
   const [teamUsers, setTeamUsers] = useState<UserResponse[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [roomState, setRoomState] = useState<RoomState>("reflection");
@@ -123,6 +153,7 @@ export const RetroContextProvider: React.FC<
       setTeamId(roomData.teamId);
       setColumns(roomData.retroColumns);
       setCards(roomData.cards);
+      if (roomData.cardMove) addMove(roomData.cardMove);
       setUsersReady(roomData.usersReady);
       setVotes(roomData.votes);
       setMaxVotes(roomData.maxVotes);
@@ -219,7 +250,7 @@ export const RetroContextProvider: React.FC<
       // Everyone in the room gets this event; count the retro only once.
       if (endedRetro.current) trackEvent("retro_ended", endedRetro.current);
       endedRetro.current = null;
-      navigate(`/retro/${retroId}/summary`);
+      navigateRef.current(`/retro/${retroId}/summary`);
     });
 
     return () => {
@@ -229,10 +260,10 @@ export const RetroContextProvider: React.FC<
   }, [
     retroId,
     user?.id,
-    navigate,
     handleTimerChanged,
     fetchTeamUsers,
     authToken,
+    addMove,
   ]);
 
   useEffect(() => {
@@ -430,19 +461,33 @@ export const RetroContextProvider: React.FC<
     [],
   );
 
-  const moveCard = useCallback((move: CardMoveAction) => {
-    if (move.targetType === "column") {
-      socket.current?.emit("command_move_card_to_column", {
-        cardId: move.cardId,
-        columnId: move.targetId,
-      });
-    } else if (move.targetType === "card") {
-      socket.current?.emit("command_card_add_to_card", {
-        cardId: move.cardId,
-        parentCardId: move.targetId,
-      });
-    }
+  /** Shows a move at once; returns what to call when the API has handled it. */
+  const showMove = useCallback((apply: PendingMove["apply"]) => {
+    const move = { apply };
+    setPendingMoves((moves) => [...moves, move]);
+    return () =>
+      setPendingMoves((moves) => moves.filter((other) => other !== move));
   }, []);
+
+  const moveCard = useCallback(
+    (move: MoveCardToColumnCommand) => {
+      const onHandled = showMove((cards) => moveCardToColumn(cards, move));
+      socket.current
+        ?.timeout(MOVE_TIMEOUT)
+        .emit("command_move_card_to_column", move, onHandled);
+    },
+    [showMove],
+  );
+
+  const stackCard = useCallback(
+    (command: AddCardToCardCommand) => {
+      const onHandled = showMove((cards) => addCardToCard(cards, command));
+      socket.current
+        ?.timeout(MOVE_TIMEOUT)
+        .emit("command_card_add_to_card", command, onHandled);
+    },
+    [showMove],
+  );
 
   // vote
   const addVote = useCallback(
@@ -548,7 +593,9 @@ export const RetroContextProvider: React.FC<
       highlightedUserId: highlightedUserId,
       addDrawSlotMachineListener: addDrawSlotMachineListener,
       removeDrawSlotMachineListener: removeDrawSlotMachineListener,
+      recentMoves,
       moveCard: moveCard,
+      stackCard: stackCard,
 
       // vote
       removeVote: removeVote,
@@ -603,7 +650,9 @@ export const RetroContextProvider: React.FC<
       highlightedUserId,
       addDrawSlotMachineListener,
       removeDrawSlotMachineListener,
+      recentMoves,
       moveCard,
+      stackCard,
       removeVote,
       addVote,
       votes,
