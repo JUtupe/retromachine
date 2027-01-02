@@ -96,11 +96,9 @@ export const TeamBoardView: React.FC = () => {
     setCreatingTask(undefined);
   };
 
-  const isMine = (taskId: string) =>
-    board.tasks.find(({ id }) => id === taskId)?.ownerId === user.id;
-  // The filter shows own tasks above the others, wherever they are dropped.
-  const canBeNeighbours = (taskId: string, draggedTaskId: string) =>
-    !filters.showOnlyMyTasks || isMine(taskId) === isMine(draggedTaskId);
+  /** The filter shows own tasks above the others, wherever they are dropped. */
+  const getSection = (ownerId: string | null | undefined) =>
+    filters.showOnlyMyTasks && ownerId !== user.id ? 1 : 0;
 
   return (
     <>
@@ -196,8 +194,11 @@ export const TeamBoardView: React.FC = () => {
               }
             >
               <SortableCards
-                columnId={column.id}
-                canBeNeighbours={canBeNeighbours}
+                getSection={(cardId) =>
+                  getSection(
+                    board.tasks.find(({ id }) => id === cardId)?.ownerId,
+                  )
+                }
                 onCardDropped={({ cardId, previousCardId, nextCardId }) =>
                   moveTask(cardId, column.id, {
                     previousTaskId: previousCardId,
@@ -255,21 +256,7 @@ export const TeamBoardView: React.FC = () => {
 
                 {board.tasks
                   .filter((task) => task.columnId === column.id)
-                  .sort((a, b) => {
-                    if (!filters.showOnlyMyTasks || a.ownerId === b.ownerId) {
-                      return 0;
-                    }
-
-                    if (a.ownerId === user.id) {
-                      return -1;
-                    }
-
-                    if (b.ownerId === user.id) {
-                      return 1;
-                    }
-
-                    return 0;
-                  })
+                  .sort((a, b) => getSection(a.ownerId) - getSection(b.ownerId))
                   .map((task) => (
                     <TaskCard
                       key={task.id}

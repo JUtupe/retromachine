@@ -46,7 +46,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       cardId={task.id}
       columnId={columnId}
       previewCards={[{ id: task.id, text: task.text, author }]}
-      changeOpacityOnDrag
       className={dimmed ? "opacity-30" : ""}
     >
       <Card id={task.id}>
