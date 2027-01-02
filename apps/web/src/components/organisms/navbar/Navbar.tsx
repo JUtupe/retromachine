@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { getLogoUrl } from "@/api/Organization.service";
 import lineSvg from "@/assets/images/line.svg?inline";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 import { Menu } from "@/components/organisms/menu/Menu";
@@ -36,6 +37,7 @@ const Navbar: React.FC<NavbarProps> = ({
   const navigate = useNavigate();
   const { user } = useUser();
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const logoId = user?.organization?.logo_id;
   return (
     <header
       className={
@@ -52,9 +54,19 @@ const Navbar: React.FC<NavbarProps> = ({
           aria-label={t("goHome")}
           onClick={() => navigate("/")}
           className={
-            "font-harlow-solid-italic text-2xl sm:text-3xl text-secondary-foreground cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            "flex items-center gap-2 font-harlow-solid-italic text-2xl sm:text-3xl text-secondary-foreground cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           }
         >
+          {logoId && (
+            <img
+              src={getLogoUrl(logoId)}
+              alt=""
+              data-testid={"navbar-organization-logo"}
+              className={
+                "h-8 w-auto max-w-12 rounded-md bg-white object-contain p-1 sm:h-9 sm:max-w-32"
+              }
+            />
+          )}
           Retromachine
         </button>
 

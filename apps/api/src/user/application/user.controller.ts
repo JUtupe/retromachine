@@ -17,6 +17,7 @@ import { User } from "src/auth/jwt/jwtuser.decorator";
 import { AuthAbilityFactory } from "../../auth/auth.ability";
 import { toOrganizationResponse } from "../../organization/application/organization.converter";
 import { isOrganizationCreationEnabled } from "../../organization/organization-creation";
+import { withLogoId } from "../../organization/organization-logo";
 import { PrismaService } from "../../prisma/prisma.service";
 import { getUserWebOrigin } from "../../security/web-origins";
 import { toTeamResponse } from "../../team/application/team.converter";
@@ -37,7 +38,7 @@ export class UserController {
         google_id: user.google_id,
       },
       include: {
-        Organization: true,
+        Organization: { include: withLogoId },
         TeamUsers: {
           include: {
             Team: true,

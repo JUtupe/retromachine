@@ -19,6 +19,7 @@ export type AnalyticsError =
   | "organization_create"
   | "organization_open"
   | "organization_save"
+  | "organization_logo"
   | "organization_members"
   | "organization_leave"
   | "organization_delete"

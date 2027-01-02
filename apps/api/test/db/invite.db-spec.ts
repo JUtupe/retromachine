@@ -63,6 +63,7 @@ describe("received invitations in PostgreSQL", () => {
         role: "ADMIN",
         team_name: "Invite test",
         organization_name: null,
+        organization_logo_id: null,
         invited_by: "owner",
       },
     ]);

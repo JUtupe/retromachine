@@ -20,6 +20,15 @@ const editOrganization = async (
 ): Promise<OrganizationResponse> =>
   axiosInstance.put(`organizations/${id}`, request).then((res) => res.data);
 
+const setLogo = async (id: string, png: Blob): Promise<void> => {
+  const form = new FormData();
+  form.append("logo", png, "logo.png");
+  await axiosInstance.put(`organizations/${id}/logo`, form);
+};
+
+const removeLogo = async (id: string): Promise<void> =>
+  axiosInstance.delete(`organizations/${id}/logo`);
+
 const deleteOrganization = async (id: string): Promise<void> =>
   axiosInstance.delete(`organizations/${id}`);
 
@@ -43,12 +52,17 @@ const getTeams = async (id: string): Promise<OrganizationTeamResponse[]> =>
 export const OrganizationService = {
   createOrganization,
   editOrganization,
+  setLogo,
+  removeLogo,
   deleteOrganization,
   getMembers,
   setMemberRole,
   removeMember,
   getTeams,
 };
+
+export const getLogoUrl = (logoId: string): string =>
+  axiosInstance.getUri({ url: `organization-logos/${logoId}` });
 
 /** Why the API refused a change; undefined for any other error. */
 export const getOrganizationConflict = (

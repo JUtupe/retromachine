@@ -72,7 +72,7 @@ members are sent to an address that does not work:
 | Role in the organization | Can do |
 | --- | --- |
 | `USER` | Create teams, leave |
-| `ADMIN` | Also edit the organization, manage members except owners, list and delete all its teams |
+| `ADMIN` | Also edit the organization and its logo, manage members except owners, list and delete all its teams |
 | `OWNER` | Also manage owners and delete the organization |
 
 The role says nothing about the content of teams: managers see the name, the slug and
@@ -83,6 +83,21 @@ the number of members of every team, but not its retros, unless they belong to i
 Rules and reserved words are in `packages/shared/model/slug.ts`. A team slug is unique
 in its organization. It is made from the name when the team is created or moved and
 does not follow later changes of the name, so links keep working.
+
+## Logo
+
+Managers set it in `/organization`. Members see it in the bar at the top, invited
+people in the invitation.
+
+- The browser draws whatever the user picks (PNG, JPG, WebP, SVG) as a PNG of at most
+  256 × 256 pixels (`apps/web/src/lib/logoImage.ts`) and sends only that. An SVG can
+  contain scripts, so the API refuses it, like anything else that is not a small PNG.
+- The PNG is in the table `OrganizationLogo`. There are few of them and they are small,
+  so they need no file storage, and the backup of the database contains them. Reading
+  an organization takes only the id of the logo.
+- `GET /organization-logos/:id` is open, because `<img>` cannot send the access token.
+  A new logo gets a new id, so browsers keep the image forever. For bigger files, such
+  as attachments, use an object storage instead.
 
 ## Changing memberships
 

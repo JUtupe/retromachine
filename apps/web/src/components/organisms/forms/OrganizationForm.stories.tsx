@@ -20,7 +20,12 @@ export const Create: Story = {};
 
 export const Edit: Story = {
   args: {
-    organization: { id: "organization", name: "Nordwind", slug: "nordwind" },
+    organization: {
+      id: "organization",
+      name: "Nordwind",
+      slug: "nordwind",
+      logo_id: null,
+    },
   },
 };
 

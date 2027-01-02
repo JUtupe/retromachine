@@ -1,21 +1,18 @@
+import { randomUUID } from "node:crypto";
 import {
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
-import {
-  type Organization,
-  type Prisma,
-  Role,
-  type TeamUsers,
-} from "generated/prisma/client";
+import { type Prisma, Role, type TeamUsers } from "generated/prisma/client";
 import type { OrganizationRequest } from "shared/model/organization/organization.request";
 import { PrismaService } from "src/prisma/prisma.service";
 import { RetroGateway } from "../retro/application/retro.gateway";
 import { TeamSocketAccessService } from "../security/team-socket-access.service";
 import { lockOrganization } from "./membership";
 import { organizationConflict } from "./organization-conflict";
+import { type OrganizationWithLogoId, withLogoId } from "./organization-logo";
 
 @Injectable()
 export class OrganizationService {
@@ -28,11 +25,12 @@ export class OrganizationService {
   async create(
     userId: string,
     { name, slug }: OrganizationRequest,
-  ): Promise<Organization> {
+  ): Promise<OrganizationWithLogoId> {
     return refuseTakenSlug(
       this.prisma.$transaction(async (tx) => {
         const organization = await tx.organization.create({
           data: { name, slug },
+          include: withLogoId,
         });
         const owner = await tx.user.updateMany({
           where: { id: userId, organization_id: null },
@@ -52,10 +50,30 @@ export class OrganizationService {
   async edit(
     id: string,
     { name, slug }: OrganizationRequest,
-  ): Promise<Organization> {
+  ): Promise<OrganizationWithLogoId> {
     return refuseTakenSlug(
-      this.prisma.organization.update({ where: { id }, data: { name, slug } }),
+      this.prisma.organization.update({
+        where: { id },
+        data: { name, slug },
+        include: withLogoId,
+      }),
     );
+  }
+
+  /** The image must have passed `isLogoPng`. */
+  async setLogo(id: string, png: Buffer): Promise<void> {
+    const logo = { id: randomUUID(), image: new Uint8Array(png) };
+    await this.prisma.organizationLogo.upsert({
+      where: { organization_id: id },
+      create: { ...logo, organization_id: id },
+      update: logo,
+    });
+  }
+
+  async removeLogo(id: string): Promise<void> {
+    await this.prisma.organizationLogo.deleteMany({
+      where: { organization_id: id },
+    });
   }
 
   async delete(id: string): Promise<void> {

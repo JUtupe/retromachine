@@ -1,11 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { ForbiddenError } from "@casl/ability";
-import { ForbiddenException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import type { Role } from "generated/prisma/client";
 import { AuthAbilityFactory } from "../../src/auth/auth.ability";
 import type { JWTUser } from "../../src/auth/jwt/JWTUser";
 import { InvitesController } from "../../src/invites/invites.controller";
 import { OrganizationController } from "../../src/organization/application/organization.controller";
+import { OrganizationLogoController } from "../../src/organization/application/organization-logo.controller";
 import { OrganizationService } from "../../src/organization/organization.service";
 import type { PrismaService } from "../../src/prisma/prisma.service";
 import { TeamController } from "../../src/team/application/team.controller";
@@ -458,6 +463,133 @@ describe("organizations in PostgreSQL", () => {
           organization.id,
         );
       }
+    });
+  });
+
+  describe("logo", () => {
+    // The smallest header that passes the check; the last byte tells them apart.
+    const png = (mark: number) => {
+      const buffer = Buffer.alloc(40, mark);
+      Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").copy(buffer);
+      buffer.writeUInt32BE(32, 16);
+      buffer.writeUInt32BE(32, 20);
+      return { buffer };
+    };
+    const setLogo = async (
+      callerId: string,
+      id: string,
+      file?: { buffer: Buffer },
+    ) => organizations.setLogo(await signedIn(callerId), id, file);
+    const getLogoId = async (id: string) =>
+      (await new UserController(prisma, abilities).getUser(await signedIn(id)))
+        .organization?.logo_id;
+    const download = async (logoId: string) => {
+      const response = { set: jest.fn() };
+      const file = await new OrganizationLogoController(prisma).get(
+        logoId,
+        response as never,
+      );
+      const chunks: Buffer[] = [];
+      for await (const chunk of file.getStream()) chunks.push(chunk);
+      return Buffer.concat(chunks);
+    };
+
+    it("gives every new logo a new address and forgets the old one", async () => {
+      const { ownerId, organization } = await setup();
+      expect(organization.logo_id).toBeNull();
+
+      await setLogo(ownerId, organization.id, png(1));
+      const first = (await getLogoId(ownerId)) ?? "";
+      expect(await download(first)).toEqual(png(1).buffer);
+
+      await setLogo(ownerId, organization.id, png(2));
+      const second = (await getLogoId(ownerId)) ?? "";
+      expect(second).not.toBe(first);
+      expect(await download(second)).toEqual(png(2).buffer);
+      await expect(download(first)).rejects.toThrow(NotFoundException);
+
+      await organizations.removeLogo(await signedIn(ownerId), organization.id);
+      expect(await getLogoId(ownerId)).toBeNull();
+      await expect(download(second)).rejects.toThrow(NotFoundException);
+    });
+
+    it("keeps one logo when two are sent at the same time", async () => {
+      const { ownerId, organization } = await setup();
+
+      await Promise.all(
+        [1, 2, 3].map((mark) => setLogo(ownerId, organization.id, png(mark))),
+      );
+
+      await expect(
+        prisma.organizationLogo.count({
+          where: { organization_id: organization.id },
+        }),
+      ).resolves.toBe(1);
+    });
+
+    it("stays when the organization is renamed and goes away with it", async () => {
+      const { ownerId, organization } = await setup();
+      await setLogo(ownerId, organization.id, png(1));
+      const logoId = (await getLogoId(ownerId)) ?? "";
+
+      await expect(
+        organizations.edit(await signedIn(ownerId), organization.id, {
+          name: "Renamed",
+          slug: organization.slug,
+        }),
+      ).resolves.toMatchObject({ logo_id: logoId });
+
+      await organizations.delete(await signedIn(ownerId), organization.id);
+      await expect(download(logoId)).rejects.toThrow(NotFoundException);
+    });
+
+    it("is changed only by managers", async () => {
+      const { ownerId, organization } = await setup();
+      const member = await newMember(organization.id);
+      const stranger = (await setup()).ownerId;
+      const admin = await newMember(organization.id, "ADMIN");
+      await setLogo(admin, organization.id, png(1));
+      const logoId = await getLogoId(ownerId);
+
+      for (const id of [member, stranger]) {
+        await expect(
+          setLogo(id, organization.id, png(2)),
+        ).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(
+          organizations.removeLogo(await signedIn(id), organization.id),
+        ).rejects.toBeInstanceOf(ForbiddenError);
+      }
+      expect(await getLogoId(ownerId)).toBe(logoId);
+    });
+
+    it("refuses anything but a PNG", async () => {
+      const { ownerId, organization } = await setup();
+      const svg = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'></svg>");
+
+      for (const file of [undefined, { buffer: svg }]) {
+        await expect(setLogo(ownerId, organization.id, file)).rejects.toThrow(
+          BadRequestException,
+        );
+      }
+      expect(await getLogoId(ownerId)).toBeNull();
+    });
+
+    it("is shown to people who are invited", async () => {
+      const { ownerId, organization } = await setup();
+      const team = await newTeam(ownerId);
+      await setLogo(ownerId, organization.id, png(1));
+      const { invite_key } = await prisma.team.update({
+        where: { id: team.id },
+        data: { invite_key: randomUUID() },
+      });
+
+      await expect(
+        teams.getTeamByInviteKey(await signedIn(await newUser()), {
+          invite_key: invite_key ?? "",
+        }),
+      ).resolves.toMatchObject({
+        organization_logo_id: await getLogoId(ownerId),
+      });
     });
   });
 

@@ -11,6 +11,7 @@ const meta = {
       role: "USER",
       team_name: "Frontend",
       organization_name: null,
+      organization_logo_id: null,
       invited_by: "Ala Kowalska",
     },
     onAccept: fn(),

@@ -4,6 +4,8 @@ export interface OrganizationResponse {
   id: string;
   name: string;
   slug: string;
+  /** The image is at `organization-logos/:id`. */
+  logo_id: string | null;
 }
 
 /** The organization of the signed-in user. */
