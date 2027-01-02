@@ -5,6 +5,7 @@ import { createWarmupState } from "../domain/model/warmup.object";
 import { ReactionRelay } from "./reaction.relay";
 import { RetroGateway } from "./retro.gateway";
 import { type CommandContext, reacting } from "./retro-access";
+import { SimilarCardsFinder } from "./similar-cards.finder";
 import { WarmupRunner } from "./warmup.runner";
 
 jest.mock("../../prisma/prisma.service", () => ({ PrismaService: class {} }));
@@ -75,6 +76,7 @@ describe("access to retro commands", () => {
       { flushBroadcasts: jest.fn() } as never,
       new WarmupRunner(),
       new ReactionRelay(),
+      new SimilarCardsFinder(),
     );
     gateway.server = {
       to: () => ({ emit: jest.fn(), disconnectSockets: jest.fn() }),

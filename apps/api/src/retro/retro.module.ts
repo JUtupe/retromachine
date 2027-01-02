@@ -9,6 +9,7 @@ import { RetroGateway } from "./application/retro.gateway";
 import { RetroSchedules } from "./application/retro.schedules";
 import { RetroCommandGuard } from "./application/retro-command.guard";
 import { RetroWsExceptionFilter } from "./application/retro-ws-exception.filter";
+import { SimilarCardsFinder } from "./application/similar-cards.finder";
 import { WarmupRunner } from "./application/warmup.runner";
 import { RetroService } from "./domain/retro.service";
 import { RetroRoomPersistence } from "./domain/retro-room.persistence";
@@ -20,6 +21,7 @@ import { RetroRoomPersistence } from "./domain/retro-room.persistence";
     RetroGateway,
     WarmupRunner,
     ReactionRelay,
+    SimilarCardsFinder,
     RetroCommandGuard,
     RetroWsExceptionFilter,
     RetroSchedules,

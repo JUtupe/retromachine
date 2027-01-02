@@ -2,6 +2,7 @@ import type { RetroColumn } from "shared/model/retro/retroRoom.interface";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { ReactionRelay } from "./reaction.relay";
 import { RetroGateway } from "./retro.gateway";
+import { SimilarCardsFinder } from "./similar-cards.finder";
 import { WarmupRunner } from "./warmup.runner";
 
 jest.mock("../../prisma/prisma.service", () => ({ PrismaService: class {} }));
@@ -39,6 +40,7 @@ describe("retrospective votes", () => {
       } as any,
       new WarmupRunner(),
       new ReactionRelay(),
+      new SimilarCardsFinder(),
     );
     emit = jest.fn();
     gateway.server = { to: () => ({ emit }) } as any;

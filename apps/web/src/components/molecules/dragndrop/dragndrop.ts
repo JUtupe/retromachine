@@ -12,6 +12,10 @@ type Card = {
   cardId: string;
   columnId: string;
   parentCardId: string | null;
+  /** The suggestion that the card waits in. */
+  suggestionId?: string;
+  /** It takes the other cards of its topic with it. */
+  leadsTopic: boolean;
 };
 
 type ReflectionCard = {

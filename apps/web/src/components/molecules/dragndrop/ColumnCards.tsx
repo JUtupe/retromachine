@@ -58,6 +58,9 @@ export const ColumnCards: React.FC<ColumnCardContainerProps> = ({
             return false;
           }
 
+          // Takes the card out of the suggestion.
+          if (data.suggestionId) return true;
+
           const isSameColumn = data.columnId === columnId;
           const isFromGroup = data.parentCardId !== null;
           const isGroupParent = data.parentCardId === data.cardId;

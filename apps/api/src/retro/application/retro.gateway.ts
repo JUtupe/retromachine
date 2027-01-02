@@ -16,7 +16,9 @@ import {
 } from "shared/model/limits";
 import { ErrorTypes } from "shared/model/retro/ErrorTypes";
 import {
+  AcceptSuggestionCommand,
   AddCardToCardCommand,
+  AddCardToSuggestionCommand,
   AddCardVoteCommand,
   ChangeColumnDescriptionCommand,
   ChangeColumnNameCommand,
@@ -24,6 +26,7 @@ import {
   ChangeSlotMachineVisibilityCommand,
   ChangeTimerCommand,
   ChangeVoteAmountCommand,
+  ClearSuggestionsCommand,
   CreateCardCommand,
   CreateTaskCommand,
   DeleteCardCommand,
@@ -31,11 +34,13 @@ import {
   DrawMachineCommand,
   MoveCardToColumnCommand,
   ReactCommand,
+  RejectSuggestionCommand,
   RemoveCardVoteCommand,
   ReorderColumnsCommand,
   RetroCommands,
   StartWarmupDrawCommand,
   StartWarmupGameCommand,
+  SuggestGroupsCommand,
   ToggleWarmupSkipCommand,
   UpdateCardCommand,
   UpdateCreatingTaskStateCommand,
@@ -84,6 +89,7 @@ import {
 import { RetroCommandGuard } from "./retro-command.guard";
 import { RetroWsExceptionFilter } from "./retro-ws-exception.filter";
 import { canTransition } from "./roomstate.validator";
+import { SimilarCardsFinder } from "./similar-cards.finder";
 import { WarmupRunner } from "./warmup.runner";
 
 type SocketId = string;
@@ -120,6 +126,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private accessService: TeamSocketAccessService,
     private warmupRunner: WarmupRunner,
     private reactionRelay: ReactionRelay,
+    private similarCards: SimilarCardsFinder,
   ) {
     reactionRelay.connect((room, event) =>
       this.server.to(room.id).emit("event_reactions", event),
@@ -276,6 +283,7 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     await this.changeRoom(client, facilitator, ({ room }) => {
       if (!canTransition(room, roomState)) return false;
       room.changeState(roomState);
+      if (roomState === "group") this.similarCards.prepare();
       return true;
     });
   }
@@ -473,6 +481,63 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
       await this.roomPersistence.persist(room);
       this.server.to(room.id).emit("event_slot_machine_drawn", event);
     });
+  }
+
+  @RetroCommand("command_suggest_groups")
+  async handleSuggestGroups(client: Socket, _: SuggestGroupsCommand) {
+    await this.run(client, during("group", facilitator), async ({ room }) => {
+      if (room.isSuggesting) return;
+      room.isSuggesting = true;
+      try {
+        await this.emitRoomSync(room);
+        const groups = await this.similarCards.find(room.getFreeCards());
+        if (room.roomState === "group") room.suggestGroups(groups);
+      } finally {
+        room.isSuggesting = false;
+      }
+
+      // The search takes a moment, and the retro could end in the meantime.
+      if (!this.retroRooms.has(room.id)) return;
+      await this.emitRoomSync(room);
+      if (room.suggestions.length === 0) client.emit("event_no_suggestions");
+    });
+  }
+
+  @RetroCommand("command_clear_suggestions")
+  async handleClearSuggestions(client: Socket, _: ClearSuggestionsCommand) {
+    await this.changeRoom(client, facilitator, ({ room }) =>
+      room.clearSuggestions(),
+    );
+  }
+
+  @RetroCommand("command_accept_suggestion")
+  async handleAcceptSuggestion(
+    client: Socket,
+    { suggestionId }: AcceptSuggestionCommand,
+  ) {
+    await this.changeRoom(client, anyone, ({ room }) =>
+      room.acceptSuggestion(suggestionId),
+    );
+  }
+
+  @RetroCommand("command_reject_suggestion")
+  async handleRejectSuggestion(
+    client: Socket,
+    { suggestionId }: RejectSuggestionCommand,
+  ) {
+    await this.changeRoom(client, anyone, ({ room }) =>
+      room.rejectSuggestion(suggestionId),
+    );
+  }
+
+  @RetroCommand("command_add_card_to_suggestion")
+  async handleAddCardToSuggestion(
+    client: Socket,
+    { suggestionId, cardId }: AddCardToSuggestionCommand,
+  ) {
+    await this.changeRoom(client, anyone, ({ room }) =>
+      room.addCardToSuggestion(suggestionId, cardId),
+    );
   }
 
   // vote

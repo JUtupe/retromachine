@@ -77,6 +77,25 @@ export interface MoveCardToColumnCommand {
   cardId: string;
 }
 
+/** Looks for similar cards and puts them next to each other. */
+export type SuggestGroupsCommand = Record<string, never>;
+
+/** Takes back all suggestions; the joined topics stay. */
+export type ClearSuggestionsCommand = Record<string, never>;
+
+export interface AcceptSuggestionCommand {
+  suggestionId: string;
+}
+
+export interface RejectSuggestionCommand {
+  suggestionId: string;
+}
+
+export interface AddCardToSuggestionCommand {
+  suggestionId: string;
+  cardId: string;
+}
+
 export interface CreateTaskCommand {
   description: string;
   ownerId: string | null;
@@ -154,6 +173,11 @@ export interface RetroCommands {
   command_move_card_to_column: MoveCardToColumnCommand;
   command_change_slot_machine_visibility: ChangeSlotMachineVisibilityCommand;
   command_draw_slot_machine: DrawMachineCommand;
+  command_suggest_groups: SuggestGroupsCommand;
+  command_clear_suggestions: ClearSuggestionsCommand;
+  command_accept_suggestion: AcceptSuggestionCommand;
+  command_reject_suggestion: RejectSuggestionCommand;
+  command_add_card_to_suggestion: AddCardToSuggestionCommand;
 
   command_vote_on_card: AddCardVoteCommand;
   command_remove_vote_on_card: RemoveCardVoteCommand;

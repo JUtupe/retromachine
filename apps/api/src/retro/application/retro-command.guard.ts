@@ -115,6 +115,14 @@ const COMMAND_FIELDS: {
   },
   command_change_slot_machine_visibility: { isVisible: isBoolean },
   command_draw_slot_machine: {},
+  command_suggest_groups: {},
+  command_clear_suggestions: {},
+  command_accept_suggestion: { suggestionId: nonemptyString },
+  command_reject_suggestion: { suggestionId: nonemptyString },
+  command_add_card_to_suggestion: {
+    suggestionId: nonemptyString,
+    cardId: nonemptyString,
+  },
 
   command_vote_on_card: { parentCardId: nonemptyString },
   command_remove_vote_on_card: { parentCardId: nonemptyString },

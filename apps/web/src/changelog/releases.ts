@@ -11,6 +11,27 @@ export interface Release {
 // Newest first. Use stable major.minor.patch versions; see docs/changelog.md.
 export const releases: Release[] = [
   {
+    version: "1.37.0",
+    title: {
+      pl: "Podobne karty obok siebie",
+      en: "Similar cards side by side",
+    },
+    changes: [
+      {
+        pl: "Podczas grupowania prowadzący może kliknąć „Ułóż podobne” — karty, które wyglądają na ten sam temat, podjadą do siebie jedna po drugiej",
+        en: "During grouping the facilitator can press “Sort similar” — cards that look like the same topic move next to each other, one by one",
+      },
+      {
+        pl: "Nic nie łączy się samo. Każdy może połączyć podobne karty albo odrzucić propozycję, a kartę, która nie pasuje, wystarczy przeciągnąć obok",
+        en: "Nothing is combined on its own. Anyone can combine the similar cards or turn the suggestion down, and a card that does not fit can be dragged out",
+      },
+      {
+        pl: "Kartki porównuje nasz serwer, nie wysyłamy ich do żadnej zewnętrznej usługi",
+        en: "Our own server compares the cards, they are not sent to any other service",
+      },
+    ],
+  },
+  {
     version: "1.36.0",
     title: {
       pl: "Zaproszenia do zespołów",

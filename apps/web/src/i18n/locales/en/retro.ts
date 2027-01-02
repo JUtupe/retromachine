@@ -19,7 +19,8 @@ export const retro = {
     group: {
       name: "Grouping",
       you: "Combine cards about the same topic: drag one onto another.",
-      facilitator: "Can move everyone's cards and change the column order.",
+      facilitator:
+        "Can move everyone's cards and change the column order. “Sort similar” brings together cards that look like the same topic.",
       tip: "Drop a card next to the group to take it out.",
     },
     vote: {
@@ -115,6 +116,19 @@ export const retro = {
   },
   group: {
     hint: "Drag a card onto another one to combine them into one topic. Drop it next to the group to take it out. Hold Shift to spread a group out.",
+    suggestions: {
+      find: "Sort similar",
+      searching: "Searching…",
+      skip: "Skip animation",
+      clear: "Restore order",
+      none: "I can't see any similar cards here. You can combine them yourselves.",
+      count_one: "{{count}} similar",
+      count_other: "{{count}} similar",
+      accept: "Combine",
+      reject: "Not the same topic",
+      searchingHint: "Looking for similar cards…",
+      hint: "These cards look like the same topic. Combine them or turn the suggestion down. Drag out a card that does not fit.",
+    },
     topicCards_one: "Topic · {{count}} card",
     topicCards_other: "Topic · {{count}} cards",
   },

@@ -8,6 +8,7 @@ import { COUNTDOWN_MS, createWarmupState } from "../domain/model/warmup.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { ReactionRelay } from "./reaction.relay";
 import { RetroGateway } from "./retro.gateway";
+import { SimilarCardsFinder } from "./similar-cards.finder";
 import { WarmupRunner } from "./warmup.runner";
 
 jest.mock("../../prisma/prisma.service", () => ({ PrismaService: class {} }));
@@ -76,6 +77,7 @@ describe("retrospective restart recovery", () => {
       createAccessService() as any,
       new WarmupRunner(),
       new ReactionRelay(),
+      new SimilarCardsFinder(),
     );
     emit = jest.fn();
     gateway.server = { to: () => ({ emit }) } as any;
@@ -127,6 +129,7 @@ describe("retrospective restart recovery", () => {
       createAccessService() as any,
       new WarmupRunner(),
       new ReactionRelay(),
+      new SimilarCardsFinder(),
     );
     await restarted.restoreRooms();
     const restored = present(restarted["retroRooms"].get("retro"));
@@ -310,6 +313,7 @@ describe("RetroGateway column editing", () => {
       createAccessService() as any,
       new WarmupRunner(),
       new ReactionRelay(),
+      new SimilarCardsFinder(),
     );
     room = new RetroRoom("retro-id", "team-id", [
       createColumn("first"),
@@ -523,6 +527,7 @@ describe("RetroGateway action point authorization", () => {
       createAccessService() as any,
       new WarmupRunner(),
       new ReactionRelay(),
+      new SimilarCardsFinder(),
     );
     room = new RetroRoom("retro-id", "team-id", [createColumn("column-id")]);
     room.connectedUsers.set(client.id, {
@@ -627,6 +632,7 @@ describe("RetroGateway warmup", () => {
       createAccessService() as never,
       new WarmupRunner(),
       new ReactionRelay(),
+      new SimilarCardsFinder(),
     );
     emit = jest.fn();
     gateway.server = { to: () => ({ emit }) } as never;

@@ -3,6 +3,7 @@ import type { WarmupPlayer, WarmupState } from "../warmup/warmup";
 import type { Reaction, TeamReaction } from "./reactions";
 import type {
   Card,
+  CardSuggestion,
   RetroColumn,
   RetroTask,
   User,
@@ -54,6 +55,9 @@ export interface RoomSyncEvent {
   // group
   slotMachineVisible: boolean;
   highlightedUserId: string | null;
+  suggestions: CardSuggestion[];
+  /** True while the server looks for similar cards. */
+  isSuggesting: boolean;
 
   // vote
   maxVotes: number;
@@ -91,4 +95,6 @@ export interface RetroEvents {
   event_columns_reordered: ColumnsReorderedEvent;
   event_slot_machine_drawn: SlotMachineDrawnEvent;
   event_reactions: ReactionsEvent;
+  /** Only for the person who asked: no cards are similar enough. */
+  event_no_suggestions: void;
 }

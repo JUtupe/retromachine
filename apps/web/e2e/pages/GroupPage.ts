@@ -8,6 +8,32 @@ export class GroupPage extends RetroActivePage {
     super(page);
   }
 
+  /** The button of the facilitator; its name says what it will do now. */
+  get similarCardsButton(): Locator {
+    return this.page.getByTestId("similar-cards");
+  }
+
+  get suggestions(): Locator {
+    return this.page.getByTestId("suggestion");
+  }
+
+  /** Waits until all cards have come and the buttons work. */
+  async suggestGroups() {
+    await this.similarCardsButton.click();
+    await expect(this.similarCardsButton).toHaveAccessibleName(
+      "Przywróć kolejność",
+      { timeout: 15_000 },
+    );
+  }
+
+  async addToSuggestion(source: string) {
+    await dragTo({
+      page: this.page,
+      source: this.card(source),
+      target: this.suggestions.first(),
+    });
+  }
+
   card(text: string): Locator {
     return this.cardWithText(text);
   }

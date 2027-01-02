@@ -20,6 +20,10 @@ export const components = {
     tabs: "Kolumny",
     /** Stands in for a missing name. */
     numbered: "Kolumna {{number}}",
+    suggestions_one: "{{count}} propozycja połączenia kart",
+    suggestions_few: "{{count}} propozycje połączenia kart",
+    suggestions_many: "{{count}} propozycji połączenia kart",
+    suggestions_other: "{{count}} propozycji połączenia kart",
     addCard: "Dodaj kartę do kolumny {{name}}",
     addCardPlaceholder: "Zapisz obserwację…",
     someoneIsWriting: "ktoś pisze…",

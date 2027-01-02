@@ -16,7 +16,8 @@ export const retro = {
     group: {
       name: "Grupowanie",
       you: "Połącz karty o tym samym temacie: przeciągnij jedną na drugą.",
-      facilitator: "Może przestawiać karty całego zespołu i kolejność kolumn.",
+      facilitator:
+        "Może przestawiać karty całego zespołu i kolejność kolumn. Przyciskiem „Ułóż podobne” zbiera obok siebie karty, które wyglądają na ten sam temat.",
       tip: "Upuść kartę obok grupy, żeby ją z niej wyjąć.",
     },
     vote: {
@@ -117,6 +118,21 @@ export const retro = {
   },
   group: {
     hint: "Przeciągnij kartę na inną, żeby połączyć je w jeden temat. Upuść ją obok grupy, żeby ją wyjąć. Z wciśniętym Shift grupa się rozsuwa.",
+    suggestions: {
+      find: "Ułóż podobne",
+      searching: "Szukam…",
+      skip: "Pomiń animację",
+      clear: "Przywróć kolejność",
+      none: "Nie widzę tu podobnych kart. Możecie połączyć je sami.",
+      count_one: "{{count}} podobna",
+      count_few: "{{count}} podobne",
+      count_many: "{{count}} podobnych",
+      count_other: "{{count}} podobnej",
+      accept: "Połącz",
+      reject: "To nie ten sam temat",
+      searchingHint: "Szukam podobnych kart…",
+      hint: "Te karty wyglądają na ten sam temat. Połączcie je albo odrzućcie propozycję. Kartę, która nie pasuje, przeciągnijcie obok.",
+    },
     topicCards_one: "Temat · {{count}} karta",
     topicCards_few: "Temat · {{count}} karty",
     topicCards_many: "Temat · {{count}} kart",
