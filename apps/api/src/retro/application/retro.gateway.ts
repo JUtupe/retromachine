@@ -70,6 +70,7 @@ import {
   canOwnTask,
   rejectTaskCommand,
 } from "../../task/application/task-command";
+import { addTask } from "../../task/application/task-place";
 import { areCardsSecret, RetroRoom } from "../domain/model/retroRoom.object";
 import { RetroRoomPersistence } from "../domain/retro-room.persistence";
 import { ReactionRelay } from "./reaction.relay";
@@ -544,14 +545,12 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
         where: { team_id: room.teamId },
       });
       if (!board) return;
-      const task = await this.prismaService.task.create({
-        data: {
-          description,
-          owner_id: ownerId,
-          retro_id: room.id,
-          team_id: room.teamId,
-          column_id: board.default_column_id,
-        },
+      const { task } = await addTask(this.prismaService, {
+        description,
+        owner_id: ownerId,
+        retro_id: room.id,
+        team_id: room.teamId,
+        column_id: board.default_column_id,
       });
 
       room.addTask({ ...task, parentCardId: room.discussionCardId });

@@ -54,6 +54,7 @@ describe("team authorization through real Socket.IO gateways", () => {
     column_id: "column-a",
     owner_id: null,
     description: "Original",
+    order: 65536,
     created_at: new Date(),
     updated_at: new Date(),
   };
@@ -410,7 +411,6 @@ describe("team authorization through real Socket.IO gateways", () => {
     const rejected = once(foreign, "error");
     foreign.emit("command_update_task", {
       taskId: "task-a",
-      columnId: "column-b",
       ownerId: null,
       text: "Attack",
     });
@@ -420,7 +420,6 @@ describe("team authorization through real Socket.IO gateways", () => {
     const updated = once<{ text: string }>(own, "task_updated_event");
     own.emit("command_update_task", {
       taskId: "task-a",
-      columnId: "column-a",
       ownerId: null,
       text: "Allowed",
     });

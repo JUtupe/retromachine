@@ -62,6 +62,7 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
   return (
     <div
       ref={ref}
+      data-draggable-card-id={cardId}
       className={cn(
         "cursor-grab relative",
         // The first card of a group gets no style of its own: CardGroup fades

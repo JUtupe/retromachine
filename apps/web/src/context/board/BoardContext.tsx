@@ -1,11 +1,22 @@
 import type React from "react";
-import { createContext, useEffect, useRef, useState } from "react";
-import type { BoardCommands } from "shared/model/board/board.commands";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type {
+  BoardCommands,
+  TaskMoveCommand,
+} from "shared/model/board/board.commands";
 import type {
   ActiveBoardUser,
   BoardEvents,
 } from "shared/model/board/board.events";
 import type { BoardResponse } from "shared/model/board/board.response";
+import type { TaskPlace } from "shared/model/task/task.order";
 import type { TeamResponse } from "shared/model/team/team.response";
 import type { UserResponse } from "shared/model/user/user.response";
 import { trackEvent } from "@/analytics/analytics";
@@ -13,7 +24,13 @@ import { BoardService } from "@/api/Board.service";
 import { type AppSocket, connectSocket } from "@/api/socket";
 import { TeamService } from "@/api/Team.service";
 import { UserService } from "@/api/User.service";
+import {
+  applyMovedEvent,
+  applyOrders,
+  getShownTasks,
+} from "@/context/board/boardTasks";
 import { useAuthToken } from "@/hooks/useAuthToken";
+import { uuidv4 } from "@/lib/uuid";
 
 interface BoardContextParams {
   teamId: string;
@@ -29,7 +46,7 @@ interface BoardContext {
   team: TeamResponse | null;
   teamUsers: UserResponse[];
   activeUsers: ActiveBoardUser[];
-  moveTask: (taskId: string, targetColumnId: string) => void;
+  moveTask: (taskId: string, columnId: string, place: TaskPlace) => void;
   createTask: (
     taskId: string,
     text: string,
@@ -63,6 +80,9 @@ export const BoardContextProvider: React.FC<
 > = ({ children, teamId }) => {
   const socket = useRef<AppSocket<BoardEvents, BoardCommands>>(undefined);
   const [board, setBoard] = useState<BoardResponse | null>(null);
+  /** Sent to the API, which has not answered yet. */
+  const [pendingMoves, setPendingMoves] = useState<TaskMoveCommand[]>([]);
+  const wasConnected = useRef(false);
   const [team, setTeam] = useState<TeamResponse | null>(null);
   const [teamUsers, setTeamUsers] = useState<UserResponse[]>([]);
   const [activeUsers, setActiveUsers] = useState<ActiveBoardUser[]>([]);
@@ -90,16 +110,31 @@ export const BoardContextProvider: React.FC<
     );
     socket.current = createdSocket;
 
+    createdSocket.on("connect", () => {
+      // Nobody repeats the events that came in the meantime. Also those that
+      // confirm a move, so until then it stays where the user has put it.
+      if (wasConnected.current) {
+        BoardService.getBoard(teamId)
+          .then(setBoard)
+          .catch(console.log)
+          .finally(() => setPendingMoves([]));
+      }
+      wasConnected.current = true;
+    });
+
+    createdSocket.on("error", () => setPendingMoves([]));
+
     createdSocket.on("task_created_event", (event) => {
       setBoard((board) =>
         board
           ? {
               ...board,
               tasks: [
-                ...board.tasks,
+                ...applyOrders(board.tasks, event.orders),
                 {
                   id: event.taskId,
                   columnId: event.columnId,
+                  order: event.order,
                   ownerId: event.ownerId,
                   text: event.text,
                   createdAt: event.createdAt,
@@ -116,19 +151,30 @@ export const BoardContextProvider: React.FC<
         board
           ? {
               ...board,
-              tasks: board.tasks.map((task) => {
-                if (task.id === event.taskId) {
-                  task.columnId = event.columnId;
-                  task.ownerId = event.ownerId;
-                  task.text = event.text;
-                  task.createdAt = event.createdAt;
-                  task.updatedAt = event.updatedAt;
-                }
-
-                return task;
-              }),
+              tasks: board.tasks.map((task) =>
+                task.id === event.taskId
+                  ? {
+                      ...task,
+                      columnId: event.columnId,
+                      order: event.order,
+                      ownerId: event.ownerId,
+                      text: event.text,
+                      createdAt: event.createdAt,
+                      updatedAt: event.updatedAt,
+                    }
+                  : task,
+              ),
             }
           : null,
+      );
+    });
+
+    createdSocket.on("task_moved_event", (event) => {
+      setPendingMoves((moves) =>
+        moves.filter(({ moveId }) => moveId !== event.moveId),
+      );
+      setBoard((board) =>
+        board ? { ...board, tasks: applyMovedEvent(board.tasks, event) } : null,
       );
     });
 
@@ -153,13 +199,21 @@ export const BoardContextProvider: React.FC<
     };
   }, [teamId, authToken]);
 
-  const moveTask = (taskId: string, targetColumnId: string) => {
-    socket.current?.emit("command_update_task", {
-      taskId: taskId,
-      columnId: targetColumnId,
-    });
-    trackEvent("task_moved");
-  };
+  const shownBoard = useMemo(
+    () =>
+      board && { ...board, tasks: getShownTasks(board.tasks, pendingMoves) },
+    [board, pendingMoves],
+  );
+
+  const moveTask = useCallback(
+    (taskId: string, columnId: string, place: TaskPlace) => {
+      const move = { moveId: uuidv4(), taskId, columnId, ...place };
+      setPendingMoves((moves) => [...moves, move]);
+      socket.current?.emit("command_move_task", move);
+      trackEvent("task_moved");
+    },
+    [],
+  );
 
   const createTask = (
     taskId: string,
@@ -181,11 +235,18 @@ export const BoardContextProvider: React.FC<
     newOwnerId: string | null,
     text: string,
   ) => {
-    const task = board?.tasks.find((task) => task.id === taskId);
-    if (task) {
-      task.ownerId = newOwnerId;
-      task.text = text;
-    }
+    setBoard((board) =>
+      board
+        ? {
+            ...board,
+            tasks: board.tasks.map((task) =>
+              task.id === taskId
+                ? { ...task, ownerId: newOwnerId, text }
+                : task,
+            ),
+          }
+        : null,
+    );
 
     socket.current?.emit("command_update_task", {
       taskId: taskId,
@@ -204,7 +265,7 @@ export const BoardContextProvider: React.FC<
     <BoardContext.Provider
       value={{
         teamId: teamId,
-        board: board,
+        board: shownBoard,
         team: team,
         teamUsers: teamUsers,
         activeUsers: activeUsers,

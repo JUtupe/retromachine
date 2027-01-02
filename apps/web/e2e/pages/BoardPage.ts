@@ -71,6 +71,16 @@ export class BoardPage {
       .click();
   }
 
+  /** Drops a task right above another one, in any column. */
+  async moveTaskAbove(text: string, otherText: string) {
+    await dragTo({
+      page: this.page,
+      source: this.card(text),
+      target: this.card(otherText),
+      targetPosition: "top",
+    });
+  }
+
   /**
    * Drags a task into another column. Cards animate after updates, so the
    * drag is retried until the task shows up in the target column.

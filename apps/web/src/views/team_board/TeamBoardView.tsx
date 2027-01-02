@@ -1,5 +1,5 @@
-import dayjs from "dayjs";
-import { PlusIcon, TrashIcon } from "lucide-react";
+import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
+import { PlusIcon } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,14 +7,11 @@ import { useNavigate } from "react-router";
 import type { TaskResponse } from "shared/model/task/task.response";
 import {
   Card,
-  CardActions,
   CardAuthor,
   CardContent,
-  CardMetadataTooltip,
 } from "@/components/molecules/card/Card";
 import { Column } from "@/components/molecules/column/Column";
-import { ColumnCards } from "@/components/molecules/dragndrop/ColumnCards";
-import { DraggableCard } from "@/components/molecules/dragndrop/DraggableCard";
+import { SortableCards } from "@/components/molecules/dragndrop/SortableCards";
 import { EmptyState } from "@/components/molecules/empty_state/EmptyState";
 import { UserAvatar } from "@/components/molecules/user_avatar/UserAvatar";
 import Navbar from "@/components/organisms/navbar/Navbar";
@@ -30,6 +27,13 @@ import { useBoard } from "@/context/board/BoardContext.hook";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useTeamRole } from "@/hooks/useTeamRole";
 import { uuidv4 } from "@/lib/uuid";
+import { TaskCard } from "@/views/team_board/TaskCard";
+
+type NewTask = Pick<TaskResponse, "id" | "text" | "columnId" | "ownerId">;
+
+/** Scrolls the board while a card is held near its edge. */
+const scrollOnDrag = (element: HTMLElement | null) =>
+  element ? autoScrollForElements({ element }) : undefined;
 
 export const TeamBoardView: React.FC = () => {
   const { t } = useTranslation(["board", "common"]);
@@ -45,7 +49,7 @@ export const TeamBoardView: React.FC = () => {
     filters,
     setFilters,
   } = useBoard();
-  const [creatingTask, setCreatingTask] = useState<TaskResponse>();
+  const [creatingTask, setCreatingTask] = useState<NewTask>();
   const { user } = useUser();
   const { isOwner } = useTeamRole(teamId);
   const navigate = useNavigate();
@@ -69,8 +73,6 @@ export const TeamBoardView: React.FC = () => {
       text: "",
       columnId: columnId,
       ownerId: user?.id,
-      createdAt: dayjs().toDate(),
-      updatedAt: dayjs().toDate(),
     });
   };
 
@@ -93,6 +95,12 @@ export const TeamBoardView: React.FC = () => {
     );
     setCreatingTask(undefined);
   };
+
+  const isMine = (taskId: string) =>
+    board.tasks.find(({ id }) => id === taskId)?.ownerId === user.id;
+  // The filter shows own tasks above the others, wherever they are dropped.
+  const canBeNeighbours = (taskId: string, draggedTaskId: string) =>
+    !filters.showOnlyMyTasks || isMine(taskId) === isMine(draggedTaskId);
 
   return (
     <>
@@ -162,6 +170,7 @@ export const TeamBoardView: React.FC = () => {
       />
 
       <div
+        ref={scrollOnDrag}
         className={
           "grid grid-flow-col [grid-auto-columns:minmax(300px,1fr)] h-full scrollbar"
         }
@@ -186,9 +195,15 @@ export const TeamBoardView: React.FC = () => {
                 </Button>
               }
             >
-              <ColumnCards
+              <SortableCards
                 columnId={column.id}
-                onCardDropped={(action) => moveTask(action.cardId, column.id)}
+                canBeNeighbours={canBeNeighbours}
+                onCardDropped={({ cardId, previousCardId, nextCardId }) =>
+                  moveTask(cardId, column.id, {
+                    previousTaskId: previousCardId,
+                    nextTaskId: nextCardId,
+                  })
+                }
               >
                 {columnIndex === 0 &&
                   board.tasks.length === 0 &&
@@ -255,76 +270,22 @@ export const TeamBoardView: React.FC = () => {
 
                     return 0;
                   })
-                  .map((task) => {
-                    const owner = teamUsers.find(
-                      (user) => user.id === task.ownerId,
-                    );
-                    const author = owner && {
-                      avatar: owner.avatar_link,
-                      name: owner.nick,
-                      id: owner.id,
-                    };
-
-                    return (
-                      <DraggableCard
-                        key={task.id}
-                        parentCardId={null}
-                        cardId={task.id}
-                        columnId={column.id}
-                        previewCards={[
-                          { id: task.id, text: task.text, author },
-                        ]}
-                        changeOpacityOnDrag
-                        className={
-                          filters.showOnlyMyTasks && task.ownerId !== user.id
-                            ? "opacity-30"
-                            : ""
-                        }
-                      >
-                        <Card id={task.id}>
-                          <CardContent
-                            text={task.text}
-                            editable
-                            onSave={(text: string) =>
-                              updateTask(task.id, author?.id ?? null, text)
-                            }
-                          />
-                          <CardAuthor
-                            author={author}
-                            teamUsers={teamUsers.map((user) => ({
-                              id: user.id,
-                              name: user.nick,
-                              avatar: user.avatar_link,
-                            }))}
-                            editable
-                            onUserChange={(ownerId: string | null) =>
-                              updateTask(task.id, ownerId, task.text)
-                            }
-                          />
-                          <CardActions>
-                            <Button
-                              size={"icon"}
-                              variant={"destructive"}
-                              className={
-                                "transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-focus-within/card:opacity-100"
-                              }
-                              aria-label={t("deleteTask")}
-                              data-testid="card-delete"
-                              onClick={() => deleteTask(task.id)}
-                            >
-                              <TrashIcon className={"size-4"} />
-                            </Button>
-
-                            <CardMetadataTooltip
-                              createdAt={task.createdAt}
-                              updatedAt={task.updatedAt}
-                            />
-                          </CardActions>
-                        </Card>
-                      </DraggableCard>
-                    );
-                  })}
-              </ColumnCards>
+                  .map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      columnId={column.id}
+                      teamUsers={teamUsers}
+                      dimmed={
+                        filters.showOnlyMyTasks && task.ownerId !== user.id
+                      }
+                      onUpdate={(ownerId, text) =>
+                        updateTask(task.id, ownerId, text)
+                      }
+                      onDelete={() => deleteTask(task.id)}
+                    />
+                  ))}
+              </SortableCards>
             </Column>
           ))}
       </div>

@@ -8,7 +8,7 @@ import { JwtGuard } from "../../auth/jwt/jwt.guard";
 import { User } from "../../auth/jwt/jwtuser.decorator";
 import { PrismaService } from "../../prisma/prisma.service";
 import { toTaskResponse } from "../../task/application/task.converter";
-import { TASK_ORDER } from "../../task/application/task.order";
+import { BOARD_TASK_ORDER } from "../../task/application/task.order";
 import { BoardService } from "../board.service";
 
 @Controller("teams")
@@ -61,7 +61,7 @@ export class BoardController {
           },
         },
         BoardColumns: { orderBy: [{ order: "asc" }, { id: "asc" }] },
-        Tasks: { orderBy: TASK_ORDER },
+        Tasks: { orderBy: BOARD_TASK_ORDER },
       },
     });
     const ability = this.abilityFactory.create(user);
