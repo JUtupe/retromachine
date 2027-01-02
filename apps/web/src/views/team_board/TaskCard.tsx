@@ -50,7 +50,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         previewCards={[{ id: task.id, text: task.text, author }]}
         className={dimmed ? "opacity-30" : ""}
       >
-        <Card id={task.id}>
+        <Card id={task.id} animatesMoves={false}>
           <CardContent
             text={task.text}
             editable

@@ -136,7 +136,7 @@ export const GroupView: React.FC = () => {
                                 previewCards={index === 0 ? topicCards : [card]}
                                 className={cn(index === 0 ? "mt-0" : "-mt-20")}
                               >
-                                <Card id={card.id}>
+                                <Card id={card.id} animatesMoves={false}>
                                   <CardContent text={card.text} />
                                   <CardAuthor author={card.author} />
                                 </Card>

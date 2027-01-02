@@ -112,6 +112,33 @@ test.describe("group", () => {
     await expect(member.cardsInColumn(0)).toContainText(expected);
   });
 
+  test("leaves a card where it was dropped", async ({ firstUser }) => {
+    const card = owner.card("Owner card");
+    const from = await card.boundingBox();
+    const afterDrop = firstUser.page.evaluate(
+      () =>
+        new Promise<number | undefined>((resolve) => {
+          const getLeft = () =>
+            Array.from(document.querySelectorAll('[data-testid="card"]'))
+              .find((element) => element.textContent?.includes("Owner card"))
+              ?.getBoundingClientRect().left;
+          window.addEventListener("drop", () =>
+            window.setTimeout(() => resolve(getLeft()), 100),
+          );
+        }),
+    );
+    await owner.dropInColumn("Owner card", 1);
+    // Not on its way from the old column.
+    const left = await afterDrop;
+    await expect(
+      owner.cardsInColumn(1).filter({ hasText: "Owner card" }),
+    ).toHaveCount(1);
+    await expect
+      .poll(async () => (await card.boundingBox())?.x)
+      .toBeCloseTo(left ?? 0, 0);
+    expect(left).toBeGreaterThan(from?.x ?? 0);
+  });
+
   test("moves a whole group to another column", async () => {
     await owner.mergeCard("Member card", "Owner card");
     await expect(

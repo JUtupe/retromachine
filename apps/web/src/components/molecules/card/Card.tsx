@@ -17,6 +17,11 @@ export interface CardProps {
   children: React.ReactNode;
   positioningBackgroundEnabled?: boolean;
   saveOnDismiss?: boolean;
+  /**
+   * Goes to a new place by itself. Not for a card in `SortableCards`, which has
+   * to stay where it was dropped.
+   */
+  animatesMoves?: boolean;
 }
 
 const CardInner: React.FC<CardProps> = ({
@@ -26,6 +31,7 @@ const CardInner: React.FC<CardProps> = ({
   children,
   positioningBackgroundEnabled = true,
   saveOnDismiss = true,
+  animatesMoves = true,
 }) => {
   const { t } = useTranslation("components");
   const {
@@ -93,10 +99,10 @@ const CardInner: React.FC<CardProps> = ({
     >
       <LazyMotion features={domAnimation}>
         <m.div
-          layout
+          layout={animatesMoves}
           key={id}
           style={style}
-          layoutId={id}
+          layoutId={animatesMoves ? id : undefined}
           data-testid="card"
           data-card-id={id}
           className={cn(
