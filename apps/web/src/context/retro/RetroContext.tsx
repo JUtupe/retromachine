@@ -63,6 +63,12 @@ export const RetroContextProvider: React.FC<
   const authToken = useAuthToken();
   const { recentMoves, addMove } = useRecentMoves(user?.id);
   const navigate = useNavigate();
+  // It is another function after every change of the address, so also of the
+  // stage: as a dependency of the connection it would open a new one each time.
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
 
   const timeOffset = useRef<number>(0);
   const socket = useRef<AppSocket<RetroEvents, RetroCommands>>(undefined);
@@ -244,7 +250,7 @@ export const RetroContextProvider: React.FC<
       // Everyone in the room gets this event; count the retro only once.
       if (endedRetro.current) trackEvent("retro_ended", endedRetro.current);
       endedRetro.current = null;
-      navigate(`/retro/${retroId}/summary`);
+      navigateRef.current(`/retro/${retroId}/summary`);
     });
 
     return () => {
@@ -254,7 +260,6 @@ export const RetroContextProvider: React.FC<
   }, [
     retroId,
     user?.id,
-    navigate,
     handleTimerChanged,
     fetchTeamUsers,
     authToken,

@@ -143,6 +143,31 @@ test.describe("group", () => {
     expect(left).toBeGreaterThan(from?.x ?? 0);
   });
 
+  test("keeps one connection through the stages", async ({
+    firstUser,
+    secondUser,
+  }) => {
+    // Without one a person is gone for a moment: left out of a warmup game,
+    // not counted, and what they do is lost.
+    const opened: string[] = [];
+    for (const { page } of [firstUser, secondUser]) {
+      page.on("websocket", (socket) => {
+        if (socket.url().includes("retro_id=")) opened.push(page.url());
+      });
+    }
+    for (const stage of ["vote", "discuss"] as const) {
+      await owner.gotoStage(stage);
+      await expect(secondUser.page).toHaveURL(new RegExp(`/${stage}$`));
+    }
+    // The command goes through the connection from before the stages.
+    await owner.readyButtonLocator.click();
+    await expect(member.readyProgressLocator).toHaveAttribute(
+      "aria-valuenow",
+      "50",
+    );
+    expect(opened).toEqual([]);
+  });
+
   test("moves a whole group to another column", async () => {
     await owner.mergeCard("Member card", "Owner card");
     await expect(
