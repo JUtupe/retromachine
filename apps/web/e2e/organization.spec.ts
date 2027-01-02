@@ -80,6 +80,47 @@ test("changes the name of the organization", async ({ firstUser }) => {
   await expect(organization.nameLocator).toHaveValue("Nordwind");
 });
 
+test("shows an SVG logo of the organization as a picture", async ({
+  firstUser,
+  secondUser,
+}) => {
+  await postOrganization(firstUser);
+  const team = await postTeam(firstUser);
+  const organization = new OrganizationPage(firstUser.page);
+  await organization.goto();
+  await expect(organization.nameLocator).toBeVisible();
+  await expect(organization.logoLocator).toHaveCount(0);
+
+  await organization.pickLogo("broken.svg", "image/svg+xml", "not a picture");
+  await expect(
+    firstUser.page.getByText("Nie udało się odczytać obrazka"),
+  ).toBeVisible();
+
+  await organization.pickLogo(
+    "logo.svg",
+    "image/svg+xml",
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10" fill="teal"/></svg>',
+  );
+  await expect(firstUser.page.getByText("Logo zapisano")).toBeVisible();
+  // The size proves that the browser has loaded the picture from the API.
+  const getSize = () =>
+    organization.logoLocator.evaluate((image: HTMLImageElement) => [
+      image.naturalWidth,
+      image.naturalHeight,
+    ]);
+  await expect.poll(getSize).toEqual([256, 128]);
+
+  await secondUser.page.goto(`/invitation/${getInviteKey(team)}`);
+  await expect(
+    secondUser.page.locator(
+      '[data-slot="avatar-image"][src*="organization-logos"]',
+    ),
+  ).toBeVisible();
+
+  await organization.removeLogo();
+  await expect(organization.logoLocator).toHaveCount(0);
+});
+
 test("moving a team takes its members to the organization", async ({
   firstUser,
   secondUser,

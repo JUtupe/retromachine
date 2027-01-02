@@ -29,6 +29,7 @@ import { useUser } from "@/context/user/UserContext.hook";
 import { useLeaveOrganization } from "@/hooks/useLeaveOrganization";
 import { i18n } from "@/i18n";
 import { showError } from "@/lib/showError";
+import { OrganizationLogoField } from "@/views/organization/components/OrganizationLogoField";
 import { OrganizationMembers } from "@/views/organization/components/OrganizationMembers";
 import { OrganizationTeams } from "@/views/organization/components/OrganizationTeams";
 
@@ -104,6 +105,11 @@ const OrganizationSettings: React.FC<OrganizationSettingsProps> = ({
 
   return (
     <>
+      <OrganizationLogoField
+        organization={organization}
+        onChanged={refreshUser}
+      />
+
       <OrganizationForm
         organization={organization}
         submitLabel={t("common:save")}

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
 import { RetroService } from "@/api/Retro.service";
 import { TeamService } from "@/api/Team.service";
+import { OrganizationLogo } from "@/components/molecules/organization_logo/OrganizationLogo";
 import { AnimatedBackground } from "@/components/organisms/animated_background/AnimatedBackground";
 import Navbar from "@/components/organisms/navbar/Navbar";
 import { Button } from "@/components/ui/button";
@@ -99,6 +100,13 @@ export const InviteView: React.FC = () => {
               <span className={"text-muted-foreground"}>
                 {t("common:loading")}
               </span>
+            )}
+            {team?.organization_name && (
+              <OrganizationLogo
+                name={team.organization_name}
+                logoId={team.organization_logo_id}
+                className={"size-16 text-2xl"}
+              />
             )}
             {team && isBlocked && (
               <>

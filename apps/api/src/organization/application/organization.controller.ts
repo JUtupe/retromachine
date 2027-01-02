@@ -1,5 +1,6 @@
 import { ForbiddenError, subject } from "@casl/ability";
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -9,10 +10,14 @@ import {
   Param,
   Post,
   Put,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import type { Organization } from "generated/prisma/client";
+import { MAX_LOGO_BYTES } from "shared/model/organization/organization.logo";
 import {
   OrganizationMemberRequest,
   OrganizationRequest,
@@ -31,6 +36,7 @@ import { SENSITIVE_THROTTLE } from "../../security/http-throttler.guard";
 import { toUserInTeamResponse } from "../../user/application/user.converter";
 import { OrganizationService } from "../organization.service";
 import { isOrganizationCreationEnabled } from "../organization-creation";
+import { isLogoPng } from "../organization-logo";
 import { toOrganizationResponse } from "./organization.converter";
 
 @UseGuards(JwtGuard)
@@ -72,6 +78,34 @@ export class OrganizationController {
   async delete(@User() user: JWTUser, @Param("id") id: string): Promise<void> {
     await this.getPermitted(user, id, "delete");
     await this.organizations.delete(id);
+  }
+
+  @Throttle(SENSITIVE_THROTTLE)
+  @Put(":id/logo")
+  @HttpCode(204)
+  @UseInterceptors(
+    FileInterceptor("logo", { limits: { files: 1, fileSize: MAX_LOGO_BYTES } }),
+  )
+  async setLogo(
+    @User() user: JWTUser,
+    @Param("id") id: string,
+    @UploadedFile() file?: { buffer: Buffer },
+  ): Promise<void> {
+    await this.getPermitted(user, id, "update");
+    if (!file || !isLogoPng(file.buffer)) {
+      throw new BadRequestException("The logo must be a small PNG");
+    }
+    await this.organizations.setLogo(id, file.buffer);
+  }
+
+  @Delete(":id/logo")
+  @HttpCode(204)
+  async removeLogo(
+    @User() user: JWTUser,
+    @Param("id") id: string,
+  ): Promise<void> {
+    await this.getPermitted(user, id, "update");
+    await this.organizations.removeLogo(id);
   }
 
   @Get(":id/members")

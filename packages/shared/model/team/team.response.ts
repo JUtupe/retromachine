@@ -11,4 +11,5 @@ export interface TeamResponse {
 export interface InvitedTeamResponse extends TeamResponse {
   /** Joining the team joins this organization as well. */
   organization_name: string | null;
+  organization_logo_id: string | null;
 }

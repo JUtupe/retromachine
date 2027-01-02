@@ -2,6 +2,7 @@ import { MailOpenIcon } from "lucide-react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import type { ReceivedInviteResponse } from "shared/model/invite/Invite.response";
+import { OrganizationLogo } from "@/components/molecules/organization_logo/OrganizationLogo";
 import { Button } from "@/components/ui/button";
 
 interface ReceivedInviteCardProps {
@@ -28,7 +29,14 @@ export const ReceivedInviteCard: React.FC<ReceivedInviteCardProps> = ({
         "flex w-full flex-col gap-3 rounded-xl border-2 border-accent bg-card p-4 shadow-md sm:flex-row sm:items-center sm:p-5"
       }
     >
-      <MailOpenIcon aria-hidden className={"size-6 shrink-0 max-sm:hidden"} />
+      {invite.organization_name ? (
+        <OrganizationLogo
+          name={invite.organization_name}
+          logoId={invite.organization_logo_id}
+        />
+      ) : (
+        <MailOpenIcon aria-hidden className={"size-6 shrink-0 max-sm:hidden"} />
+      )}
 
       <div className={"min-w-0 grow"}>
         <p className={"m-0 text-lg font-semibold wrap-anywhere"}>{name}</p>

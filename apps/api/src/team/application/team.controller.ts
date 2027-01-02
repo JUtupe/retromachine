@@ -32,6 +32,7 @@ import { JWTUser } from "src/auth/jwt/JWTUser";
 import { JwtGuard } from "src/auth/jwt/jwt.guard";
 import { User } from "src/auth/jwt/jwtuser.decorator";
 import { AuthAbilityFactory } from "../../auth/auth.ability";
+import { withLogoId } from "../../organization/organization-logo";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SENSITIVE_THROTTLE } from "../../security/http-throttler.guard";
 import { TeamService } from "../team.service";
@@ -203,7 +204,7 @@ export class TeamController {
       where: {
         invite_key: queryParams.invite_key,
       },
-      include: { Organization: true },
+      include: { Organization: { include: withLogoId } },
     });
 
     const isUserInTeam = user.teams.some((t) => t.id === team.id);
@@ -214,6 +215,7 @@ export class TeamController {
     return {
       ...(await toTeamResponse(team)),
       organization_name: team.Organization?.name ?? null,
+      organization_logo_id: team.Organization?.Logo?.id ?? null,
     };
   }
 

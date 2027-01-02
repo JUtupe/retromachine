@@ -19,6 +19,7 @@ import { JWTUser } from "src/auth/jwt/JWTUser";
 import { JwtGuard } from "src/auth/jwt/jwt.guard";
 import { User } from "src/auth/jwt/jwtuser.decorator";
 import { AuthAbilityFactory } from "../auth/auth.ability";
+import { withLogoId } from "../organization/organization-logo";
 import { PrismaService } from "../prisma/prisma.service";
 import { TeamService } from "../team/team.service";
 import {
@@ -75,7 +76,7 @@ export class InvitesController {
         email: user.email,
       },
       include: {
-        Team: { include: { Organization: true } },
+        Team: { include: { Organization: { include: withLogoId } } },
         User: true,
       },
       orderBy: [{ created_at: "asc" }, { id: "asc" }],

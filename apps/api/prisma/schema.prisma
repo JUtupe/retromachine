@@ -20,6 +20,18 @@ model Organization {
 
   Users User[]
   Teams Team[]
+  Logo  OrganizationLogo?
+}
+
+/// Apart from Organization, so that reading organizations never loads images.
+model OrganizationLogo {
+  /// New for every image: it is the public address, which browsers keep forever.
+  id              String @id @default(uuid())
+  organization_id String @unique
+  /// A small PNG, see packages/shared/model/organization/organization.logo.ts.
+  image           Bytes
+
+  Organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 }
 
 model Team {

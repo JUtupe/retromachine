@@ -30,6 +30,17 @@ export const organization = {
     saved: "Zmiany zapisano",
     loadError: "Nie udało się wczytać członków i zespołów organizacji",
   },
+  logo: {
+    title: "Logo",
+    hint: "PNG, JPG, WebP lub SVG, najlepiej kwadratowe. Zobaczą je członkowie organizacji i zaproszone osoby.",
+    add: "Dodaj logo",
+    change: "Zmień logo",
+    remove: "Usuń logo",
+    saved: "Logo zapisano",
+    removed: "Logo usunięto",
+    unreadable: "Nie udało się odczytać obrazka. Wybierz inny plik.",
+    saveError: "Nie udało się zapisać logo",
+  },
   members: {
     title: "Członkowie ({{count}})",
     you: "{{name}} (Ty)",

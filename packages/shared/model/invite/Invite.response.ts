@@ -13,5 +13,6 @@ export interface ReceivedInviteResponse {
   team_name: string;
   /** Joining the team also means joining its organization. */
   organization_name: string | null;
+  organization_logo_id: string | null;
   invited_by: string | null;
 }

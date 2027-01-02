@@ -33,6 +33,17 @@ export const organization = {
     saved: "Changes saved",
     loadError: "The members and teams of the organization could not be loaded",
   },
+  logo: {
+    title: "Logo",
+    hint: "PNG, JPG, WebP or SVG, preferably square. Members of the organization and invited people see it.",
+    add: "Add a logo",
+    change: "Change the logo",
+    remove: "Remove the logo",
+    saved: "Logo saved",
+    removed: "Logo removed",
+    unreadable: "The image could not be read. Pick another file.",
+    saveError: "The logo could not be saved",
+  },
   members: {
     title: "Members ({{count}})",
     you: "{{name}} (you)",

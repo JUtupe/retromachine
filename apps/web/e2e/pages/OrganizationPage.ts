@@ -7,6 +7,8 @@ export class OrganizationPage {
   readonly slugLocator: Locator;
   readonly slugErrorLocator: Locator;
   readonly moveConflictLocator: Locator;
+  /** In the bar at the top of every page. */
+  readonly logoLocator: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -14,6 +16,7 @@ export class OrganizationPage {
     this.slugLocator = page.getByTestId("organization-slug");
     this.slugErrorLocator = page.getByTestId("organization-slug-error");
     this.moveConflictLocator = page.getByTestId("move-team-conflict");
+    this.logoLocator = page.getByTestId("navbar-organization-logo");
   }
 
   async goto() {
@@ -26,6 +29,16 @@ export class OrganizationPage {
 
   async save() {
     await this.page.getByTestId("save-organization").click();
+  }
+
+  async pickLogo(name: string, mimeType: string, content: string) {
+    await this.page
+      .getByTestId("organization-logo-input")
+      .setInputFiles({ name, mimeType, buffer: Buffer.from(content) });
+  }
+
+  async removeLogo() {
+    await this.page.getByTestId("remove-organization-logo").click();
   }
 
   member(email: string) {
