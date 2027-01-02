@@ -95,8 +95,12 @@ test.describe("group", () => {
     firstUser,
     secondUser,
   }) => {
-    await owner.moveCardAbove("Member card", "Owner second");
-    const expected = ["Owner card", "Member card", "Owner second"];
+    // The newest card is at the top.
+    const before = ["Member card", "Owner second", "Owner card"];
+    await expect(owner.cardsInColumn(0)).toContainText(before);
+
+    await owner.moveCardAbove("Owner card", "Owner second");
+    const expected = ["Member card", "Owner card", "Owner second"];
     for (const view of [owner, member]) {
       await expect(view.cardsInColumn(0)).toContainText(expected);
     }
