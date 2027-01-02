@@ -15,6 +15,7 @@ interface DraggableCardProps {
   parentCardId: string | null;
   cardId: string;
   columnId: string;
+  suggestionId?: string;
   /** The cards that move: the whole group for its first card, else just this one. */
   previewCards: DragPreviewCard[];
   children?: React.ReactNode;
@@ -26,6 +27,7 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
   parentCardId,
   cardId,
   columnId,
+  suggestionId,
   previewCards,
   className,
   changeOpacityOnDrag = false,
@@ -34,6 +36,7 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
   const [dragging, setDragging] = useState<boolean>(false);
 
   const { playAudio } = useAudio();
+  const leadsTopic = previewCards.length > 1;
   const { onGenerateDragPreview, dragPreview } =
     useCardDragPreview(previewCards);
 
@@ -53,11 +56,20 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
           setDragging(false);
           playAudio(dropCardAudio).then();
         },
-        getInitialData: () => getCard({ cardId, columnId, parentCardId }),
+        getInitialData: () =>
+          getCard({ cardId, columnId, parentCardId, suggestionId, leadsTopic }),
         onGenerateDragPreview,
       }),
     );
-  }, [playAudio, cardId, columnId, parentCardId, onGenerateDragPreview]);
+  }, [
+    playAudio,
+    cardId,
+    columnId,
+    parentCardId,
+    suggestionId,
+    leadsTopic,
+    onGenerateDragPreview,
+  ]);
 
   return (
     <div

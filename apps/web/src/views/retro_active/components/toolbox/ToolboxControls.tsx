@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { useRetro } from "@/context/retro/RetroContext.hook";
 import useClickOutside from "@/hooks/useClickOutside";
+import { ToolboxSimilarCards } from "./ToolboxSimilarCards";
 
 type RetroActions = ReturnType<typeof useRetro>;
 type NavigationProps = Pick<
@@ -240,6 +241,8 @@ export function ToolboxSecondaryAction({
         setMaxVotesAmount={setMaxVotesAmount}
       />
     );
+  } else if (roomState === "group" && isAdmin) {
+    return <ToolboxSimilarCards />;
   }
   return null;
 }

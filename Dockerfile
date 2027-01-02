@@ -30,9 +30,19 @@ RUN npm ci --omit=dev --workspace=api
 FROM manifests AS web-dependencies
 RUN npm ci --omit=dev --workspace=web
 
+# Finds similar cards, see docs/similar-cards.md.
+FROM scratch AS similarity-model
+ARG MODEL=https://huggingface.co/hotchpotch/bekko-embedding-v1-a25m/resolve/44f0b8af0f487acd0ccf1a7cb7ae7a29a6dfc09c
+ADD --chmod=644 --checksum=sha256:d676a3d4f769e63de4bf6778068761eced1721f29b1b6909e94b3f9544e2edd3 ${MODEL}/onnx/model.onnx /
+ADD --chmod=644 --checksum=sha256:8bd47075711f75a143d1b78e01a41cc65c1c591b00d3cfeffc23db07adce1392 ${MODEL}/tokenizer.json /
+ADD --chmod=644 --checksum=sha256:2ee40d1066ac855e1ea38ac422dbe1f3ddf84c9d415e79272adce569668f3de4 ${MODEL}/tokenizer_config.json /
+
 # The images keep the layout of the repository: each app has some packages in
 # its own node_modules, in other versions than the ones in the root.
 FROM base AS retro-api
+
+COPY --from=similarity-model / /similarity-model/
+ENV SIMILARITY_MODEL_DIR=/similarity-model
 
 # Prisma may write engine files under node_modules during `migrate deploy`,
 # so the runtime user must own the copied files.

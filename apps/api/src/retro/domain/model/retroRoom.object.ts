@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { User as DBUser, Task } from "generated/prisma/client";
 import { RoomState, RoomSyncEvent } from "shared/model/retro/retro.events";
 import type { RetroPerson } from "shared/model/retro/retro.response";
 import {
   Card,
+  CardSuggestion,
   RetroColumn,
   User,
   Vote,
@@ -52,6 +54,8 @@ export interface RetroRoomSnapshotV1 {
   attendance?: { userIds: string[]; isComplete: boolean };
   /** Names and avatars from the end of the retro. Missing until it is over. */
   people?: RetroPerson[];
+  /** Missing in rooms saved before the app suggested groups. */
+  suggestions?: CardSuggestion[];
 }
 
 export type RetroRoomSnapshot = RetroRoomSnapshotV1;
@@ -98,6 +102,9 @@ export class RetroRoom {
   userIdsQueue: Set<string> = new Set();
   highlightedUserId: string | null = null;
   maxVotes = 3;
+  suggestions: CardSuggestion[] = [];
+  /** Not saved: a search does not survive a restart. */
+  isSuggesting = false;
 
   // vote
   votes: Vote[] = [];
@@ -183,6 +190,7 @@ export class RetroRoom {
         isComplete: this.isAttendanceComplete,
       },
       people: this.people,
+      suggestions: this.suggestions,
     };
   }
 
@@ -208,6 +216,7 @@ export class RetroRoom {
     room.maxVotes = snapshot.maxVotes;
     room.votes = snapshot.votes;
     room.discussionCardId = snapshot.discussionCardId;
+    room.suggestions = snapshot.suggestions ?? [];
     room.tasks = snapshot.tasks.map((task) => ({
       ...task,
       created_at: new Date(task.created_at),
@@ -243,6 +252,8 @@ export class RetroRoom {
       discussionCardId: this.discussionCardId,
       slotMachineVisible: this.slotMachineVisible,
       highlightedUserId: this.highlightedUserId,
+      suggestions: this.suggestions,
+      isSuggesting: this.isSuggesting,
       tasks: this.tasks.map((task) => {
         return {
           id: task.id,
@@ -393,6 +404,72 @@ export class RetroRoom {
 
     card.parentCardId = parentCardId;
     card.columnId = parentCard.columnId;
+    this.pruneSuggestions();
+    return true;
+  }
+
+  /** Cards that are not in any topic yet. */
+  getFreeCards(): Card[] {
+    return getTopics(this.cards).flatMap(({ cards }) =>
+      cards.length === 1 ? cards : [],
+    );
+  }
+
+  /**
+   * Replaces the suggestions. The cards could have changed since they were
+   * compared, so only those that still fit together are suggested.
+   */
+  suggestGroups(groups: string[][]) {
+    const freeCards = this.getFreeCards();
+    this.suggestions = groups.flatMap((ids) => {
+      const cards = freeCards.filter((card) => ids.includes(card.id));
+      const cardIds = cards
+        .filter((card) => card.columnId === cards[0].columnId)
+        .map((card) => card.id);
+      return cardIds.length > 1 ? [{ id: randomUUID(), cardIds }] : [];
+    });
+  }
+
+  clearSuggestions(): boolean {
+    if (this.suggestions.length === 0) return false;
+    this.suggestions = [];
+    return true;
+  }
+
+  rejectSuggestion(suggestionId: string): boolean {
+    const suggestion = this.findSuggestion(suggestionId);
+    if (!suggestion) return false;
+    this.suggestions = this.suggestions.filter((it) => it !== suggestion);
+    return true;
+  }
+
+  acceptSuggestion(suggestionId: string): boolean {
+    const suggestion = this.findSuggestion(suggestionId);
+    if (!suggestion) return false;
+    const [leaderId, ...cardIds] = suggestion.cardIds;
+    for (const cardId of cardIds) this.addCardToCard(leaderId, cardId);
+    return true;
+  }
+
+  /** Topics cannot be added, only single cards, also those from a topic. */
+  addCardToSuggestion(suggestionId: string, cardId: string): boolean {
+    const suggestion = this.findSuggestion(suggestionId);
+    const card = this.cards.find((it) => it.id === cardId);
+    const first = this.cards.find((it) => it.id === suggestion?.cardIds[0]);
+    if (
+      !suggestion ||
+      !card ||
+      !first ||
+      suggestion.cardIds.includes(cardId) ||
+      this.cards.some((it) => it.parentCardId === cardId)
+    ) {
+      return false;
+    }
+
+    this.takeOutOfSuggestions(cardId);
+    card.parentCardId = null;
+    card.columnId = first.columnId;
+    suggestion.cardIds.push(cardId);
     return true;
   }
 
@@ -434,6 +511,7 @@ export class RetroRoom {
     }
 
     card.parentCardId = null;
+    this.takeOutOfSuggestions(cardId);
     return true;
   }
 
@@ -464,6 +542,7 @@ export class RetroRoom {
     }
     if (roomState !== "group") {
       this.slotMachineVisible = false;
+      this.suggestions = [];
     }
   }
 
@@ -493,6 +572,7 @@ export class RetroRoom {
   /** The rest of the topic stays together and keeps its votes and tasks. */
   private removeCard(removed: Card) {
     this.cards = this.cards.filter((card) => card !== removed);
+    this.takeOutOfSuggestions(removed.id);
 
     const followers = this.cards.filter(
       (card) => card.parentCardId === removed.id,
@@ -512,6 +592,28 @@ export class RetroRoom {
       if (item.parentCardId === removed.id) item.parentCardId = leaderId;
     }
     if (this.discussionCardId === removed.id) this.discussionCardId = leaderId;
+  }
+
+  private findSuggestion(id: string): CardSuggestion | undefined {
+    return this.suggestions.find((suggestion) => suggestion.id === id);
+  }
+
+  private takeOutOfSuggestions(cardId: string) {
+    for (const suggestion of this.suggestions) {
+      suggestion.cardIds = suggestion.cardIds.filter((id) => id !== cardId);
+    }
+    this.pruneSuggestions();
+  }
+
+  /** Cards that got a topic leave the suggestions, and so does a lone card. */
+  private pruneSuggestions() {
+    const freeIds = new Set(this.getFreeCards().map((card) => card.id));
+    for (const suggestion of this.suggestions) {
+      suggestion.cardIds = suggestion.cardIds.filter((id) => freeIds.has(id));
+    }
+    this.suggestions = this.suggestions.filter(
+      ({ cardIds }) => cardIds.length > 1,
+    );
   }
 
   private clearUsersReady() {

@@ -16,6 +16,7 @@ import { PokerGateway } from "../poker/application/poker.gateway";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReactionRelay } from "../retro/application/reaction.relay";
 import { RetroGateway } from "../retro/application/retro.gateway";
+import { SimilarCardsFinder } from "../retro/application/similar-cards.finder";
 import { WarmupRunner } from "../retro/application/warmup.runner";
 import { RetroRoomPersistence } from "../retro/domain/retro-room.persistence";
 import { SecurityModule } from "./security.module";
@@ -119,6 +120,7 @@ describe("team authorization through real Socket.IO gateways", () => {
         ...gateways,
         WarmupRunner,
         ReactionRelay,
+        SimilarCardsFinder,
         {
           provide: AccessTokenService,
           useValue: {

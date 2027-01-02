@@ -31,6 +31,16 @@ expect() {
   [ "$status" = "$1" ]
 }
 
+# The model runs as WebAssembly in a worker, which nothing else here would start.
+docker exec retro-api-test node -e '
+  const { EmbeddingModel } = require("./dist/src/retro/application/embedding.model.js");
+  const model = new EmbeddingModel(process.env.SIMILARITY_MODEL_DIR);
+  model.embed(["Wolne code review", "PRki wiszą po 3 dni"]).then(([vector]) => {
+    console.log(`The model gives ${vector.length} numbers`);
+    process.exit(vector.length === 384 ? 0 : 1);
+  });
+'
+
 expect 401 http://localhost:3000/api/rest/v1/users/@me
 expect 200 http://localhost:8080/
 expect 200 http://localhost:8080/privacy

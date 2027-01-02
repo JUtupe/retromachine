@@ -22,6 +22,8 @@ export const components = {
     addDescription: "Add a description",
     tabs: "Columns",
     numbered: "Column {{number}}",
+    suggestions_one: "{{count}} suggested group of cards",
+    suggestions_other: "{{count}} suggested groups of cards",
     addCard: "Add a card to the column {{name}}",
     addCardPlaceholder: "Jot down a thought…",
     someoneIsWriting: "someone is writing…",

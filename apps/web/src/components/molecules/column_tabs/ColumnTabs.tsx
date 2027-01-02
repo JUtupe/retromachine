@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 interface ColumnTabsProps {
-  columns: { id: string; name: string }[];
+  /** `suggestions`: how many groups of cards wait for a decision there. */
+  columns: { id: string; name: string; suggestions?: number }[];
   className?: string;
   children: React.ReactNode;
 }
@@ -69,6 +70,18 @@ export const ColumnTabs: React.FC<ColumnTabsProps> = ({
               )}
             >
               {column.name || t("column.numbered", { number: index + 1 })}
+              {!!column.suggestions && (
+                <span
+                  className={
+                    "ml-1.5 rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-foreground"
+                  }
+                >
+                  <span aria-hidden>{column.suggestions}</span>
+                  <span className={"sr-only"}>
+                    {t("column.suggestions", { count: column.suggestions })}
+                  </span>
+                </span>
+              )}
             </button>
           ))}
         </div>

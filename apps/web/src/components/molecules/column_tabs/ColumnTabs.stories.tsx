@@ -35,3 +35,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Phone: Story = {};
+
+export const WithSuggestions: Story = {
+  args: {
+    columns: COLUMNS.map((column, index) => ({
+      ...column,
+      suggestions: index,
+    })),
+  },
+};

@@ -9,6 +9,7 @@ import type {
 } from "shared/model/retro/retro.events";
 import type {
   Card,
+  CardSuggestion,
   RetroColumn,
   RetroTask,
   User,
@@ -17,6 +18,7 @@ import type {
 import type { UserResponse } from "shared/model/user/user.response";
 import type { WarmupGameId, WarmupState } from "shared/model/warmup/warmup";
 import type { CardMoveAction } from "@/components/molecules/dragndrop/dragndrop";
+import type { SuggestionReveal } from "@/context/retro/suggestionReveal";
 
 export type SlotMachineDrawnListener = (event: SlotMachineDrawnEvent) => void;
 
@@ -62,6 +64,17 @@ export interface RetroContextValue {
   addDrawSlotMachineListener: (listener: SlotMachineDrawnListener) => void;
   removeDrawSlotMachineListener: (listener: SlotMachineDrawnListener) => void;
   moveCard: (action: CardMoveAction) => void;
+  suggestions: CardSuggestion[];
+  /** Set while new suggestions appear on the board. */
+  suggestionReveal: SuggestionReveal | null;
+  skipReveal: () => void;
+  markedCardIds: string[];
+  isSuggesting: boolean;
+  suggestGroups: () => void;
+  clearSuggestions: () => void;
+  acceptSuggestion: (suggestionId: string) => void;
+  rejectSuggestion: (suggestionId: string) => void;
+  addCardToSuggestion: (suggestionId: string, cardId: string) => void;
 
   // vote
   removeVote: (parentCardId: string) => void;
@@ -135,6 +148,16 @@ export const RetroContext = createContext<RetroContextValue>({
   addDrawSlotMachineListener: () => {},
   removeDrawSlotMachineListener: () => {},
   moveCard: () => {},
+  suggestions: [],
+  suggestionReveal: null,
+  skipReveal: () => {},
+  markedCardIds: [],
+  isSuggesting: false,
+  suggestGroups: () => {},
+  clearSuggestions: () => {},
+  acceptSuggestion: () => {},
+  rejectSuggestion: () => {},
+  addCardToSuggestion: () => {},
 
   // vote
   removeVote: () => {},

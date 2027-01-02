@@ -23,6 +23,7 @@ import { getNextStage, getPreviousStage } from "shared/model/retro/stages";
 import { getTopics, rankTopics } from "shared/model/retro/topics";
 import type { UserResponse } from "shared/model/user/user.response";
 import type { WarmupGameId, WarmupState } from "shared/model/warmup/warmup";
+import { toast } from "sonner";
 import { trackEvent } from "@/analytics/analytics";
 import type { AnalyticsEvents } from "@/analytics/events";
 import { type AppSocket, connectSocket } from "@/api/socket";
@@ -36,8 +37,10 @@ import {
   type SlotMachineDrawnListener,
   type WarmupProgressListener,
 } from "@/context/retro/RetroContext.context";
+import { useSuggestions } from "@/context/retro/useSuggestions";
 import { useUser } from "@/context/user/UserContext.hook";
 import { useAuthToken } from "@/hooks/useAuthToken";
+import { i18n } from "@/i18n";
 import { uuidv4 } from "@/lib/uuid";
 import { usePreferencesStore } from "@/store/usePreferencesStore";
 
@@ -75,6 +78,15 @@ export const RetroContextProvider: React.FC<
   const [highlightedUserId, setHighlightedUserId] = useState<string | null>(
     null,
   );
+
+  const {
+    suggestions,
+    suggestionReveal,
+    markedCardIds,
+    receiveSuggestions,
+    skipReveal,
+  } = useSuggestions();
+  const [isSuggesting, setIsSuggesting] = useState(false);
 
   const [votes, setVotes] = useState<Vote[]>([]);
   const [maxVotes, setMaxVotes] = useState<number>(0);
@@ -131,6 +143,8 @@ export const RetroContextProvider: React.FC<
       );
       setIsSlotMachineVisible(roomData.slotMachineVisible);
       setHighlightedUserId(roomData.highlightedUserId);
+      receiveSuggestions(roomData.suggestions);
+      setIsSuggesting(roomData.isSuggesting);
       setUsers(roomData.users);
       setTasks(roomData.tasks);
       setDiscussionCardId(roomData.discussionCardId);
@@ -215,6 +229,10 @@ export const RetroContextProvider: React.FC<
       }
     });
 
+    createdSocket.on("event_no_suggestions", () => {
+      toast.info(i18n.t("retro:group.suggestions.none"));
+    });
+
     createdSocket.on("event_close_room", () => {
       // Everyone in the room gets this event; count the retro only once.
       if (endedRetro.current) trackEvent("retro_ended", endedRetro.current);
@@ -232,6 +250,7 @@ export const RetroContextProvider: React.FC<
     navigate,
     handleTimerChanged,
     fetchTeamUsers,
+    receiveSuggestions,
     authToken,
   ]);
 
@@ -444,6 +463,32 @@ export const RetroContextProvider: React.FC<
     }
   }, []);
 
+  const suggestGroups = useCallback(() => {
+    socket.current?.emit("command_suggest_groups", {});
+  }, []);
+
+  const clearSuggestions = useCallback(() => {
+    socket.current?.emit("command_clear_suggestions", {});
+  }, []);
+
+  const acceptSuggestion = useCallback((suggestionId: string) => {
+    socket.current?.emit("command_accept_suggestion", { suggestionId });
+  }, []);
+
+  const rejectSuggestion = useCallback((suggestionId: string) => {
+    socket.current?.emit("command_reject_suggestion", { suggestionId });
+  }, []);
+
+  const addCardToSuggestion = useCallback(
+    (suggestionId: string, cardId: string) => {
+      socket.current?.emit("command_add_card_to_suggestion", {
+        suggestionId,
+        cardId,
+      });
+    },
+    [],
+  );
+
   // vote
   const addVote = useCallback(
     (parentCardId: string) => {
@@ -549,6 +594,16 @@ export const RetroContextProvider: React.FC<
       addDrawSlotMachineListener: addDrawSlotMachineListener,
       removeDrawSlotMachineListener: removeDrawSlotMachineListener,
       moveCard: moveCard,
+      suggestions,
+      suggestionReveal,
+      skipReveal,
+      markedCardIds,
+      isSuggesting,
+      suggestGroups,
+      clearSuggestions,
+      acceptSuggestion,
+      rejectSuggestion,
+      addCardToSuggestion,
 
       // vote
       removeVote: removeVote,
@@ -604,6 +659,16 @@ export const RetroContextProvider: React.FC<
       addDrawSlotMachineListener,
       removeDrawSlotMachineListener,
       moveCard,
+      suggestions,
+      suggestionReveal,
+      skipReveal,
+      markedCardIds,
+      isSuggesting,
+      suggestGroups,
+      clearSuggestions,
+      acceptSuggestion,
+      rejectSuggestion,
+      addCardToSuggestion,
       removeVote,
       addVote,
       votes,
