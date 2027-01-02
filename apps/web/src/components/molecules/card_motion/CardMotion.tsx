@@ -122,12 +122,15 @@ export class CardMotion extends React.Component<CardMotionProps> {
 
   private animate(
     element: HTMLElement,
-    { x, y }: Point = { x: 0, y: 0 },
+    shift: Point | undefined,
     zIndex: number | "auto" = "auto",
   ) {
     const animation = element.animate(
       [
-        { transform: `translate(${x}px, ${y}px)`, zIndex },
+        {
+          transform: `translate(${shift?.x ?? 0}px, ${shift?.y ?? 0}px)`,
+          zIndex,
+        },
         { transform: "none", zIndex },
       ],
       { duration: MOVE_DURATION, easing: "cubic-bezier(.3, 0, .1, 1)" },

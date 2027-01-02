@@ -258,6 +258,7 @@ export const RetroContextProvider: React.FC<
     handleTimerChanged,
     fetchTeamUsers,
     authToken,
+    addMove,
   ]);
 
   useEffect(() => {
