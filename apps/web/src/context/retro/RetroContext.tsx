@@ -30,6 +30,7 @@ import { trackEvent } from "@/analytics/analytics";
 import type { AnalyticsEvents } from "@/analytics/events";
 import { type AppSocket, connectSocket } from "@/api/socket";
 import { UserService } from "@/api/User.service";
+import { useRecentMoves } from "@/components/molecules/card_motion/useRecentMoves";
 import { SLOT_MACHINE_ANIMATION_DURATION } from "@/components/organisms/slot_machine/SlotMachine";
 import {
   type ReactionsListener,
@@ -60,6 +61,7 @@ export const RetroContextProvider: React.FC<
 > = ({ children, retroId }) => {
   const { user } = useUser();
   const authToken = useAuthToken();
+  const { recentMoves, addMove } = useRecentMoves(user?.id);
   const navigate = useNavigate();
 
   const timeOffset = useRef<number>(0);
@@ -145,6 +147,7 @@ export const RetroContextProvider: React.FC<
       setTeamId(roomData.teamId);
       setColumns(roomData.retroColumns);
       setCards(roomData.cards);
+      if (roomData.cardMove) addMove(roomData.cardMove);
       setUsersReady(roomData.usersReady);
       setVotes(roomData.votes);
       setMaxVotes(roomData.maxVotes);
@@ -584,6 +587,7 @@ export const RetroContextProvider: React.FC<
       highlightedUserId: highlightedUserId,
       addDrawSlotMachineListener: addDrawSlotMachineListener,
       removeDrawSlotMachineListener: removeDrawSlotMachineListener,
+      recentMoves,
       moveCard: moveCard,
       stackCard: stackCard,
 
@@ -640,6 +644,7 @@ export const RetroContextProvider: React.FC<
       highlightedUserId,
       addDrawSlotMachineListener,
       removeDrawSlotMachineListener,
+      recentMoves,
       moveCard,
       stackCard,
       removeVote,

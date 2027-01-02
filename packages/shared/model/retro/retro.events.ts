@@ -36,6 +36,12 @@ export interface ColumnsReorderedEvent {
   columnIds: string[];
 }
 
+export interface CardMove {
+  cardId: string;
+  /** Who moved it. */
+  userId: string;
+}
+
 export interface RoomSyncEvent {
   id: string;
   teamId: string;
@@ -46,6 +52,8 @@ export interface RoomSyncEvent {
   usersReady: number;
   createdDate: Date;
   cards: Card[];
+  /** What has just changed the cards, unless they are still secret. */
+  cardMove?: CardMove;
 
   // timer
   timerEnds: number | null;

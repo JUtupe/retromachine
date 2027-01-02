@@ -101,9 +101,13 @@ test.describe("group", () => {
 
     await owner.moveCardAbove("Owner card", "Owner second");
     const expected = ["Member card", "Owner card", "Owner second"];
+    // Others see for a moment who did it.
+    await expect(member.movedByMarks).toHaveCount(1);
+    await expect(owner.movedByMarks).toHaveCount(0);
     for (const view of [owner, member]) {
       await expect(view.cardsInColumn(0)).toContainText(expected);
     }
+    await expect(member.movedByMarks).toHaveCount(0);
 
     await firstUser.page.reload();
     await expect(owner.cardsInColumn(0)).toContainText(expected);

@@ -27,6 +27,7 @@ const move = (
 });
 const event = (taskId: string, orders: [string, number][]) => ({
   moveId: "foreign",
+  userId: "somebody",
   taskId,
   columnId: "todo",
   updatedAt: date,

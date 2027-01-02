@@ -4,8 +4,12 @@ import { waitForStableBox } from "../helpers/waitForStableBox";
 import { RetroActivePage } from "./RetroActivePage";
 
 export class GroupPage extends RetroActivePage {
+  /** On the cards which somebody else has just moved. */
+  readonly movedByMarks: Locator;
+
   constructor(page: Page) {
     super(page);
+    this.movedByMarks = page.getByTestId("moved-by");
   }
 
   card(text: string): Locator {

@@ -17,6 +17,7 @@ import { BoardService } from "@/api/Board.service";
 import { type AppSocket, connectSocket } from "@/api/socket";
 import { TeamService } from "@/api/Team.service";
 import { UserService } from "@/api/User.service";
+import { useRecentMoves } from "@/components/molecules/card_motion/useRecentMoves";
 import {
   BoardContext,
   type BoardFilters,
@@ -26,6 +27,7 @@ import {
   applyOrders,
   getShownTasks,
 } from "@/context/board/boardTasks";
+import { useUser } from "@/context/user/UserContext.hook";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { uuidv4 } from "@/lib/uuid";
 
@@ -45,6 +47,8 @@ export const BoardContextProvider: React.FC<
   const [teamUsers, setTeamUsers] = useState<UserResponse[]>([]);
   const [activeUsers, setActiveUsers] = useState<ActiveBoardUser[]>([]);
   const authToken = useAuthToken();
+  const { user } = useUser();
+  const { recentMoves, addMove } = useRecentMoves(user?.id);
 
   const [filters, setFilters] = useState<BoardFilters>({
     showOnlyMyTasks: false,
@@ -134,6 +138,7 @@ export const BoardContextProvider: React.FC<
       setBoard((board) =>
         board ? { ...board, tasks: applyMovedEvent(board.tasks, event) } : null,
       );
+      addMove({ cardId: event.taskId, userId: event.userId });
     });
 
     createdSocket.on("task_deleted_event", (event) => {
@@ -155,7 +160,7 @@ export const BoardContextProvider: React.FC<
       createdSocket.off();
       createdSocket.disconnect();
     };
-  }, [teamId, authToken]);
+  }, [teamId, authToken, addMove]);
 
   const shownBoard = useMemo(
     () =>
@@ -227,6 +232,7 @@ export const BoardContextProvider: React.FC<
         team: team,
         teamUsers: teamUsers,
         activeUsers: activeUsers,
+        recentMoves,
         moveTask: moveTask,
         createTask: createTask,
         updateTask: updateTask,

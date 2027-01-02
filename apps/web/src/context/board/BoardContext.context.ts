@@ -4,6 +4,7 @@ import type { BoardResponse } from "shared/model/board/board.response";
 import type { TaskPlace } from "shared/model/task/task.order";
 import type { TeamResponse } from "shared/model/team/team.response";
 import type { UserResponse } from "shared/model/user/user.response";
+import type { RecentMove } from "@/components/molecules/card_motion/movement";
 
 export interface BoardFilters {
   showOnlyMyTasks: boolean;
@@ -15,6 +16,8 @@ interface BoardContext {
   team: TeamResponse | null;
   teamUsers: UserResponse[];
   activeUsers: ActiveBoardUser[];
+  /** Cards that others have just moved. */
+  recentMoves: RecentMove[];
   moveTask: (taskId: string, columnId: string, place: TaskPlace) => void;
   createTask: (
     taskId: string,
@@ -34,6 +37,7 @@ export const BoardContext = createContext<BoardContext>({
   team: null,
   teamUsers: [],
   activeUsers: [],
+  recentMoves: [],
   moveTask: () => {},
   createTask: () => {},
   updateTask: () => {},

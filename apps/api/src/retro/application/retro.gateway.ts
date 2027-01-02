@@ -46,6 +46,7 @@ import {
   WarmupProgressCommand,
 } from "shared/model/retro/retro.commands";
 import {
+  CardMove,
   RetroEvents,
   RoomSyncEvent,
   SlotMachineDrawnEvent,
@@ -436,18 +437,16 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     client: Socket,
     { parentCardId, cardId }: AddCardToCardCommand,
   ) {
-    await this.changeRoom(client, anyone, ({ room }) =>
+    return this.moveCard(client, cardId, (room) =>
       room.addCardToCard(parentCardId, cardId),
     );
-    return this.confirm();
   }
 
   @RetroCommand("command_move_card_to_column")
   async handleMoveCardToColumn(client: Socket, move: MoveCardToColumnCommand) {
-    await this.changeRoom(client, anyone, ({ room }) =>
+    return this.moveCard(client, move.cardId, (room) =>
       room.moveCardToColumn(move),
     );
-    return this.confirm();
   }
 
   @RetroCommand("command_change_slot_machine_visibility")
@@ -635,6 +634,20 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  /** Like `changeRoom`, but also tells everyone who moved which card. */
+  private async moveCard(
+    client: Socket,
+    cardId: string,
+    move: (room: RetroRoom) => boolean,
+  ) {
+    await this.run(client, anyone, async ({ room, user }) => {
+      if (move(room)) {
+        await this.emitRoomSync(room, { cardId, userId: user.userId });
+      }
+    });
+    return this.confirm();
+  }
+
   /**
    * Tells the sender that the command is done: Nest answers when a handler
    * returns something. The new state goes out first, so that an app which shows
@@ -659,19 +672,22 @@ export class RetroGateway implements OnGatewayConnection, OnGatewayDisconnect {
     );
   }
 
-  private async emitRoomSync(room: RetroRoom) {
+  private async emitRoomSync(room: RetroRoom, cardMove?: CardMove) {
     // Detach the emitted state from subsequent concurrent commands.
     const snapshot: RoomSyncEvent = JSON.parse(
       JSON.stringify(room.getRoomSyncData()),
     );
     await this.roomPersistence.persist(room);
-    this.sendRoomSync(snapshot);
+    this.sendRoomSync(snapshot, cardMove);
   }
 
-  /** Everyone gets the same state, but while cards are secret only their own. */
-  private sendRoomSync(sync: RoomSyncEvent) {
+  /**
+   * Everyone gets the same state, but while cards are secret only their own,
+   * and nobody learns that somebody else has moved one.
+   */
+  private sendRoomSync(sync: RoomSyncEvent, cardMove?: CardMove) {
     if (!areCardsSecret(sync.roomState)) {
-      this.server.to(sync.id).emit("event_room_sync", sync);
+      this.server.to(sync.id).emit("event_room_sync", { ...sync, cardMove });
       return;
     }
     for (const { userId } of sync.users) {

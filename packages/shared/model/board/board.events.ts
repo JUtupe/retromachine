@@ -30,6 +30,8 @@ export interface TaskCreatedEvent extends TaskUpdatedEvent {
 export interface TaskMovedEvent {
   moveId: string;
   taskId: string;
+  /** Who moved it. */
+  userId: string;
   columnId: string;
   updatedAt: Date;
   /** The moved task, and the others when the column had to be spread out. */

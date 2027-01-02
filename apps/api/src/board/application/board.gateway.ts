@@ -202,6 +202,7 @@ export class BoardGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.server.to(context.teamId).emit("task_moved_event", {
       moveId: payload.moveId,
       taskId: moved.task.id,
+      userId: context.user.id,
       columnId: payload.columnId,
       updatedAt: moved.task.updated_at,
       orders: moved.orders,

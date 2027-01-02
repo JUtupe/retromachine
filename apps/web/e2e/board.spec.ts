@@ -140,6 +140,9 @@ test("tasks keep the order given by dragging, also for another user", async ({
     page.column(column).getByTestId("card");
 
   await board.moveTaskAbove(third, second);
+  // Others see for a moment who did it.
+  await expect(otherBoard.movedByMarks).toHaveCount(1);
+  await expect(board.movedByMarks).toHaveCount(0);
   await expect(cardsIn(board, 0)).toContainText([first, third, second]);
   await expect(cardsIn(otherBoard, 0)).toContainText([first, third, second]);
 

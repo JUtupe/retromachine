@@ -108,6 +108,7 @@ describe("BoardGateway task authorization", () => {
     expect(emit).toHaveBeenCalledWith("task_moved_event", {
       moveId: "move",
       taskId: "moved",
+      userId: "actor-id",
       columnId: "column-id",
       updatedAt: expect.any(Date),
       orders: [{ id: "moved", order: 98304 }],

@@ -10,6 +10,7 @@ import {
   CardAuthor,
   CardContent,
 } from "@/components/molecules/card/Card";
+import { CardMotion } from "@/components/molecules/card_motion/CardMotion";
 import { Column } from "@/components/molecules/column/Column";
 import { SortableCards } from "@/components/molecules/dragndrop/SortableCards";
 import { EmptyState } from "@/components/molecules/empty_state/EmptyState";
@@ -42,6 +43,7 @@ export const TeamBoardView: React.FC = () => {
     teamId,
     teamUsers,
     activeUsers,
+    recentMoves,
     moveTask,
     createTask,
     updateTask,
@@ -167,115 +169,121 @@ export const TeamBoardView: React.FC = () => {
         }
       />
 
-      <div
-        ref={scrollOnDrag}
-        className={
-          "grid grid-flow-col [grid-auto-columns:minmax(300px,1fr)] h-full scrollbar"
-        }
-      >
-        {[...(board.columns ?? [])]
-          .sort((a, b) => a.order - b.order)
-          .map((column, columnIndex) => (
-            <Column
-              key={column.id}
-              columnData={{
-                name: column.name,
-                description: null,
-              }}
-              headerRight={
-                <Button
-                  size={"icon"}
-                  aria-label={t("addTask")}
-                  data-testid="board-add-task"
-                  onClick={() => onCreateCardClick(column.id)}
-                >
-                  <PlusIcon className={"size-4"} />
-                </Button>
-              }
-            >
-              <SortableCards
-                getSection={(cardId) =>
-                  getSection(
-                    board.tasks.find(({ id }) => id === cardId)?.ownerId,
-                  )
-                }
-                onCardDropped={({ cardId, previousId, nextId }) =>
-                  moveTask(cardId, column.id, {
-                    previousTaskId: previousId,
-                    nextTaskId: nextId,
-                  })
+      <CardMotion moves={recentMoves} teamUsers={teamUsers}>
+        <div
+          ref={scrollOnDrag}
+          className={
+            "grid grid-flow-col [grid-auto-columns:minmax(300px,1fr)] h-full scrollbar"
+          }
+        >
+          {[...(board.columns ?? [])]
+            .sort((a, b) => a.order - b.order)
+            .map((column, columnIndex) => (
+              <Column
+                key={column.id}
+                columnData={{
+                  name: column.name,
+                  description: null,
+                }}
+                headerRight={
+                  <Button
+                    size={"icon"}
+                    aria-label={t("addTask")}
+                    data-testid="board-add-task"
+                    onClick={() => onCreateCardClick(column.id)}
+                  >
+                    <PlusIcon className={"size-4"} />
+                  </Button>
                 }
               >
-                {columnIndex === 0 &&
-                  board.tasks.length === 0 &&
-                  !creatingTask && (
-                    <EmptyState
-                      data-testid="board-empty"
-                      className={"max-w-none p-4 shadow-none"}
-                      illustration={"cassette"}
-                      title={t("emptyTitle")}
-                      description={t("emptyDescription")}
-                      action={
-                        <Button onClick={() => onCreateCardClick(column.id)}>
-                          <PlusIcon />
-                          {t("addTask")}
-                        </Button>
-                      }
-                    />
-                  )}
+                <SortableCards
+                  getSection={(cardId) =>
+                    getSection(
+                      board.tasks.find(({ id }) => id === cardId)?.ownerId,
+                    )
+                  }
+                  onCardDropped={({ cardId, previousId, nextId }) =>
+                    moveTask(cardId, column.id, {
+                      previousTaskId: previousId,
+                      nextTaskId: nextId,
+                    })
+                  }
+                >
+                  {columnIndex === 0 &&
+                    board.tasks.length === 0 &&
+                    !creatingTask && (
+                      <EmptyState
+                        data-testid="board-empty"
+                        className={"max-w-none p-4 shadow-none"}
+                        illustration={"cassette"}
+                        title={t("emptyTitle")}
+                        description={t("emptyDescription")}
+                        action={
+                          <Button onClick={() => onCreateCardClick(column.id)}>
+                            <PlusIcon />
+                            {t("addTask")}
+                          </Button>
+                        }
+                      />
+                    )}
 
-                {creatingTask &&
-                  creatingTask?.columnId === column.id &&
-                  (() => {
-                    const author = teamUsers.find(
-                      (user) => user.id === creatingTask.ownerId,
-                    );
+                  {creatingTask &&
+                    creatingTask?.columnId === column.id &&
+                    (() => {
+                      const author = teamUsers.find(
+                        (user) => user.id === creatingTask.ownerId,
+                      );
 
-                    return (
-                      <Card id={creatingTask.id}>
-                        <CardContent
-                          text={creatingTask.text}
-                          editable
-                          autoFocus
-                          onSave={(text) => onSaveCreatedTask(text, column.id)}
-                        />
-                        <CardAuthor
-                          author={
-                            author && creatingTask.ownerId
-                              ? {
-                                  avatar: author.avatar_link,
-                                  name: author.nick,
-                                  id: creatingTask.ownerId,
-                                }
-                              : undefined
-                          }
-                        />
-                      </Card>
-                    );
-                  })()}
+                      return (
+                        <Card id={creatingTask.id}>
+                          <CardContent
+                            text={creatingTask.text}
+                            editable
+                            autoFocus
+                            onSave={(text) =>
+                              onSaveCreatedTask(text, column.id)
+                            }
+                          />
+                          <CardAuthor
+                            author={
+                              author && creatingTask.ownerId
+                                ? {
+                                    avatar: author.avatar_link,
+                                    name: author.nick,
+                                    id: creatingTask.ownerId,
+                                  }
+                                : undefined
+                            }
+                          />
+                        </Card>
+                      );
+                    })()}
 
-                {board.tasks
-                  .filter((task) => task.columnId === column.id)
-                  .sort((a, b) => getSection(a.ownerId) - getSection(b.ownerId))
-                  .map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      columnId={column.id}
-                      teamUsers={teamUsers}
-                      dimmed={
-                        filters.showOnlyMyTasks && task.ownerId !== user.id
-                      }
-                      onUpdate={(ownerId, text) =>
-                        updateTask(task.id, ownerId, text)
-                      }
-                      onDelete={() => deleteTask(task.id)}
-                    />
-                  ))}
-              </SortableCards>
-            </Column>
-          ))}
-      </div>
+                  {board.tasks
+                    .filter((task) => task.columnId === column.id)
+                    .sort(
+                      (a, b) => getSection(a.ownerId) - getSection(b.ownerId),
+                    )
+                    .map((task) => (
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        columnId={column.id}
+                        teamUsers={teamUsers}
+                        dimmed={
+                          filters.showOnlyMyTasks && task.ownerId !== user.id
+                        }
+                        onUpdate={(ownerId, text) =>
+                          updateTask(task.id, ownerId, text)
+                        }
+                        onDelete={() => deleteTask(task.id)}
+                      />
+                    ))}
+                </SortableCards>
+              </Column>
+            ))}
+        </div>
+      </CardMotion>
     </>
   );
 };

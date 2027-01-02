@@ -624,6 +624,35 @@ describe("team authorization through real Socket.IO gateways", () => {
     expect(order).toEqual(["sync", "handled"]);
   });
 
+  it("tells others who moved which card, but not before the grouping", async () => {
+    seedCards();
+    memberships.set("team-a:user-b", "USER");
+    const other = await connect("retro", "team-a", true, "user-b");
+    const mover = await connect("retro");
+    const received: RoomSyncEvent[] = [];
+    other.on("event_room_sync", (sync) => received.push(sync));
+    const send = (command: string, payload: object) =>
+      mover.timeout(2000).emitWithAck(command, payload);
+
+    room().roomState = "reflection";
+    await send("command_move_card_to_column", { cardId: "a", columnId: "two" });
+    await barrier(other);
+    expect(received.length).toBeGreaterThan(0);
+    expect(received.every((sync) => !("cardMove" in sync))).toBe(true);
+
+    room().roomState = "group";
+    received.length = 0;
+    await send("command_move_card_to_column", { cardId: "a", columnId: "one" });
+    await send("command_card_add_to_card", { cardId: "b", parentCardId: "a" });
+    await barrier(other);
+    // Once, with the change itself: a later sync is not another move.
+    expect(received.map(({ cardMove }) => cardMove)).toEqual([
+      { cardId: "a", userId: "user-a" },
+      { cardId: "b", userId: "user-a" },
+      undefined,
+    ]);
+  });
+
   it("copies only trusted card fields and allows clearing a column description", async () => {
     const socket = await connect("retro");
     const created = once(socket, "event_room_sync");

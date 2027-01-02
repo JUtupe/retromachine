@@ -8,6 +8,7 @@ import {
   CardAuthor,
   CardContent,
 } from "@/components/molecules/card/Card";
+import { CardMotion } from "@/components/molecules/card_motion/CardMotion";
 import { Column } from "@/components/molecules/column/Column";
 import { ColumnTabs } from "@/components/molecules/column_tabs/ColumnTabs";
 import { CardGroup } from "@/components/molecules/dragndrop/CardGroup";
@@ -26,6 +27,7 @@ export const GroupView: React.FC = () => {
     teamUsers,
     columns,
     cards,
+    recentMoves,
     moveCard,
     stackCard,
     slotMachineVisible,
@@ -51,107 +53,117 @@ export const GroupView: React.FC = () => {
         <CombineIcon aria-hidden className={"size-4 shrink-0 text-secondary"} />
         {t("group.hint")}
       </p>
-      <ColumnTabs
-        columns={columns}
-        className={cn(slotMachineVisible && "pb-28")}
-      >
-        {columns.map((column) => {
-          return (
-            <Column
-              key={column.id}
-              columnData={{
-                name: column.name,
-                description: column.description,
-              }}
-            >
-              <SortableCards
-                getSection={(cardId) =>
-                  getSection(cards.find(({ id }) => id === cardId)?.authorId)
-                }
-                onCardDropped={({ cardId, previousId, nextId }) =>
-                  moveCard({
-                    cardId,
-                    columnId: column.id,
-                    previousTopicId: previousId,
-                    nextTopicId: nextId,
-                  })
-                }
-                onCardStacked={({ cardId, targetId }) =>
-                  stackCard({ cardId, parentCardId: targetId })
-                }
+      <CardMotion moves={recentMoves} teamUsers={teamUsers}>
+        <ColumnTabs
+          columns={columns}
+          className={cn(slotMachineVisible && "pb-28")}
+        >
+          {columns.map((column) => {
+            return (
+              <Column
+                key={column.id}
+                columnData={{
+                  name: column.name,
+                  description: column.description,
+                }}
               >
-                {topics
-                  .filter((topic) => topic.cards[0].columnId === column.id)
-                  .sort(
-                    (a, b) =>
-                      getSection(a.cards[0].authorId) -
-                      getSection(b.cards[0].authorId),
-                  )
-                  .map((topic) => {
-                    const isTopicHidden =
-                      slotMachineVisible &&
-                      delayedHighlightedUserId !== null &&
-                      !topic.cards.some(
-                        (card) => card.authorId === delayedHighlightedUserId,
-                      );
+                <SortableCards
+                  getSection={(cardId) =>
+                    getSection(cards.find(({ id }) => id === cardId)?.authorId)
+                  }
+                  onCardDropped={({ cardId, previousId, nextId }) =>
+                    moveCard({
+                      cardId,
+                      columnId: column.id,
+                      previousTopicId: previousId,
+                      nextTopicId: nextId,
+                    })
+                  }
+                  onCardStacked={({ cardId, targetId }) =>
+                    stackCard({ cardId, parentCardId: targetId })
+                  }
+                >
+                  {topics
+                    .filter((topic) => topic.cards[0].columnId === column.id)
+                    .sort(
+                      (a, b) =>
+                        getSection(a.cards[0].authorId) -
+                        getSection(b.cards[0].authorId),
+                    )
+                    .map((topic) => {
+                      const isTopicHidden =
+                        slotMachineVisible &&
+                        delayedHighlightedUserId !== null &&
+                        !topic.cards.some(
+                          (card) => card.authorId === delayedHighlightedUserId,
+                        );
 
-                    const topicCards = topic.cards.map((card) => {
-                      const user = teamUsers.find(
-                        (user) => user.id === card.authorId,
-                      );
+                      const topicCards = topic.cards.map((card) => {
+                        const user = teamUsers.find(
+                          (user) => user.id === card.authorId,
+                        );
 
-                      return {
-                        id: card.id,
-                        parentCardId: card.parentCardId,
-                        text: card.text,
-                        author: {
-                          avatar: user?.avatar_link || "",
-                          name: user?.nick || "",
-                          id: card.authorId,
-                        },
-                      };
-                    });
+                        return {
+                          id: card.id,
+                          parentCardId: card.parentCardId,
+                          text: card.text,
+                          author: {
+                            avatar: user?.avatar_link || "",
+                            name: user?.nick || "",
+                            id: card.authorId,
+                          },
+                        };
+                      });
 
-                    return (
-                      <SortableItem key={topic.id} id={topic.id}>
-                        <div className={"flex flex-col gap-1"}>
-                          {topic.cards.length > 1 && (
-                            <GroupLabel
-                              count={topic.cards.length}
-                              data-testid="group-label"
-                            />
-                          )}
-                          <CardGroup
-                            className={cn(
-                              "transition-opacity",
-                              isTopicHidden && "opacity-30",
+                      return (
+                        <SortableItem
+                          key={topic.id}
+                          id={topic.id}
+                          cardIds={topicCards.map(({ id }) => id)}
+                        >
+                          <div className={"flex flex-col gap-1"}>
+                            {topic.cards.length > 1 && (
+                              <GroupLabel
+                                count={topic.cards.length}
+                                data-testid="group-label"
+                              />
                             )}
-                          >
-                            {topicCards.map((card, index) => (
-                              <DraggableCard
-                                key={card.id}
-                                parentCardId={card.parentCardId}
-                                cardId={card.id}
-                                columnId={column.id}
-                                previewCards={index === 0 ? topicCards : [card]}
-                                className={cn(index === 0 ? "mt-0" : "-mt-20")}
-                              >
-                                <Card id={card.id} animatesMoves={false}>
-                                  <CardContent text={card.text} />
-                                  <CardAuthor author={card.author} />
-                                </Card>
-                              </DraggableCard>
-                            ))}
-                          </CardGroup>
-                        </div>
-                      </SortableItem>
-                    );
-                  })}
-              </SortableCards>
-            </Column>
-          );
-        })}
-      </ColumnTabs>
+                            <CardGroup
+                              className={cn(
+                                "transition-opacity",
+                                isTopicHidden && "opacity-30",
+                              )}
+                            >
+                              {topicCards.map((card, index) => (
+                                <DraggableCard
+                                  key={card.id}
+                                  parentCardId={card.parentCardId}
+                                  cardId={card.id}
+                                  columnId={column.id}
+                                  previewCards={
+                                    index === 0 ? topicCards : [card]
+                                  }
+                                  className={cn(
+                                    index === 0 ? "mt-0" : "-mt-20",
+                                  )}
+                                >
+                                  <Card id={card.id} animatesMoves={false}>
+                                    <CardContent text={card.text} />
+                                    <CardAuthor author={card.author} />
+                                  </Card>
+                                </DraggableCard>
+                              ))}
+                            </CardGroup>
+                          </div>
+                        </SortableItem>
+                      );
+                    })}
+                </SortableCards>
+              </Column>
+            );
+          })}
+        </ColumnTabs>
+      </CardMotion>
     </div>
   );
 };
