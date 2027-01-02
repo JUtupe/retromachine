@@ -1,12 +1,5 @@
 import type React from "react";
-import {
-  createContext,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   BoardCommands,
   TaskMoveCommand,
@@ -25,6 +18,10 @@ import { type AppSocket, connectSocket } from "@/api/socket";
 import { TeamService } from "@/api/Team.service";
 import { UserService } from "@/api/User.service";
 import {
+  BoardContext,
+  type BoardFilters,
+} from "@/context/board/BoardContext.context";
+import {
   applyMovedEvent,
   applyOrders,
   getShownTasks,
@@ -35,45 +32,6 @@ import { uuidv4 } from "@/lib/uuid";
 interface BoardContextParams {
   teamId: string;
 }
-
-interface BoardFilters {
-  showOnlyMyTasks: boolean;
-}
-
-interface BoardContext {
-  teamId: string;
-  board: BoardResponse | null;
-  team: TeamResponse | null;
-  teamUsers: UserResponse[];
-  activeUsers: ActiveBoardUser[];
-  moveTask: (taskId: string, columnId: string, place: TaskPlace) => void;
-  createTask: (
-    taskId: string,
-    text: string,
-    ownerId: string | null,
-    columnId: string,
-  ) => void;
-  updateTask: (taskId: string, newOwnerId: string | null, text: string) => void;
-  deleteTask: (taskId: string) => void;
-  filters: BoardFilters;
-  setFilters: (filters: BoardFilters) => void;
-}
-
-export const BoardContext = createContext<BoardContext>({
-  teamId: "",
-  board: null,
-  team: null,
-  teamUsers: [],
-  activeUsers: [],
-  moveTask: () => {},
-  createTask: () => {},
-  updateTask: () => {},
-  deleteTask: () => {},
-  filters: {
-    showOnlyMyTasks: false,
-  },
-  setFilters: () => {},
-});
 
 export const BoardContextProvider: React.FC<
   React.PropsWithChildren<BoardContextParams>
